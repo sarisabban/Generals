@@ -1,5 +1,5 @@
 @echo off
-rem play.bat: builds the game when needed and starts it in this window (Windows).
+rem play.bat: builds the game when needed and starts it in this window (Windows)
 rem
 rem   play.bat                                            play
 rem   play.bat "<Zero Hour folder>" "<Generals folder>"   play with your own copy of the game's data

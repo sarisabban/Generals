@@ -1,5 +1,5 @@
 #!/bin/sh
-# play.sh: builds the game when needed and starts it in this terminal.
+# play.sh: builds the game when needed and starts it in this terminal
 #
 #   ./play.sh                                            play
 #   ./play.sh "<Zero Hour folder>" "<Generals folder>"   play with your own copy of the game's data

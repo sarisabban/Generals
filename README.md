@@ -39,23 +39,23 @@ Black radar screen. White line: the map's edge. Green lines: hills. Brown hatchi
 
 | Key                                        |                                                                                                                        |
 |--------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
-| Arrows                                     | move the cursor; the map scrolls with it (I J K L: bigger steps)                                                       |
-| Page Up/Down, Home, End (Mac: fn + arrows) | move the map                                                                                                           |
-| = − 0                                      | zoom in · zoom out · whole map                                                                                         |
-| Space                                      | select under the cursor · twice: all of that kind on screen · three times: all of that kind                            |
-| ! @ # ...                                  | a kind of unit (its symbol in the list on the right): the closest · twice: all on screen · three times: all            |
-| Tab                                        | the next closest unit of the same kind (or the next building)                                                          |
-| M                                          | box select: M, move the cursor, Space                                                                                  |
-| Enter                                      | the natural order at the cursor: move, attack, gather, build, repair, enter. Nothing selected: tells you what is there |
-| Q W E R T / A S D F G / Z X C V B          | the commands in the bottom bar (gold: possible now; grey: not yet). Nothing selected: your buildings ( [ ] more)       |
-| [ ]                                        | more commands (builders have a second page) · nothing selected: more of your buildings                                  |
-| R (while placing a building)               | turn it (the > < ^ v gap shows where its units come out)                                                               |
-| F · G · V · B (units)                      | formation · waypoint · fire at the ground · scatter                                                                    |
-| C (a building)                             | repair it. Q on a building still being built: cancel it (the unbuilt part is paid back)                                |
-| *                                          | the general's powers: its letter shows what it does, Enter takes it, Enter again uses it (then the place, Enter)       |
-| N                                          | go to where you are attacked                                                                                           |
-| H                                          | go to your headquarters                                                                                                |
-| 1-9 · Y then 1-9                           | select a group (twice: go there) · save the selection as a group                                                       |
-| Backspace                                  | cancel the last thing being trained                                                                                    |
-| P                                          | pause                                                                                                                  |
-| Esc                                        | cancel · then the menu (resume, surrender, leave)                                                                      |
+| Arrows                                     | Move the cursor; the map scrolls with it (I J K L: bigger steps)                                                       |
+| Page Up/Down, Home, End (Mac: fn + arrows) | Move the map                                                                                                           |
+| = − 0                                      | Zoom in · zoom out · whole map                                                                                         |
+| Space                                      | Select under the cursor · twice: all of that kind on screen · three times: all of that kind                            |
+| ! @ # ...                                  | A kind of unit (its symbol in the list on the right): the closest · twice: all on screen · three times: all            |
+| Tab                                        | The next closest unit of the same kind (or the next building)                                                          |
+| M                                          | Box select: M, move the cursor, Space                                                                                  |
+| Enter                                      | The natural order at the cursor: move, attack, gather, build, repair, enter. Nothing selected: tells you what is there |
+| Q W E R T / A S D F G / Z X C V B          | The commands in the bottom bar (gold: possible now; grey: not yet). Nothing selected: your buildings ( [ ] more)       |
+| [ ]                                        | More commands (builders have a second page) · nothing selected: more of your buildings                                 |
+| R (while placing a building)               | Turn it (the > < ^ v gap shows where its units come out)                                                               |
+| F · G · V · B (units)                      | Formation · waypoint · fire at the ground · scatter                                                                    |
+| C (a building)                             | Repair it. Q on a building still being built: cancel it (the unbuilt part is paid back)                                |
+| *                                          | The general's powers: its letter shows what it does, Enter takes it, Enter again uses it (then the place, Enter)       |
+| N                                          | Go to where you are attacked                                                                                           |
+| H                                          | Go to your headquarters                                                                                                |
+| 1-9 · Y then 1-9                           | Select a group (twice: go there) · save the selection as a group                                                       |
+| Backspace                                  | Cancel the last thing being trained                                                                                    |
+| P                                          | Pause                                                                                                                  |
+| Esc                                        | Cancel · then the menu (resume, surrender, leave)                                                                      |
