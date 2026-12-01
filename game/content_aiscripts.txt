@@ -1,0 +1,272 @@
+; Skirmish AI (made by genarmies): for each army its powers, research, attack teams and how often each difficulty builds them
+
+player SkirmishWest
+supplycenter WestSupplyDepot 3
+power SuperPower_WestP3 45 normal
+power SuperPower_WestP3 15 hard
+power SuperPower_WestP11 45 normal
+power SuperPower_WestP11 15 hard
+power SuperPower_WestP15 45 normal
+power SuperPower_WestP15 15 hard
+power SuperPower_WestP16 45 normal
+power SuperPower_WestP16 15 hard
+power SuperPower_WestP21 45 normal
+power SuperPower_WestP21 15 hard
+power SuperPower_WestP22 45 normal
+power SuperPower_WestP22 15 hard
+power SuperPower_WestP23 45 normal
+power SuperPower_WestP23 15 hard
+power SuperPower_WestP24 45 normal
+power SuperPower_WestP24 15 hard
+power SuperPower_WestP26 45 normal
+power SuperPower_WestP26 15 hard
+power SuperPower_WestP27 45 normal
+power SuperPower_WestP27 15 hard
+power SuperPower_WestP28 45 normal
+power SuperPower_WestP28 15 hard
+power SuperWeapon_West 60 easy
+power SuperWeapon_West 30 normal+hard
+upgrade Upgrade_WestSupplyLines 150 normal
+upgrade Upgrade_WestSupplyLines 60 hard
+upgrade Upgrade_WestAdvancedTraining 150 normal
+upgrade Upgrade_WestAdvancedTraining 60 hard
+upgrade Upgrade_WestLaserMissiles 150 normal
+upgrade Upgrade_WestLaserMissiles 60 hard
+upgrade Upgrade_WestTOW 150 normal
+upgrade Upgrade_WestTOW 60 hard
+upgrade Upgrade_WestDroneArmor 150 normal
+upgrade Upgrade_WestDroneArmor 60 hard
+upgrade Upgrade_WestPowerBoost 150 normal
+upgrade Upgrade_WestPowerBoost 60 hard
+upgrade Upgrade_WestToxinSuits 150 normal
+upgrade Upgrade_WestToxinSuits 60 hard
+upgrade Upgrade_WestFlashbangs 150 normal
+upgrade Upgrade_WestFlashbangs 60 hard
+upgrade Upgrade_WestCaptureTraining 150 normal
+upgrade Upgrade_WestCaptureTraining 60 hard
+upgrade Upgrade_WestBunkerBusters 150 normal
+upgrade Upgrade_WestBunkerBusters 60 hard
+upgrade Upgrade_WestRocketPods 150 normal
+upgrade Upgrade_WestRocketPods 60 hard
+upgrade Upgrade_WestDroneGuns 150 normal
+upgrade Upgrade_WestDroneGuns 60 hard
+upgrade Upgrade_WestWeapons 240 easy
+upgrade Upgrade_WestWeapons 120 normal
+upgrade Upgrade_WestWeapons 50 hard
+upgrade Upgrade_WestArmor 240 easy
+upgrade Upgrade_WestArmor 120 normal
+upgrade Upgrade_WestArmor 50 hard
+team West_Infantry WestTrooper 3 5 WestMissileTrooper 1 2
+build West_Infantry 60 easy
+build West_Infantry 35 normal
+build West_Infantry 25 hard
+team West_Armor WestTank 2 3 WestScout 1 1 WestSkyguard 0 1 WestAegis 1 1 WestPainter 0 1
+build West_Armor 90 easy
+build West_Armor 50 normal
+build West_Armor 35 hard
+team West_Siege WestArtillery 1 2 WestTank 1 2 WestSentry 0 1
+build West_Siege 90 normal
+build West_Siege 60 hard
+team West_Air WestGunship 1 2 WestTalon 1 2
+build West_Air 120 normal
+build West_Air 80 hard
+team West_Fighters WestShadow 1 2
+build West_Fighters 110 normal
+build West_Fighters 70 hard
+team West_Heavy WestHeavyTank 1 1 WestTank 1 2
+build West_Heavy 150 normal
+build West_Heavy 100 hard
+team West_Bombers WestStratos 1 1
+build West_Bombers 140 normal
+build West_Bombers 90 hard
+team West_Garrison WestTrooper 3 4
+onteam West_Garrison garrison
+build West_Garrison 240 normal
+build West_Garrison 180 hard
+team West_Engineers WestEngineer 1 1
+onteam West_Engineers kindof Command_WestCapture 69
+build West_Engineers 200 normal
+build West_Engineers 140 hard
+
+player SkirmishEast
+supplycenter EastSupplyCenter 3
+power SuperPower_EastP3 45 normal
+power SuperPower_EastP3 15 hard
+power SuperPower_EastP5 45 normal
+power SuperPower_EastP5 15 hard
+power SuperPower_EastP10 45 normal
+power SuperPower_EastP10 15 hard
+power SuperPower_EastP11 45 normal
+power SuperPower_EastP11 15 hard
+power SuperPower_EastP16 45 normal
+power SuperPower_EastP16 15 hard
+power SuperPower_EastP21 45 normal
+power SuperPower_EastP21 15 hard
+power SuperPower_EastP22 45 normal
+power SuperPower_EastP22 15 hard
+power SuperPower_EastP24 45 normal
+power SuperPower_EastP24 15 hard
+power SuperPower_EastP26 45 normal
+power SuperPower_EastP26 15 hard
+power SuperWeapon_East 60 easy
+power SuperWeapon_East 30 normal+hard
+upgrade Upgrade_Nationalism 150 normal
+upgrade Upgrade_Nationalism 60 hard
+upgrade Upgrade_EastChainGuns 150 normal
+upgrade Upgrade_EastChainGuns 60 hard
+upgrade Upgrade_EastBlackNapalm 150 normal
+upgrade Upgrade_EastBlackNapalm 60 hard
+upgrade Upgrade_EastNuclearEngines 150 normal
+upgrade Upgrade_EastNuclearEngines 60 hard
+upgrade Upgrade_EastBaseMines 150 normal
+upgrade Upgrade_EastBaseMines 60 hard
+upgrade Upgrade_EastEMPMines 150 normal
+upgrade Upgrade_EastEMPMines 60 hard
+upgrade Upgrade_EastMorale 150 normal
+upgrade Upgrade_EastMorale 60 hard
+upgrade Upgrade_EastHeavyShells 150 normal
+upgrade Upgrade_EastHeavyShells 60 hard
+upgrade Upgrade_EastSatellite1 150 normal
+upgrade Upgrade_EastSatellite1 60 hard
+upgrade Upgrade_EastSatellite2 150 normal
+upgrade Upgrade_EastSatellite2 60 hard
+upgrade Upgrade_EastStableReactors 150 normal
+upgrade Upgrade_EastStableReactors 60 hard
+upgrade Upgrade_EastInfantryTraining 150 normal
+upgrade Upgrade_EastInfantryTraining 60 hard
+upgrade Upgrade_EastWeapons 240 easy
+upgrade Upgrade_EastWeapons 120 normal
+upgrade Upgrade_EastWeapons 50 hard
+upgrade Upgrade_EastArmor 240 easy
+upgrade Upgrade_EastArmor 120 normal
+upgrade Upgrade_EastArmor 50 hard
+team East_Infantry EastConscript 4 6 EastTankHunter 1 2
+build East_Infantry 60 easy
+build East_Infantry 30 normal
+build East_Infantry 20 hard
+team East_Armor EastTank 3 5 EastFlakTruck 0 1 EastGatlingTank 0 2
+build East_Armor 90 easy
+build East_Armor 50 normal
+build East_Armor 35 hard
+team East_Heavy EastFlameTank 1 2 EastRocketArtillery 1 1 EastFireWall 1 1
+build East_Heavy 100 normal
+build East_Heavy 70 hard
+team East_Artillery EastHowitzer 1 1 EastInferno 1 1 EastTank 1 2
+build East_Artillery 100 normal
+build East_Artillery 60 hard
+team East_Bastions EastHeavyTank 1 1 EastTank 2 2
+build East_Bastions 160 normal
+build East_Bastions 100 hard
+team East_Minigunners EastMinigunner 3 4
+build East_Minigunners 70 normal
+build East_Minigunners 45 hard
+team East_Air EastFighter 2 2 EastHelix 0 1
+build East_Air 120 normal
+build East_Air 80 hard
+team East_Jammers EastJammer 1 1 EastTank 1 2
+build East_Jammers 150 normal
+build East_Jammers 100 hard
+team East_Crawlers EastCrawler 1 1 EastListeningPost 1 1
+build East_Crawlers 160 normal
+build East_Crawlers 110 hard
+team East_TNT EastTankHunter 2 3
+onteam East_TNT enemyunit Command_TNT
+build East_TNT 180 normal
+build East_TNT 120 hard
+team East_Infiltrators EastInfiltrator 1 1
+onteam East_Infiltrators enemybuilding Command_RemoteCapture
+build East_Infiltrators 240 normal
+build East_Infiltrators 160 hard
+team East_Garrison EastConscript 4 5
+onteam East_Garrison garrison
+build East_Garrison 240 normal
+build East_Garrison 180 hard
+
+player SkirmishTerrorists
+supplycenter TerrorSupplyStash 3
+power SuperPower_TerrorP3 45 normal
+power SuperPower_TerrorP3 15 hard
+power SuperPower_TerrorP5 45 normal
+power SuperPower_TerrorP5 15 hard
+power SuperPower_TerrorP10 45 normal
+power SuperPower_TerrorP10 15 hard
+power SuperPower_TerrorP11 45 normal
+power SuperPower_TerrorP11 15 hard
+power SuperPower_TerrorP15 45 normal
+power SuperPower_TerrorP15 15 hard
+power SuperPower_TerrorP23 45 normal
+power SuperPower_TerrorP23 15 hard
+power SuperPower_TerrorP24 45 normal
+power SuperPower_TerrorP24 15 hard
+power SuperPower_TerrorP26 45 normal
+power SuperPower_TerrorP26 15 hard
+power SuperWeapon_Terror 60 easy
+power SuperWeapon_Terror 30 normal+hard
+upgrade Upgrade_TerrorWorkerShoes 150 normal
+upgrade Upgrade_TerrorWorkerShoes 60 hard
+upgrade Upgrade_TerrorBoobyTraps 150 normal
+upgrade Upgrade_TerrorBoobyTraps 60 hard
+upgrade Upgrade_TerrorJunkRepair 150 normal
+upgrade Upgrade_TerrorJunkRepair 60 hard
+upgrade Upgrade_TerrorToxinShells 150 normal
+upgrade Upgrade_TerrorToxinShells 60 hard
+upgrade Upgrade_TerrorFortified 150 normal
+upgrade Upgrade_TerrorFortified 60 hard
+upgrade Upgrade_TerrorCamouflage 150 normal
+upgrade Upgrade_TerrorCamouflage 60 hard
+upgrade Upgrade_TerrorAnthraxBeta 150 normal
+upgrade Upgrade_TerrorAnthraxBeta 60 hard
+upgrade Upgrade_TerrorAnthraxGamma 150 normal
+upgrade Upgrade_TerrorAnthraxGamma 60 hard
+upgrade Upgrade_TerrorArmTheMob 150 normal
+upgrade Upgrade_TerrorArmTheMob 60 hard
+upgrade Upgrade_Fanaticism 150 normal
+upgrade Upgrade_Fanaticism 60 hard
+upgrade Upgrade_TerrorAPRockets 150 normal
+upgrade Upgrade_TerrorAPRockets 60 hard
+upgrade Upgrade_TerrorBuggyAmmo 150 normal
+upgrade Upgrade_TerrorBuggyAmmo 60 hard
+upgrade Upgrade_TerrorRadarScan 150 normal
+upgrade Upgrade_TerrorRadarScan 60 hard
+upgrade Upgrade_TerrorTankRockets 150 normal
+upgrade Upgrade_TerrorTankRockets 60 hard
+upgrade Upgrade_TerrorWeapons 240 easy
+upgrade Upgrade_TerrorWeapons 120 normal
+upgrade Upgrade_TerrorWeapons 50 hard
+upgrade Upgrade_TerrorArmor 240 easy
+upgrade Upgrade_TerrorArmor 120 normal
+upgrade Upgrade_TerrorArmor 50 hard
+team Terrorists_Infantry TerrorRebel 4 6 TerrorRPG 2 3
+build Terrorists_Infantry 55 easy
+build Terrorists_Infantry 28 normal
+build Terrorists_Infantry 18 hard
+team Terrorists_Raiders TerrorTechnical 2 3 TerrorLightTank 1 2 TerrorQuadAA 0 1 TerrorBuggy 0 2
+build Terrorists_Raiders 80 easy
+build Terrorists_Raiders 45 normal
+build Terrorists_Raiders 30 hard
+team Terrorists_Rockets TerrorRocketTruck 1 2 TerrorLightTank 1 2 TerrorLauncher 0 1
+build Terrorists_Rockets 90 normal
+build Terrorists_Rockets 60 hard
+team Terrorists_Mob TerrorMob 1 1
+build Terrorists_Mob 150 normal
+build Terrorists_Mob 90 hard
+team Terrorists_Bikes TerrorBike 2 2 TerrorRPG 2 2
+onteam Terrorists_Bikes load
+build Terrorists_Bikes 150 normal
+build Terrorists_Bikes 100 hard
+team Terrorists_Hijackers TerrorHijacker 1 2
+onteam Terrorists_Hijackers hunt Command_Hijack
+build Terrorists_Hijackers 200 normal
+build Terrorists_Hijackers 140 hard
+team Terrorists_CarBombs TerrorBomber 1 1
+onteam Terrorists_CarBombs hunt Command_MakeCarBomb
+build Terrorists_CarBombs 220 normal
+build Terrorists_CarBombs 150 hard
+team Terrorists_Saboteurs TerrorSaboteur 1 1
+onteam Terrorists_Saboteurs kindof Command_TerrorCapture 69
+build Terrorists_Saboteurs 200 normal
+build Terrorists_Saboteurs 140 hard
+team Terrorists_Garrison TerrorRebel 4 5
+onteam Terrorists_Garrison garrison
+build Terrorists_Garrison 240 normal
+build Terrorists_Garrison 180 hard

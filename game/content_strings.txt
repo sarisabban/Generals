@@ -1,0 +1,781 @@
+; Names shown in the game: LABEL: text
+OBJECT:WestHQ: Command Headquarters
+OBJECT:WestDozer: Construction Dozer
+OBJECT:WestReactor: Fusion Reactor
+OBJECT:WestSupplyDepot: Supply Depot
+OBJECT:WestSupplyTruck: Supply Truck
+OBJECT:WestBarracks: Barracks
+OBJECT:WestVehiclePlant: Vehicle Plant
+OBJECT:WestAirfield: Airfield
+OBJECT:WestLaserTurret: Laser Turret
+OBJECT:WestMissileBattery: Missile Battery
+OBJECT:WestTechLab: Tech Lab
+OBJECT:WestSensorArray: Sensor Array
+OBJECT:WestHospital: Field Hospital
+OBJECT:WestRepairBay: Repair Bay
+OBJECT:WestOrbitalLance: Orbital Lance
+OBJECT:WestTrooper: Trooper
+OBJECT:WestMissileTrooper: Missile Trooper
+OBJECT:WestMarksman: Marksman
+OBJECT:WestEngineer: Engineer
+OBJECT:WestCommando: Commando
+OBJECT:WestScout: Recon Buggy
+OBJECT:WestTroopCarrier: Troop Carrier
+OBJECT:WestTank: Guardian Tank
+OBJECT:WestSkyguard: Skyguard
+OBJECT:WestArtillery: Tempest Rocket Launcher
+OBJECT:WestHeavyTank: Sentinel Heavy Tank
+OBJECT:WestDisruptor: EMP Disruptor
+OBJECT:WestMicrowaveTank: Microwave Tank
+OBJECT:WestAmbulance: Ambulance
+OBJECT:WestSupplyHeli: Supply Chopper
+OBJECT:WestGunship: Gunship
+OBJECT:WestInterceptor: Interceptor
+OBJECT:WestBomber: Strike Bomber
+OBJECT:WestTransportHeli: Transport Helicopter
+OBJECT:EastHQ: Command Center
+OBJECT:EastDozer: Engineering Dozer
+OBJECT:EastReactor: Atomic Plant
+OBJECT:EastSupplyCenter: Supply Center
+OBJECT:EastSupplyTruck: Supply Hauler
+OBJECT:EastBarracks: Barracks
+OBJECT:EastArmorWorks: Armor Works
+OBJECT:EastAirstrip: Airstrip
+OBJECT:EastBunker: Gun Bunker
+OBJECT:EastFlakCannon: Flak Cannon
+OBJECT:EastWarAcademy: War Academy
+OBJECT:EastSpeakerTower: Speaker Tower
+OBJECT:EastHospital: Field Hospital
+OBJECT:EastRepairYard: Repair Yard
+OBJECT:EastNuclearSilo: Nuclear Silo
+OBJECT:EastConscript: Conscript
+OBJECT:EastTankHunter: Tank Hunter
+OBJECT:EastBurner: Burner
+OBJECT:EastCommissar: Commissar
+OBJECT:EastEngineer: Engineer
+OBJECT:EastHacker: Hacker
+OBJECT:EastHazmat: Hazmat Truck
+OBJECT:EastTank: Battle Tank
+OBJECT:EastFlameTank: Flame Tank
+OBJECT:EastFlakTruck: Flak Truck
+OBJECT:EastTroopTruck: Troop Truck
+OBJECT:EastRocketArtillery: Rocket Artillery
+OBJECT:EastHeavyTank: Bastion Heavy Tank
+OBJECT:EastFighter: Strike Fighter
+OBJECT:EastBomber: Heavy Bomber
+OBJECT:TerrorHQ: Command Hub
+OBJECT:TerrorWorker: Worker
+OBJECT:TerrorSupplyStash: Supply Stash
+OBJECT:TerrorBarracks: Training Camp
+OBJECT:TerrorArmsDealer: Arms Dealer
+OBJECT:TerrorBlackMarket: Black Market
+OBJECT:TerrorTunnel: Tunnel Network
+OBJECT:TerrorRocketNest: Rocket Nest
+OBJECT:TerrorGunNest: Gun Nest
+OBJECT:TerrorMedicTent: Medic Tent
+OBJECT:TerrorJunkShop: Junk Repair Shop
+OBJECT:TerrorPalace: Palace
+OBJECT:TerrorScrapyard: Scrapyard
+OBJECT:TerrorDoomsday: Doomsday Launcher
+OBJECT:TerrorRebel: Rebel
+OBJECT:TerrorRPG: RPG Fighter
+OBJECT:TerrorSharpshooter: Sharpshooter
+OBJECT:TerrorPhantom: Phantom
+OBJECT:TerrorSaboteur: Saboteur
+OBJECT:TerrorHijacker: Hijacker
+OBJECT:TerrorFanatic: Fanatic
+OBJECT:TerrorBombTruck: Bomb Truck
+OBJECT:TerrorToxinTruck: Toxin Truck
+OBJECT:TerrorTechnical: Gun Truck
+OBJECT:TerrorLightTank: Raider Tank
+OBJECT:TerrorQuadAA: Quad Gun
+OBJECT:TerrorRocketTruck: Rocket Truck
+OBJECT:TerrorMortar: Siege Mortar
+OBJECT:TerrorBattleBus: Battle Bus
+OBJECT:SupplyPile: Stash
+OBJECT:SupplyCache: Supply Cache
+OBJECT:LandMine: Mine
+OBJECT:CivilianHouse: House
+OBJECT:OilDerrick: Oil
+OBJECT:BattleCrate: Crate
+OBJECT:WestBattleDrone: Battle Drone
+OBJECT:WestScoutDrone: Scout Drone
+OBJECT:EastGatlingAddon: Gatling Turret
+OBJECT:EastBunkerAddon: Battle Bunker
+OBJECT:EastSpeakerAddon: Speaker
+OBJECT:TimedCharge: Timed Charge
+OBJECT:TNTCharge: TNT
+OBJECT:RemoteCharge: Remote Charge
+OBJECT:WestPilot: Pilot
+OBJECT:EastPilot: Pilot
+OBJECT:ToxinPool: Toxin
+OBJECT:RadiationPool: Radiation
+OBJECT:CargoPlane: Cargo Plane
+OBJECT:Parachute: Parachute
+SCIENCE:WestP1: Commando
+SCIENCE:WestP1Desc: The Barracks can train the Commando, a stealthy elite fighter.
+SCIENCE:WestP2: Rapid Deployment
+SCIENCE:WestP2Desc: Four Troopers arrive at the place you choose.
+POWERKIND:SuperPower_WestP2: units
+SCIENCE:WestP3: Satellite Scan
+SCIENCE:WestP3Desc: Shows a part of the map for 30 seconds.
+POWERKIND:SuperPower_WestP3: scan
+SCIENCE:WestP4: Elite Infantry
+SCIENCE:WestP4Desc: New infantry start as veterans.
+SCIENCE:WestP5: Supply Drop
+SCIENCE:WestP5Desc: A supply cache lands at the place you choose.
+POWERKIND:SuperPower_WestP5: cash
+SCIENCE:WestP6: Sentinel Heavy Tank
+SCIENCE:WestP6Desc: The Vehicle Plant can build the Sentinel Heavy Tank.
+SCIENCE:WestP7: Strike Bomber
+SCIENCE:WestP7Desc: The Airfield can build the Strike Bomber.
+SCIENCE:WestP8: Veteran Crews
+SCIENCE:WestP8Desc: New vehicles and aircraft start as veterans.
+SCIENCE:WestP9: Repair Drop
+SCIENCE:WestP9Desc: Repairs and heals everything of yours in a circle.
+POWERKIND:SuperPower_WestP9: heal
+SCIENCE:WestP10: Air Assault
+SCIENCE:WestP10Desc: Eight Troopers and two Missile Troopers arrive.
+POWERKIND:SuperPower_WestP10: units
+SCIENCE:WestP11: Orbital Strike
+SCIENCE:WestP11Desc: A blast that wrecks everything in a wide circle.
+POWERKIND:SuperPower_WestP11: strike
+SCIENCE:WestP12: Elite Training
+SCIENCE:WestP12Desc: New units start as elite.
+SCIENCE:WestP13: Bounty Contracts
+SCIENCE:WestP13Desc: Destroying enemy units and buildings pays a fifth of their cost.
+POWERKIND:SuperPower_WestP13: bounty
+SCIENCE:WestP14: Armored Drop
+SCIENCE:WestP14Desc: Two Guardian Tanks arrive at the place you choose.
+POWERKIND:SuperPower_WestP14: units
+SCIENCE:WestP15: Global Scan
+SCIENCE:WestP15Desc: Shows most of the map for 20 seconds.
+POWERKIND:SuperPower_WestP15: widescan
+SCIENCE:WestP16: Spy Drone
+SCIENCE:WestP16Desc: A drone hovers over the place you choose: it sees around it and finds hidden units.
+POWERKIND:SuperPower_WestP16: spydrone
+SCIENCE:WestP21: Strike Planes
+SCIENCE:WestP21Desc: Two strike planes fly in and fire their rockets at the place you choose.
+POWERKIND:SuperPower_WestP21: planes
+SCIENCE:WestP22: Leaflet Drop
+SCIENCE:WestP22Desc: Leaflets fall on a wide circle: enemy infantry there stop fighting for a while.
+POWERKIND:SuperPower_WestP22: leaflets
+SCIENCE:WestP23: Air Raid
+SCIENCE:WestP23Desc: Four strike planes fire their rockets at the place you choose.
+POWERKIND:SuperPower_WestP23: planes
+SCIENCE:WestP24: Laser Barrage
+SCIENCE:WestP24Desc: Beams from orbit burn a circle.
+POWERKIND:SuperPower_WestP24: strike
+SCIENCE:WestP26: Heavy Bomb
+SCIENCE:WestP26Desc: A bomber drops one huge bomb that wrecks a wide circle.
+POWERKIND:SuperPower_WestP26: planes
+SCIENCE:WestP27: Gunship
+SCIENCE:WestP27Desc: A gunship comes round over the place again and again, firing at everything there.
+POWERKIND:SuperPower_WestP27: gunship
+SCIENCE:WestP28: EMP Storm
+SCIENCE:WestP28Desc: Knocks out every vehicle and building in a wide circle for a while.
+POWERKIND:SuperPower_WestP28: emp
+POWERLIST:West: UnlockHero,Reinforce,Scan,VetInfantry,Cash,UnlockHeavy,UnlockAir,VetVehicles,Repair,Paratroopers,Strike,Elite,Bounty,ArmoredDrop,WideScan,SpyDrone,-,-,-,-,StrikePlanes,Leaflets,-,-,-,BigBomb,Gunship,-
+UPGRADE:WestCountermeasures: Countermeasures
+UPGRADE:WestWeapons: Laser Targeting
+UPGRADE:WestArmor: Composite Armor
+UPGRADE:WestFocusedLens: Focused Lens
+UPGRADE:WestBattleDrone: Battle Drone
+UPGRADE:WestScoutDrone: Scout Drone
+CONTROLBAR:FireWestSuperweapon: Fire
+SCIENCE:EastP1: Commissar
+SCIENCE:EastP1Desc: The Barracks can train the Commissar, a tough elite leader.
+SCIENCE:EastP2: Militia Call-up
+SCIENCE:EastP2Desc: Six Conscripts arrive at the place you choose.
+POWERKIND:SuperPower_EastP2: units
+SCIENCE:EastP3: Spotter Balloon
+SCIENCE:EastP3Desc: Shows a part of the map for 30 seconds.
+POWERKIND:SuperPower_EastP3: scan
+SCIENCE:EastP4: Red Guard
+SCIENCE:EastP4Desc: New infantry start as veterans.
+SCIENCE:EastP5: Minefield
+SCIENCE:EastP5Desc: Hidden mines are laid at the place you choose.
+POWERKIND:SuperPower_EastP5: mines
+SCIENCE:EastP6: Bastion Heavy Tank
+SCIENCE:EastP6Desc: The Armor Works can build the Bastion Heavy Tank.
+SCIENCE:EastP7: Heavy Bomber
+SCIENCE:EastP7Desc: The Airstrip can build the Heavy Bomber.
+SCIENCE:EastP8: Veteran Crews
+SCIENCE:EastP8Desc: New vehicles and aircraft start as veterans.
+SCIENCE:EastP9: Field Repairs
+SCIENCE:EastP9Desc: Repairs and heals everything of yours in a circle.
+POWERKIND:SuperPower_EastP9: heal
+SCIENCE:EastP10: Artillery Strike
+SCIENCE:EastP10Desc: Shells fall on a circle.
+POWERKIND:SuperPower_EastP10: strike
+SCIENCE:EastP11: Artillery Barrage
+SCIENCE:EastP11Desc: Heavy shells fall on a wide circle.
+POWERKIND:SuperPower_EastP11: strike
+SCIENCE:EastP12: Elite Training
+SCIENCE:EastP12Desc: New units start as elite.
+SCIENCE:EastP13: War Spoils
+SCIENCE:EastP13Desc: Destroying enemy units and buildings pays a fifth of their cost.
+POWERKIND:SuperPower_EastP13: bounty
+SCIENCE:EastP14: Tank Column
+SCIENCE:EastP14Desc: Three Battle Tanks arrive at the place you choose.
+POWERKIND:SuperPower_EastP14: units
+SCIENCE:EastP15: Supply Airlift
+SCIENCE:EastP15Desc: Supply caches land at the place you choose.
+POWERKIND:SuperPower_EastP15: cash
+SCIENCE:EastP16: Cash Hack
+SCIENCE:EastP16Desc: Takes up to $1000 from the enemy: choose one of its supply buildings.
+POWERKIND:SuperPower_EastP16: cashhack
+SCIENCE:EastP17: Tank Drop
+SCIENCE:EastP17Desc: Two Battle Tanks and a Warlord Tank arrive at the place you choose.
+POWERKIND:SuperPower_EastP17: units
+SCIENCE:EastP18: Infantry Drop
+SCIENCE:EastP18Desc: Eight Conscripts and four Minigunners arrive at the place you choose.
+POWERKIND:SuperPower_EastP18: units
+SCIENCE:EastP21: Carpet Bombing
+SCIENCE:EastP21Desc: A bomber drops a line of bombs across the place you choose.
+POWERKIND:SuperPower_EastP21: planes
+SCIENCE:EastP22: Napalm Strike
+SCIENCE:EastP22Desc: Planes drop napalm: the ground burns for a while.
+POWERKIND:SuperPower_EastP22: planes
+SCIENCE:EastP23: Frenzy
+SCIENCE:EastP23Desc: Your units in a circle fight harder for 20 seconds.
+POWERKIND:SuperPower_EastP23: frenzy
+SCIENCE:EastP24: Nuclear Carpet
+SCIENCE:EastP24Desc: A bomber drops small nuclear bombs across the place: radiation stays.
+POWERKIND:SuperPower_EastP24: planes
+SCIENCE:EastP26: EMP Pulse
+SCIENCE:EastP26Desc: Knocks out every vehicle and building in a wide circle for a while.
+POWERKIND:SuperPower_EastP26: emp
+POWERLIST:East: UnlockHero,Reinforce,Scan,VetInfantry,Mines,UnlockHeavy,UnlockAir,VetVehicles,Repair,Shelling,Strike,Elite,Bounty,ArmoredDrop,Cash,CashHack,-,-,-,-,CarpetBomb,Napalm,Frenzy,-,-,EMP
+UPGRADE:EastWeapons: Uranium Shells
+UPGRADE:EastArmor: Reactive Armor
+UPGRADE:EastConcreteWalls: Concrete Walls
+UPGRADE:EastGatlingAddon: Gatling Turret
+UPGRADE:EastBunkerAddon: Battle Bunker
+UPGRADE:EastSpeakerAddon: Speaker
+CONTROLBAR:FireEastSuperweapon: Fire
+SCIENCE:TerrorP1: Phantom
+SCIENCE:TerrorP1Desc: The Training Camp can train the Phantom, a stealthy elite fighter.
+SCIENCE:TerrorP2: Ambush
+SCIENCE:TerrorP2Desc: Five Rebels appear at the place you choose.
+POWERKIND:SuperPower_TerrorP2: units
+SCIENCE:TerrorP3: Informants
+SCIENCE:TerrorP3Desc: Shows a part of the map for 30 seconds.
+POWERKIND:SuperPower_TerrorP3: scan
+SCIENCE:TerrorP4: Cash Bounty
+SCIENCE:TerrorP4Desc: Destroying enemy units and buildings pays a tenth of their cost.
+POWERKIND:SuperPower_TerrorP4: bounty
+SCIENCE:TerrorP5: Booby Traps
+SCIENCE:TerrorP5Desc: Hidden mines are laid at the place you choose.
+POWERKIND:SuperPower_TerrorP5: mines
+SCIENCE:TerrorP6: Siege Mortar
+SCIENCE:TerrorP6Desc: The Arms Dealer can build the Siege Mortar.
+SCIENCE:TerrorP7: Battle Bus
+SCIENCE:TerrorP7Desc: The Arms Dealer can build the Battle Bus.
+SCIENCE:TerrorP8: Hardened Fighters
+SCIENCE:TerrorP8Desc: New infantry start as veterans.
+SCIENCE:TerrorP9: Hidden Cache
+SCIENCE:TerrorP9Desc: A supply cache is found at the place you choose.
+POWERKIND:SuperPower_TerrorP9: cash
+SCIENCE:TerrorP10: Rocket Strike
+SCIENCE:TerrorP10Desc: Rockets hit a circle.
+POWERKIND:SuperPower_TerrorP10: strike
+SCIENCE:TerrorP11: Rocket Salvo
+SCIENCE:TerrorP11Desc: Rockets hit a wide circle.
+POWERKIND:SuperPower_TerrorP11: strike
+SCIENCE:TerrorP12: Elite Training
+SCIENCE:TerrorP12Desc: New units start as elite.
+SCIENCE:TerrorP13: Seasoned Drivers
+SCIENCE:TerrorP13Desc: New vehicles start as veterans.
+SCIENCE:TerrorP14: Insurgents
+SCIENCE:TerrorP14Desc: Eight Rebels and four RPG Fighters appear.
+POWERKIND:SuperPower_TerrorP14: units
+SCIENCE:TerrorP15: Spy Network
+SCIENCE:TerrorP15Desc: Shows most of the map for 20 seconds.
+POWERKIND:SuperPower_TerrorP15: widescan
+SCIENCE:TerrorP16: Hide Area
+SCIENCE:TerrorP16Desc: Your units and buildings in a circle become hidden until they fire.
+POWERKIND:SuperPower_TerrorP16: cloak
+SCIENCE:TerrorP21: Sneak Attack
+SCIENCE:TerrorP21Desc: A tunnel entrance opens at the place you choose: your units can come out of it.
+POWERKIND:SuperPower_TerrorP21: sneak
+SCIENCE:TerrorP22: Shadow Network
+SCIENCE:TerrorP22Desc: Everything of yours in a circle becomes hidden until it fires.
+POWERKIND:SuperPower_TerrorP22: cloak
+SCIENCE:TerrorP23: Demolition Strike
+SCIENCE:TerrorP23Desc: Rigged rockets hit a circle with huge blasts.
+POWERKIND:SuperPower_TerrorP23: strike
+SCIENCE:TerrorP24: Toxin Shelling
+SCIENCE:TerrorP24Desc: Toxin shells fall on a circle: poison stays on the ground.
+POWERKIND:SuperPower_TerrorP24: strike
+SCIENCE:TerrorP26: Toxin Bomb
+SCIENCE:TerrorP26Desc: A plane drops a toxin bomb: poison stays on the ground for a while.
+POWERKIND:SuperPower_TerrorP26: planes
+POWERLIST:Terror: UnlockHero,Reinforce,Scan,Bounty,Mines,UnlockHeavy,UnlockAir,VetInfantry,Cash,Shelling,Strike,Elite,VetVehicles,Insurgents,WideScan,Cloak,-,-,-,-,SneakAttack,-,-,-,-,ToxinBomb
+UPGRADE:TerrorWeapons: AP Bullets
+UPGRADE:TerrorArmor: Scrap Armor
+UPGRADE:TerrorScrapPlating: Scrap Plating
+CONTROLBAR:FireTerrorSuperweapon: Fire
+UPGRADE:WestSupplyLines: Supply Lines
+UPGRADE:WestAdvancedTraining: Advanced Training
+UPGRADE:WestLaserMissiles: Laser Missiles
+UPGRADE:WestTOW: TOW Missiles
+UPGRADE:WestDroneArmor: Drone Armor
+UPGRADE:Nationalism: Unity
+UPGRADE:EastChainGuns: Chain Guns
+UPGRADE:EastBlackNapalm: Black Napalm
+UPGRADE:EastNuclearEngines: Nuclear Engines
+UPGRADE:EastBaseMines: Base Mines
+UPGRADE:TerrorWorkerShoes: Worker Shoes
+UPGRADE:TerrorBoobyTraps: Booby Traps
+UPGRADE:TerrorJunkRepair: Junk Repair
+UPGRADE:TerrorToxinShells: Toxin Shells
+UPGRADE:TerrorFortified: Fortified Structures
+UPGRADE:TerrorCamouflage: Camouflage
+UPGRADE:WestPowerBoost: Power Boost
+UPGRADE:WestToxinSuits: Toxin Suits
+UPGRADE:WestFlashbangs: Flash-bangs
+UPGRADE:WestCaptureTraining: Capture Training
+UPGRADE:WestBunkerBusters: Bunker Busters
+UPGRADE:WestRocketPods: Rocket Pods
+UPGRADE:WestDroneGuns: Drone Guns
+UPGRADE:EastEMPMines: EMP Mines
+UPGRADE:EastMorale: Morale Broadcasts
+UPGRADE:EastHeavyShells: Heavy Shells
+UPGRADE:EastSatellite1: Satellite Look
+UPGRADE:EastSatellite2: Wide Satellite Look
+UPGRADE:EastStableReactors: Stable Reactors
+UPGRADE:EastInfantryTraining: Infantry Training
+UPGRADE:TerrorAnthraxBeta: Anthrax Beta
+UPGRADE:TerrorAnthraxGamma: Anthrax Gamma
+UPGRADE:TerrorArmTheMob: Arm the Mob
+UPGRADE:Fanaticism: Fanaticism
+UPGRADE:TerrorAPRockets: AP Rockets
+UPGRADE:TerrorBuggyAmmo: Buggy Ammo
+UPGRADE:TerrorRadarScan: Radar Scan
+UPGRADE:TerrorTankRockets: Tank Rockets
+OBJECT:BoobyTrap: Booby Trap
+OBJECT:TerrorHole: Hole
+OBJECT:TerrorFakeArmsDealer: Arms Dealer (fake)
+OBJECT:TerrorFakeBarracks: Training Camp (fake)
+OBJECT:TerrorFakeStash: Supply Stash (fake)
+OBJECT:WestStrategyCenter: Strategy Center
+CONTROLBAR:PlanBombard: Bombardment
+OBJECT:TechHospital: Hospital
+OBJECT:TechRepairBay: Repair Bay
+OBJECT:TechArtillery: Artillery Platform
+OBJECT:TechReinforcementPad: Reinforcement Pad
+OBJECT:StrikeRound: Round
+OBJECT:StrikeJet: Strike Plane
+OBJECT:HeavyBomberJet: Heavy Bomber
+OBJECT:CarpetBomberJet: Bomber
+OBJECT:NapalmJet: Napalm Plane
+OBJECT:ToxinJet: Toxin Plane
+OBJECT:GunshipJet: Gunship
+OBJECT:FirePool: Fire
+OBJECT:PowerGunship: Gunship
+OBJECT:PowerGunshipGun: Gunship Gun
+OBJECT:SpyDrone: Spy Drone
+OBJECT:LeafletDrop: Leaflets
+OBJECT:FrenzyBeacon: Frenzy
+OBJECT:EMPPulse: EMP
+OBJECT:CloakField: Hidden area
+OBJECT:WestDropZone: Supply Drop Zone
+OBJECT:WestFirebase: Firebase
+OBJECT:EastIntel: Intelligence Bureau
+OBJECT:EastInternet: Internet Centre
+OBJECT:EastGatlingTower: Gatling Tower
+OBJECT:EastPropaganda: Propaganda Centre
+OBJECT:TerrorSiteCrew: Site Crew
+OBJECT:TechOilRefinery: Oil Refinery
+UPGRADE:TechRefinery: Refinery
+OBJECT:CivilianShop: Shop
+OBJECT:CivilianChurch: Church
+OBJECT:WestAegis: Aegis Tank
+OBJECT:WestPainter: Painter
+OBJECT:WestSentry: Sentry Drone
+OBJECT:WestTalon: Talon Helicopter
+OBJECT:WestStratos: Stratos Bomber
+OBJECT:WestShadow: Shadow Fighter
+OBJECT:EastGatlingTank: Gatling Tank
+OBJECT:EastFireWall: Firestorm Tank
+OBJECT:EastInferno: Inferno Gun
+OBJECT:EastHowitzer: Siege Howitzer
+OBJECT:EastJammer: Jammer Truck
+OBJECT:EastCrawler: Troop Crawler
+OBJECT:EastListeningPost: Listening Post
+OBJECT:EastHelix: Helix Helicopter
+OBJECT:EastInfiltrator: Infiltrator
+UPGRADE:EastHelixGatlingAddon: Gatling Turret
+UPGRADE:EastHelixBunkerAddon: Battle Bunker
+UPGRADE:EastHelixSpeakerAddon: Speaker
+OBJECT:TerrorBuggy: Rocket Buggy
+OBJECT:TerrorLauncher: Missile Launcher
+OBJECT:TerrorRadarVan: Radar Van
+OBJECT:TerrorBike: Combat Bike
+OBJECT:TerrorMob: Angry Mob
+OBJECT:TerrorBomber: Car Bomber
+OBJECT:TerrorMobMember: Mob
+OBJECT:TerrorDemoTrap: Demo Trap
+OBJECT:CivilianCar: Car
+OBJECT:EMPMine: EMP Mine
+UPGRADE:GenLaser: West: Laser General
+SCIENCE:GenLaser: West: Laser General
+SCIENCE:GenLaserDesc: Laser tanks and cheaper laser defences.
+OBJECT:WestHQLaser: Command Headquarters
+UPGRADE:GenAir: West: Air Force General
+SCIENCE:GenAir: West: Air Force General
+SCIENCE:GenAirDesc: Cheaper, tougher aircraft; countermeasures from the start.
+OBJECT:WestHQAir: Command Headquarters
+UPGRADE:GenSuper: West: Superweapon General
+SCIENCE:GenSuper: West: Superweapon General
+SCIENCE:GenSuperDesc: Cheaper superweapons, tougher defences, power boost from the start.
+OBJECT:WestHQSuper: Command Headquarters
+UPGRADE:GenTank: East: Tank General
+SCIENCE:GenTank: East: Tank General
+SCIENCE:GenTankDesc: Vehicles made as veterans, cheaper tanks; infantry cost more.
+OBJECT:EastHQTank: Command Headquarters
+UPGRADE:GenNuke: East: Nuclear General
+SCIENCE:GenNuke: East: Nuclear General
+SCIENCE:GenNukeDesc: Nuclear engines and radiation shells from the start, cheaper nuclear silo.
+OBJECT:EastHQNuke: Command Headquarters
+UPGRADE:GenInfantry: East: Infantry General
+SCIENCE:GenInfantry: East: Infantry General
+SCIENCE:GenInfantryDesc: Infantry made as veterans and cheaper; vehicles cost more.
+OBJECT:EastHQInfantry: Command Headquarters
+UPGRADE:GenToxin: Terrorists: Toxin General
+SCIENCE:GenToxin: Terrorists: Toxin General
+SCIENCE:GenToxinDesc: Toxin shells and Anthrax Beta from the start.
+OBJECT:TerrorHQToxin: Command Headquarters
+UPGRADE:GenDemo: Terrorists: Demolition General
+SCIENCE:GenDemo: Terrorists: Demolition General
+SCIENCE:GenDemoDesc: Every unit blows up when it dies; booby traps from the start.
+OBJECT:TerrorHQDemo: Command Headquarters
+UPGRADE:GenStealth: Terrorists: Stealth General
+SCIENCE:GenStealth: Terrorists: Stealth General
+SCIENCE:GenStealthDesc: Vehicles hide while still; camouflage from the start; cheaper infantry.
+OBJECT:TerrorHQStealth: Command Headquarters
+OBJECT:Tree: Tree
+OBJECT:TreeSnow: Snowy pine
+OBJECT:TreePalm: Palm
+OBJECT:CivilianPerson: Villager
+OBJECT:CivilianBridge: Bridge
+UPGRADE:RepairBridge: Repair the bridge
+OBJECT:BrokenBridge: Broken Bridge
+OBJECT:Locomotive: Train
+OBJECT:TrainCar: Wagon
+OBJECT:EventFlare: Flare
+OBJECT:MapEvents: Map events
+OBJECT:ConvoyTruck: Supply Convoy
+OBJECT:CrashFlare: Satellite wreckage
+OBJECT:CrashSite: Map event
+OBJECT:NeutronBurst: Neutron burst
+OBJECT:WestHeavyTankLaser: Laser Sentinel
+OBJECT:WestSkyguardLaser: Laser Skyguard
+OBJECT:WestInterceptorAir: Falcon Fighter
+OBJECT:WestBomberAir: Swift Bomber
+OBJECT:WestSupplyHeliAir: Assault Chopper
+OBJECT:WestMissileBatterySuper: EMP Battery
+OBJECT:WestTankSuper: Guardian Tank
+OBJECT:WestHeavyTankSuper: Sentinel Heavy Tank
+OBJECT:EastHeavyTankTank: Warlord Tank
+OBJECT:RadiationPoolStrong: Radiation
+OBJECT:NukeBomberJet: Nuclear Bomber
+OBJECT:EastHowitzerNuke: Nuclear Cannon
+OBJECT:EastFighterNuke: Nuclear Fighter
+OBJECT:EastMinigunner: Minigunner
+OBJECT:EastCrawlerInfantry: Assault Crawler
+OBJECT:TerrorRebelStealth: Shadow Rebel
+OBJECT:EastTankTank: Battle Tank
+OBJECT:TerrorBikeDemo: Combat Bike
+SCIENCE:NotLaser: Not the Laser general
+SCIENCE:NotAir: Not the Air general
+SCIENCE:NotSuper: Not the Super general
+SCIENCE:NotTank: Not the Tank general
+SCIENCE:NotNuke: Not the Nuke general
+SCIENCE:NotInfantry: Not the Infantry general
+SCIENCE:NotToxin: Not the Toxin general
+SCIENCE:NotDemo: Not the Demo general
+SCIENCE:NotStealth: Not the Stealth general
+POWERLIST:WestLaser: UnlockHero,Reinforce,Scan,VetInfantry,Cash,UnlockHeavy,UnlockAir,VetVehicles,Repair,Paratroopers,Strike,Elite,Bounty,ArmoredDrop,WideScan,SpyDrone,-,-,-,-,StrikePlanes,Leaflets,-,LaserStrike,-,BigBomb,Gunship,-
+POWERLIST:WestAir: UnlockHero,Reinforce,Scan,VetInfantry,Cash,UnlockHeavy,UnlockAir,VetVehicles,Repair,Paratroopers,Strike,Elite,Bounty,ArmoredDrop,WideScan,SpyDrone,-,-,-,-,StrikePlanes,Leaflets,AirRaid,-,-,BigBomb,Gunship,-
+POWERLIST:WestSuper: UnlockHero,Reinforce,Scan,VetInfantry,Cash,UnlockHeavy,UnlockAir,VetVehicles,Repair,Paratroopers,Strike,Elite,Bounty,ArmoredDrop,WideScan,SpyDrone,-,-,-,-,StrikePlanes,Leaflets,-,-,-,BigBomb,Gunship,EMPStorm
+POWERLIST:EastTank: UnlockHero,Reinforce,Scan,VetInfantry,Mines,UnlockHeavy,UnlockAir,VetVehicles,Repair,Shelling,Strike,Elite,Bounty,ArmoredDrop,Cash,CashHack,TankDrop,-,-,-,CarpetBomb,Napalm,Frenzy,-,-,EMP
+POWERLIST:EastNuke: UnlockHero,Reinforce,Scan,VetInfantry,Mines,UnlockHeavy,UnlockAir,VetVehicles,Repair,Shelling,Strike,Elite,Bounty,ArmoredDrop,Cash,CashHack,-,-,-,-,-,Napalm,Frenzy,NukeCarpet,-,EMP
+POWERLIST:EastInfantry: UnlockHero,Reinforce,Scan,VetInfantry,Mines,UnlockHeavy,UnlockAir,VetVehicles,Repair,Shelling,Strike,Elite,Bounty,ArmoredDrop,Cash,CashHack,-,InfantryDrop,-,-,CarpetBomb,Napalm,Frenzy,-,-,EMP
+POWERLIST:TerrorToxin: UnlockHero,Reinforce,Scan,Bounty,Mines,UnlockHeavy,UnlockAir,VetInfantry,Cash,Shelling,Strike,Elite,VetVehicles,Insurgents,WideScan,Cloak,-,-,-,-,SneakAttack,-,-,ToxinShelling,-,ToxinBomb
+POWERLIST:TerrorDemo: UnlockHero,Reinforce,Scan,Bounty,Mines,UnlockHeavy,UnlockAir,VetInfantry,Cash,Shelling,Strike,Elite,VetVehicles,Insurgents,WideScan,Cloak,-,-,-,-,SneakAttack,-,DemoStrike,-,-,ToxinBomb
+POWERLIST:TerrorStealth: UnlockHero,Reinforce,Scan,Bounty,Mines,UnlockHeavy,UnlockAir,VetInfantry,Cash,Shelling,Strike,Elite,VetVehicles,Insurgents,WideScan,Cloak,-,-,-,-,SneakAttack,ShadowNet,-,-,-,ToxinBomb
+RANK:Rank1: Rank 1
+RANK:Rank2: Rank 2
+RANK:Rank3: Rank 3
+RANK:Rank4: Rank 4
+RANK:Rank5: Rank 5
+CONTROLBAR:Stop: Stop
+CONTROLBAR:AttackMove: Attack move
+CONTROLBAR:Guard: Guard
+CONTROLBAR:Sell: Sell
+CONTROLBAR:SetRallyPoint: Rally point
+CONTROLBAR:Overcharge: Overcharge
+CONTROLBAR:Evacuate: Evacuate
+CONTROLBAR:ClearMines: Clear mines
+CONTROLBAR:UpgradeWestWeapons: Laser Targeting
+CONTROLBAR:UpgradeWestArmor: Composite Armor
+CONTROLBAR:UpgradeEastWeapons: Uranium Shells
+CONTROLBAR:UpgradeEastArmor: Reactive Armor
+CONTROLBAR:UpgradeTerrorWeapons: AP Bullets
+CONTROLBAR:UpgradeTerrorArmor: Scrap Armor
+CONTROLBAR:UpgradeWestCountermeasures: Countermeasures
+CONTROLBAR:CrewShot: Crew shot
+CONTROLBAR:TimedCharge: Timed charge
+CONTROLBAR:RemoteCharge: Remote charge
+CONTROLBAR:Detonate: Detonate
+CONTROLBAR:TerrorTimedCharge: Timed charge
+CONTROLBAR:Flashbang: Flash-bang
+CONTROLBAR:ClearBuilding: Clear building
+CONTROLBAR:DisableVehicle: Disable vehicle
+CONTROLBAR:DisableBuilding: Disable building
+CONTROLBAR:Disguise: Disguise
+CONTROLBAR:HackInternet: Hack for money
+CONTROLBAR:StealCash: Steal money
+CONTROLBAR:WestCapture: Capture
+CONTROLBAR:EastCapture: Capture
+CONTROLBAR:TerrorCapture: Capture
+CONTROLBAR:UpgradeWestFocusedLens: Focused Lens
+CONTROLBAR:UpgradeEastConcreteWalls: Concrete Walls
+CONTROLBAR:UpgradeTerrorScrapPlating: Scrap Plating
+CONTROLBAR:UpgradeWestBattleDrone: Battle Drone
+CONTROLBAR:UpgradeWestScoutDrone: Scout Drone
+CONTROLBAR:UpgradeEastGatlingAddon: Gatling Turret
+CONTROLBAR:UpgradeEastBunkerAddon: Battle Bunker
+CONTROLBAR:UpgradeEastSpeakerAddon: Speaker
+CONTROLBAR:BuildWestDozer: Construction Dozer
+CONTROLBAR:ConstructWestHQ: Command Headquarters
+CONTROLBAR:ConstructWestReactor: Fusion Reactor
+CONTROLBAR:ConstructWestSupplyDepot: Supply Depot
+CONTROLBAR:ConstructWestBarracks: Barracks
+CONTROLBAR:ConstructWestVehiclePlant: Vehicle Plant
+CONTROLBAR:ConstructWestAirfield: Airfield
+CONTROLBAR:ConstructWestLaserTurret: Laser Turret
+CONTROLBAR:ConstructWestMissileBattery: Missile Battery
+CONTROLBAR:ConstructWestTechLab: Tech Lab
+CONTROLBAR:ConstructWestSensorArray: Sensor Array
+CONTROLBAR:ConstructWestOrbitalLance: Orbital Lance
+CONTROLBAR:ConstructWestHospital: Field Hospital
+CONTROLBAR:ConstructWestRepairBay: Repair Bay
+CONTROLBAR:BuildWestSupplyTruck: Supply Truck
+CONTROLBAR:BuildWestSupplyHeli: Supply Chopper
+CONTROLBAR:BuildWestTrooper: Trooper
+CONTROLBAR:BuildWestMissileTrooper: Missile Trooper
+CONTROLBAR:BuildWestEngineer: Engineer
+CONTROLBAR:BuildWestMarksman: Marksman
+CONTROLBAR:BuildWestCommando: Commando
+CONTROLBAR:BuildWestScout: Recon Buggy
+CONTROLBAR:BuildWestTroopCarrier: Troop Carrier
+CONTROLBAR:BuildWestTank: Guardian Tank
+CONTROLBAR:BuildWestSkyguard: Skyguard
+CONTROLBAR:BuildWestArtillery: Tempest Rocket Launcher
+CONTROLBAR:BuildWestHeavyTank: Sentinel Heavy Tank
+CONTROLBAR:BuildWestDisruptor: EMP Disruptor
+CONTROLBAR:BuildWestMicrowaveTank: Microwave Tank
+CONTROLBAR:BuildWestAmbulance: Ambulance
+CONTROLBAR:BuildWestGunship: Gunship
+CONTROLBAR:BuildWestInterceptor: Interceptor
+CONTROLBAR:BuildWestTransportHeli: Transport Helicopter
+CONTROLBAR:BuildWestBomber: Strike Bomber
+CONTROLBAR:BuildEastDozer: Engineering Dozer
+CONTROLBAR:ConstructEastHQ: Command Center
+CONTROLBAR:ConstructEastReactor: Atomic Plant
+CONTROLBAR:ConstructEastSupplyCenter: Supply Center
+CONTROLBAR:ConstructEastBarracks: Barracks
+CONTROLBAR:ConstructEastArmorWorks: Armor Works
+CONTROLBAR:ConstructEastAirstrip: Airstrip
+CONTROLBAR:ConstructEastBunker: Gun Bunker
+CONTROLBAR:ConstructEastFlakCannon: Flak Cannon
+CONTROLBAR:ConstructEastWarAcademy: War Academy
+CONTROLBAR:ConstructEastSpeakerTower: Speaker Tower
+CONTROLBAR:ConstructEastNuclearSilo: Nuclear Silo
+CONTROLBAR:ConstructEastHospital: Field Hospital
+CONTROLBAR:ConstructEastRepairYard: Repair Yard
+CONTROLBAR:BuildEastSupplyTruck: Supply Hauler
+CONTROLBAR:BuildEastConscript: Conscript
+CONTROLBAR:BuildEastTankHunter: Tank Hunter
+CONTROLBAR:BuildEastEngineer: Engineer
+CONTROLBAR:BuildEastBurner: Burner
+CONTROLBAR:BuildEastCommissar: Commissar
+CONTROLBAR:BuildEastHacker: Hacker
+CONTROLBAR:BuildEastTroopTruck: Troop Truck
+CONTROLBAR:BuildEastTank: Battle Tank
+CONTROLBAR:BuildEastFlameTank: Flame Tank
+CONTROLBAR:BuildEastFlakTruck: Flak Truck
+CONTROLBAR:BuildEastRocketArtillery: Rocket Artillery
+CONTROLBAR:BuildEastHeavyTank: Bastion Heavy Tank
+CONTROLBAR:BuildEastHazmat: Hazmat Truck
+CONTROLBAR:BuildEastFighter: Strike Fighter
+CONTROLBAR:BuildEastBomber: Heavy Bomber
+CONTROLBAR:BuildTerrorWorker: Worker
+CONTROLBAR:ConstructTerrorHQ: Command Hub
+CONTROLBAR:ConstructTerrorSupplyStash: Supply Stash
+CONTROLBAR:ConstructTerrorBarracks: Training Camp
+CONTROLBAR:ConstructTerrorArmsDealer: Arms Dealer
+CONTROLBAR:ConstructTerrorBlackMarket: Black Market
+CONTROLBAR:ConstructTerrorTunnel: Tunnel Network
+CONTROLBAR:ConstructTerrorRocketNest: Rocket Nest
+CONTROLBAR:ConstructTerrorGunNest: Gun Nest
+CONTROLBAR:ConstructTerrorPalace: Palace
+CONTROLBAR:ConstructTerrorScrapyard: Scrapyard
+CONTROLBAR:ConstructTerrorDoomsday: Doomsday Launcher
+CONTROLBAR:ConstructTerrorMedicTent: Medic Tent
+CONTROLBAR:ConstructTerrorJunkShop: Junk Repair Shop
+CONTROLBAR:BuildTerrorRebel: Rebel
+CONTROLBAR:BuildTerrorRPG: RPG Fighter
+CONTROLBAR:BuildTerrorSaboteur: Saboteur
+CONTROLBAR:BuildTerrorHijacker: Hijacker
+CONTROLBAR:BuildTerrorSharpshooter: Sharpshooter
+CONTROLBAR:BuildTerrorPhantom: Phantom
+CONTROLBAR:BuildTerrorFanatic: Fanatic
+CONTROLBAR:BuildTerrorTechnical: Gun Truck
+CONTROLBAR:BuildTerrorLightTank: Raider Tank
+CONTROLBAR:BuildTerrorQuadAA: Quad Gun
+CONTROLBAR:BuildTerrorRocketTruck: Rocket Truck
+CONTROLBAR:BuildTerrorMortar: Siege Mortar
+CONTROLBAR:BuildTerrorBattleBus: Battle Bus
+CONTROLBAR:BuildTerrorBombTruck: Bomb Truck
+CONTROLBAR:BuildTerrorToxinTruck: Toxin Truck
+CONTROLBAR:PlanHoldLine: Hold the line
+CONTROLBAR:PlanSearch: Search and destroy
+CONTROLBAR:ConstructWestStrategyCenter: Strategy Center
+CONTROLBAR:ConstructTerrorFakeArmsDealer: Arms Dealer (fake)
+CONTROLBAR:ConstructTerrorFakeBarracks: Training Camp (fake)
+CONTROLBAR:ConstructTerrorFakeStash: Supply Stash (fake)
+CONTROLBAR:BoobyTrap: Booby trap
+CONTROLBAR:SatReveal2: Wide satellite look
+CONTROLBAR:SatReveal: Satellite look
+CONTROLBAR:Hijack: Hijack
+CONTROLBAR:MakeCarBomb: Make a car bomb
+CONTROLBAR:PaintTarget: Paint target
+CONTROLBAR:FireWall: Fire wall
+CONTROLBAR:ShellsExplosive: Explosive shells
+CONTROLBAR:ShellsRadiation: Radiation shells
+CONTROLBAR:WarheadExplosive: Explosive warhead
+CONTROLBAR:WarheadToxin: Toxin warhead
+CONTROLBAR:VanScan: Scan
+CONTROLBAR:RemoteCapture: Capture from afar
+CONTROLBAR:HelixNapalm: Napalm bomb
+CONTROLBAR:LaserLock: Laser lock
+CONTROLBAR:DemoDetonate: Detonate
+CONTROLBAR:DemoProximity: Go off when enemies come
+CONTROLBAR:DemoManual: Only when I say
+CONTROLBAR:TNT: TNT charge
+CONTROLBAR:UpgradeEastHelixGatlingAddon: Gatling Turret
+CONTROLBAR:UpgradeEastHelixBunkerAddon: Battle Bunker
+CONTROLBAR:UpgradeEastHelixSpeakerAddon: Speaker
+CONTROLBAR:ConstructWestDropZone: Supply Drop Zone
+CONTROLBAR:ConstructWestFirebase: Firebase
+CONTROLBAR:ConstructEastIntel: Intelligence Bureau
+CONTROLBAR:ConstructEastInternet: Internet Centre
+CONTROLBAR:ConstructEastGatlingTower: Gatling Tower
+CONTROLBAR:ConstructEastPropaganda: Propaganda Centre
+CONTROLBAR:BuildWestAegis: Aegis Tank
+CONTROLBAR:BuildWestPainter: Painter
+CONTROLBAR:BuildWestSentry: Sentry Drone
+CONTROLBAR:BuildWestTalon: Talon Helicopter
+CONTROLBAR:BuildWestStratos: Stratos Bomber
+CONTROLBAR:BuildWestShadow: Shadow Fighter
+CONTROLBAR:BuildEastGatlingTank: Gatling Tank
+CONTROLBAR:BuildEastFireWall: Firestorm Tank
+CONTROLBAR:BuildEastInferno: Inferno Gun
+CONTROLBAR:BuildEastHowitzer: Siege Howitzer
+CONTROLBAR:BuildEastJammer: Jammer Truck
+CONTROLBAR:BuildEastCrawler: Troop Crawler
+CONTROLBAR:BuildEastListeningPost: Listening Post
+CONTROLBAR:BuildEastHelix: Helix Helicopter
+CONTROLBAR:BuildEastInfiltrator: Infiltrator
+CONTROLBAR:BuildTerrorBuggy: Rocket Buggy
+CONTROLBAR:BuildTerrorLauncher: Missile Launcher
+CONTROLBAR:BuildTerrorRadarVan: Radar Van
+CONTROLBAR:BuildTerrorBike: Combat Bike
+CONTROLBAR:BuildTerrorMob: Angry Mob
+CONTROLBAR:BuildTerrorBomber: Car Bomber
+CONTROLBAR:ConstructTerrorDemoTrap: Demo Trap
+CONTROLBAR:UpgradeWestSupplyLines: Supply Lines
+CONTROLBAR:UpgradeWestAdvancedTraining: Advanced Training
+CONTROLBAR:UpgradeWestLaserMissiles: Laser Missiles
+CONTROLBAR:UpgradeWestTOW: TOW Missiles
+CONTROLBAR:UpgradeWestDroneArmor: Drone Armor
+CONTROLBAR:UpgradeNationalism: Unity
+CONTROLBAR:UpgradeEastChainGuns: Chain Guns
+CONTROLBAR:UpgradeEastBlackNapalm: Black Napalm
+CONTROLBAR:UpgradeEastNuclearEngines: Nuclear Engines
+CONTROLBAR:UpgradeEastBaseMines: Base Mines
+CONTROLBAR:UpgradeTerrorWorkerShoes: Worker Shoes
+CONTROLBAR:UpgradeTerrorBoobyTraps: Booby Traps
+CONTROLBAR:UpgradeTerrorJunkRepair: Junk Repair
+CONTROLBAR:UpgradeTerrorToxinShells: Toxin Shells
+CONTROLBAR:UpgradeTerrorFortified: Fortified Structures
+CONTROLBAR:UpgradeTerrorCamouflage: Camouflage
+CONTROLBAR:UpgradeWestPowerBoost: Power Boost
+CONTROLBAR:UpgradeWestToxinSuits: Toxin Suits
+CONTROLBAR:UpgradeWestFlashbangs: Flash-bangs
+CONTROLBAR:UpgradeWestCaptureTraining: Capture Training
+CONTROLBAR:UpgradeWestBunkerBusters: Bunker Busters
+CONTROLBAR:UpgradeWestRocketPods: Rocket Pods
+CONTROLBAR:UpgradeWestDroneGuns: Drone Guns
+CONTROLBAR:UpgradeEastEMPMines: EMP Mines
+CONTROLBAR:UpgradeEastMorale: Morale Broadcasts
+CONTROLBAR:UpgradeEastHeavyShells: Heavy Shells
+CONTROLBAR:UpgradeEastSatellite1: Satellite Look
+CONTROLBAR:UpgradeEastSatellite2: Wide Satellite Look
+CONTROLBAR:UpgradeEastStableReactors: Stable Reactors
+CONTROLBAR:UpgradeEastInfantryTraining: Infantry Training
+CONTROLBAR:UpgradeTerrorAnthraxBeta: Anthrax Beta
+CONTROLBAR:UpgradeTerrorAnthraxGamma: Anthrax Gamma
+CONTROLBAR:UpgradeTerrorArmTheMob: Arm the Mob
+CONTROLBAR:UpgradeFanaticism: Fanaticism
+CONTROLBAR:UpgradeTerrorAPRockets: AP Rockets
+CONTROLBAR:UpgradeTerrorBuggyAmmo: Buggy Ammo
+CONTROLBAR:UpgradeTerrorRadarScan: Radar Scan
+CONTROLBAR:UpgradeTerrorTankRockets: Tank Rockets
+CONTROLBAR:RepairBridge: Repair the bridge
+CONTROLBAR:ShellsNeutron: Neutron shells
+CONTROLBAR:CombatDrop: Combat drop
+CONTROLBAR:BuildWestSkyguardLaser: Laser Skyguard
+CONTROLBAR:BuildWestHeavyTankLaser: Laser Sentinel
+CONTROLBAR:BuildWestInterceptorAir: Falcon Fighter
+CONTROLBAR:BuildWestBomberAir: Swift Bomber
+CONTROLBAR:BuildWestSupplyHeliAir: Assault Chopper
+CONTROLBAR:ConstructWestMissileBatterySuper: EMP Battery
+CONTROLBAR:BuildWestTankSuper: Guardian Tank
+CONTROLBAR:BuildWestHeavyTankSuper: Sentinel Heavy Tank
+CONTROLBAR:BuildEastTankTank: Battle Tank
+CONTROLBAR:BuildEastHeavyTankTank: Warlord Tank
+CONTROLBAR:BuildEastFighterNuke: Nuclear Fighter
+CONTROLBAR:BuildEastHowitzerNuke: Nuclear Cannon
+CONTROLBAR:BuildEastMinigunner: Minigunner
+CONTROLBAR:BuildEastCrawlerInfantry: Assault Crawler
+CONTROLBAR:BuildTerrorRebelStealth: Shadow Rebel
+CONTROLBAR:BuildTerrorBikeDemo: Combat Bike
+CONTROLBAR:DemoUnitDetonate: Blow up
+FACTION:West: West
+FACTION:East: East
+FACTION:Terrorists: Terrorists
+FACTION:WestLaser: West: Laser General
+FACTION:WestAir: West: Air Force General
+FACTION:WestSuper: West: Superweapon General
+FACTION:EastTank: East: Tank General
+FACTION:EastNuke: East: Nuclear General
+FACTION:EastInfantry: East: Infantry General
+FACTION:TerroristsToxin: Terrorists: Toxin General
+FACTION:TerroristsDemo: Terrorists: Demolition General
+FACTION:TerroristsStealth: Terrorists: Stealth General
+TOOLTIP:West: The West: expensive, strong, high tech; needs a lot of power.
+TOOLTIP:East: The East: armour in numbers, heavy tanks, overcharged power plants.
+TOOLTIP:Terrorists: The Terrorists: cheap and fast, no power, stealth and tunnels.
+COLOR:Red: Red
+COLOR:Blue: Blue
+COLOR:Green: Green
+COLOR:Yellow: Yellow
+COLOR:Orange: Orange
+COLOR:Cyan: Cyan
+COLOR:Purple: Purple
+COLOR:Pink: Pink
