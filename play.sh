@@ -2,7 +2,7 @@
 # play.sh: builds the game when needed and starts it in this terminal
 #
 #   ./play.sh                                            play
-#   ./play.sh "<Zero Hour folder>" "<Generals folder>"   play with your own copy of the game's data
+#   ./play.sh "<expansion folder>" "<Generals folder>"   play with your own copy of the game's data
 #   ./play.sh --server [options]                         run the online lobby server
 #
 # Needs only a C++ compiler: Xcode command line tools (macOS), g++ or clang++ (Linux),
@@ -121,10 +121,10 @@ fi
 if [ -n "$1" ]; then
 	[ -d "$1" ] || { echo "Folder not found: $1"; exit 1; }
 	if [ -n "$2" ]; then
-		# Zero Hour also loads the original Generals files
+		# the expansion also loads the original Generals files
 		[ -d "$2" ] || { echo "Folder not found: $2"; exit 1; }
 		BASE=$(cd "$2" && pwd)
-		SET="user/Command and Conquer Generals Zero Hour"
+		SET="user/Generals"
 		mkdir -p "$SET"
 		printf '[SOFTWARE\\Electronic Arts\\EA Games\\Generals]\n"InstallPath"=s:%s/\n' "$BASE" > "$SET/settings.reg.new"
 		[ -f "$SET/settings.reg" ] && grep -v -e '^\[SOFTWARE\\Electronic Arts\\EA Games\\Generals\]$' -e '^"InstallPath"=' "$SET/settings.reg" >> "$SET/settings.reg.new"

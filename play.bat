@@ -2,7 +2,7 @@
 rem play.bat: builds the game when needed and starts it in this window (Windows)
 rem
 rem   play.bat                                            play
-rem   play.bat "<Zero Hour folder>" "<Generals folder>"   play with your own copy of the game's data
+rem   play.bat "<expansion folder>" "<Generals folder>"   play with your own copy of the game's data
 rem   play.bat --server [options]                         run the online lobby server
 rem
 rem Needs w64devkit (a free, portable C++ compiler kit, nothing to install): unzip it
