@@ -40,6 +40,8 @@ int z_compress(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLe
 /// zlib-format decompression. *destLen is the buffer size on input and the
 /// decompressed size on output.
 int z_uncompress(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLen);
+/// Raw DEFLATE (RFC 1951, no zlib header or checksum), e.g. the body of a gzip file.
+int z_inflate_raw(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLen);
 uLong z_compressBound(uLong sourceLen);
 uLong z_adler32(uLong adler, const Bytef *buf, unsigned int len);
 

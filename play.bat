@@ -15,5 +15,11 @@ echo w64devkit is needed to build the game: https://github.com/skeeto/w64devkit/
 echo Unzip it to C:\w64devkit (or put its bin folder on PATH) and start play.bat again.
 exit /b 1
 :run
-sh.exe "%~dp0play.sh" %*
-exit /b %errorlevel%
+rem A new version, downloaded and its signature checked by the game when it last closed
+rem (game/update.cpp), is installed before play.sh starts. The lines in brackets are read
+rem all at once, so the update can also replace this file.
+(
+	if exist "%~dp0user\update\ready" if exist "%~dp0user\build\game.exe" "%~dp0user\build\game.exe" --install-update
+	sh.exe "%~dp0play.sh" %*
+	exit /b
+)

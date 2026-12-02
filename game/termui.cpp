@@ -24,6 +24,7 @@
 #include "filesystem.h"
 #include "localfilesystem.h"
 #include "credits.h"
+#include "update.h"
 #include "objectcreationlist.h"
 #include "gametext.h"
 #include "maputil.h"
@@ -174,8 +175,9 @@ static void keyBar(const std::vector<std::pair<std::string, std::string>> &keys)
 		x += text(x, y, k.first, G1, BAR) + 1;
 		x += text(x, y, k.second, DIM, BAR) + 3;
 	}
-	char v[32];
-	snprintf(v, sizeof(v), "VERSION %d.%d", VERSION_MAJOR, VERSION_MINOR);	// (buildversion.h)
+	char v[48];
+	const std::string installed = Update::installedVersion();	// (game/version.txt, written by release.sh)
+	snprintf(v, sizeof(v), "VERSION %s", installed.empty() ? "DEV" : installed.c_str());
 	if (x - 3 + 2 <= width() - (int)strlen(v) - 2)	// only when the keys leave room for it
 		text(width() - (int)strlen(v) - 2, y, v, DIM, BAR);
 }
@@ -1270,6 +1272,10 @@ static void loadCredits()
 		CreditLine l;
 		l.style = line->m_style;
 		l.a = toUtf8(line->m_text);
+		if (size_t at = l.a.find("{version}"); at != std::string::npos) {
+			const std::string v = Update::installedVersion();
+			l.a.replace(at, 9, v.empty() ? "development version" : "Version " + v);
+		}
 		l.b = line->m_useSecond ? toUtf8(line->m_secondText) : std::string();
 		s_credits.push_back(l);
 	}

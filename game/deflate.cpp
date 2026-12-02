@@ -344,3 +344,14 @@ extern "C" int z_uncompress(Bytef *dest, uLongf *destLen, const Bytef *source, u
 	*destLen = (uLongf)inf.outPos;
 	return Z_OK;
 }
+
+extern "C" int z_inflate_raw(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLen)
+{
+	Inflater inf;
+	inf.in = source; inf.inLen = sourceLen; inf.inPos = 0;
+	inf.out = dest; inf.outCap = *destLen; inf.outPos = 0;
+	inf.bitBuf = 0; inf.bitCnt = 0; inf.error = false;
+	if (!inf.run()) return inf.overflow ? Z_BUF_ERROR : Z_DATA_ERROR;
+	*destLen = (uLongf)inf.outPos;
+	return Z_OK;
+}

@@ -19,6 +19,7 @@
 #include "pdebug.h"
 #include "term.h"
 #include "termui.h"
+#include "update.h"
 
 // things the engine expects from the program
 HINSTANCE ApplicationHInstance = NULL;
@@ -48,6 +49,8 @@ int main(int argc, char *argv[])
 {
 	if (argc > 1 && !strcmp(argv[1], "--lobby-server"))
 		return LobbyServerMain(argc - 1, argv + 1);
+	if (argc > 1 && !strcmp(argv[1], "--install-update"))	// (play.sh / play.bat, before building)
+		return Update::install();
 
 	Platform::InstallCrashHandler();
 	Platform::MessageBoxOverride = terminalMessageBox;
@@ -112,6 +115,7 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "The game stopped because of an unexpected error.\n");
 	}
 	Term::close();
+	Update::checkOnExit();	// a newer signed release: downloaded now, installed at the next start
 	TheUnicodeStringCriticalSection = NULL;
 	TheDmaCriticalSection = NULL;
 	TheMemoryPoolCriticalSection = NULL;

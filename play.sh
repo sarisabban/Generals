@@ -36,6 +36,21 @@ case $(uname -s) in
 	*) LIBS="-ldl -lpthread" ;;
 esac
 GAME=$B/game$EXE
+
+# ---------------------------------------------------------------- update
+# A new version, downloaded and its signature checked by the game when it last closed
+# (game/update.cpp): install it, then start again with the new play.sh.
+U=user/update
+if [ -f "$U/ready" ] && [ -x "$GAME" ]; then
+	"$GAME" --install-update && exec sh ./play.sh "$@"
+fi
+# the new version does not build on this computer: go back to the previous one
+undo() {
+	[ -f "$U/installed" ] && [ -d "$U/old/game" ] || return 0
+	echo "The new version could not be built on this computer; going back to the previous version."
+	mv "$U/installed" "$U/skip"
+	rm -rf game "$B/obj" && mv "$U/old/game" game && exec sh ./play.sh "$@"
+}
 # parallel compiles: one per CPU, and no more than the memory allows (about 700 MB each;
 # containers often report the host's CPUs and memory, so their limits count)
 JOBS=${JOBS:-$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
@@ -94,6 +109,7 @@ if [ ! -f "$GAME" ] || [ -n "$(find game "$B/port_build_id.h" -newer "$GAME" 2>/
 			echo "The game could not be built:"
 			for n in $(head -n 3 "$B/failed"); do head -n 20 "$B/obj/$n.err"; done
 			rm -f "$B/failed"
+			undo "$@"
 			exit 1
 		fi
 	fi
@@ -106,8 +122,9 @@ if [ ! -f "$GAME" ] || [ -n "$(find game "$B/port_build_id.h" -newer "$GAME" 2>/
 	( cd "$B/obj" && ar rcs ../game.a $OBJS ) &&
 		$CXX -o "$GAME" "$B/obj/termmain.o" "$B/game.a" $LIBS 2> "$B/link.err" &&
 		$CXX -o "$B/contentpack$EXE" "$B/obj/contentpack.o" $LIBS 2>> "$B/link.err" || {
-		echo "The game could not be built:"; head -n 20 "$B/link.err"; exit 1; }
+		echo "The game could not be built:"; head -n 20 "$B/link.err"; undo "$@"; exit 1; }
 fi
+rm -f "$U/installed"
 # the game's content: built from the text sources in game/ (content_*) and game/content.big
 if [ ! -f "$B/content.big" ] || [ -n "$(find game/content.big game/content_* "$B/contentpack$EXE" -newer "$B/content.big" 2>/dev/null | head -n 1)" ]; then
 	"$B/contentpack$EXE" game "$B/content.big" || { echo "The game's content could not be built."; exit 1; }
