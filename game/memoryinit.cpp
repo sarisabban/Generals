@@ -408,7 +408,7 @@ static PoolSizeRec sizes[] =
 	{ "StickyBombUpdate", 64, 32 },
 	{ "FireOCLAfterWeaponCooldownUpdate", 64, 32 },
 	{ "HijackerUpdate", 64, 32 },
-	{ "ChinaMinesUpgrade", 64, 32 },
+	{ "EastMinesUpgrade", 64, 32 },
 	{ "PowerPlantUpdate", 48, 16 },
 	{ "PowerPlantUpgrade", 48, 16 },
 	{ "DefectorSpecialPower", 16, 16 },

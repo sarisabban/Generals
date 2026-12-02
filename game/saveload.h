@@ -155,12 +155,6 @@ public:
 	static PersistFactoryClass * Find_Persist_Factory(uint32 chunk_id);
 
 	/*
-	** Post-Load interface.  An object being loaded can ask for a callback after
-	** all objects have been loaded and pointers re-mapped.
-	*/
-	static void		Register_Post_Load_Callback(PostLoadableClass * obj);
-
-	/*
 	** Pointer Remapping interface.  NOTE: use the macros defined below to 
 	** get debug info with your pointers when doing a debug build.
 	*/
@@ -190,8 +184,6 @@ protected:
 	static void		Unlink_Sub_System(SaveLoadSubSystemClass * subsys);
 	static void		Link_Factory(PersistFactoryClass * factory);
 	static void		Unlink_Factory(PersistFactoryClass * factory);
-
-	static bool		Is_Post_Load_Callback_Registered(PostLoadableClass * obj);
 
 	static SaveLoadSubSystemClass *		SubSystemListHead;
 	static PersistFactoryClass *			FactoryListHead;

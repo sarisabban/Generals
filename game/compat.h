@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	compat.h: the single header that papers over MSVC6 / Win32 isms so the

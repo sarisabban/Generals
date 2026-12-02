@@ -56,19 +56,7 @@ struct WindowExMessageBoxData
 };
 
 
-GameWindow *ExMessageBoxYesNo				(UnicodeString titleString,UnicodeString bodyString, void *userData,
-																		 MessageBoxFunc yesCallback, MessageBoxFunc noCallback);
-
-GameWindow *ExMessageBoxYesNoCancel	(UnicodeString titleString,UnicodeString bodyString, void *userData,
-																		 MessageBoxFunc yesCallback, MessageBoxFunc noCallback, MessageBoxFunc cancelCallback);
-
 GameWindow *ExMessageBoxOkCancel		(UnicodeString titleString,UnicodeString bodyString, void *userData,
 																		 MessageBoxFunc okCallback, MessageBoxFunc cancelCallback);
-
-GameWindow *ExMessageBoxOk					(UnicodeString titleString,UnicodeString bodyString, void *userData,
-																		 MessageBoxFunc okCallback);
-
-GameWindow *ExMessageBoxCancel			(UnicodeString titleString,UnicodeString bodyString, void *userData,
-																		 MessageBoxFunc cancelCallback);
 
 #endif //__EXTENDEDMESSAGEBOX_H_

@@ -664,19 +664,6 @@ Bool Drawable::getShouldAnimate( Bool considerPower ) const
 }
 
 //-------------------------------------------------------------------------------------------------
-// this method must ONLY be called from the client, NEVER From the logic, not even indirectly.
-Bool Drawable::clientOnly_getFirstRenderObjInfo(Coord3D* pos, Real* boundingSphereRadius, Matrix3D* transform)
-{
-	DrawModule** dm = getDrawModules();
-	const ObjectDrawInterface* di = (dm && *dm) ? (*dm)->getObjectDrawInterface() : NULL;
-	if (di)
-	{
-		return di->clientOnly_getRenderObjInfo(pos, boundingSphereRadius, transform);
-	}
-	return false;
-}
-
-//-------------------------------------------------------------------------------------------------
 Bool Drawable::getProjectileLaunchOffset(WeaponSlotType wslot, Int specificBarrelToUse, Matrix3D* launchPos, WhichTurretType tur, Coord3D* turretRotPos, Coord3D* turretPitchPos) const
 {
 	for (const DrawModule** dm = getDrawModules(); *dm; ++dm)
@@ -1138,21 +1125,6 @@ void Drawable::setEffectiveOpacity( Real pulseFactor, Real explicitOpacity /* = 
 
 	m_effectiveStealthOpacity = m_stealthOpacity + pulseAmount; 
 }		///< get alpha/opacity value used to override defaults when drawing.
-
-
-
-//-------------------------------------------------------------------------------------------------
-void Drawable::imitateStealthLook( Drawable& otherDraw )
-{
-  m_stealthOpacity = otherDraw.friend_getStealthOpacity();
-  m_explicitOpacity = otherDraw.friend_getExplicitOpacity();
-  m_effectiveStealthOpacity = otherDraw.friend_getEffectiveStealthOpacity();
-  m_hidden = otherDraw.isDrawableEffectivelyHidden();
-  m_hiddenByStealth = otherDraw.isDrawableEffectivelyHidden();
-  m_stealthLook = otherDraw.getStealthLook();
-  m_secondMaterialPassOpacity = otherDraw.getSecondMaterialPassOpacity();
-
-}
 
 
 
@@ -2755,64 +2727,6 @@ Bool Drawable::drawsAnyUIText( void )
 }
 
 
-// ------------------------------------------------------------------------------------------------
-/** This is called as part of the "post draw" phase when drawable a drawable.  It is there
-	* that we should overlay on the screen any 2D elements for purposes of user interface
-	* information (such as a heatlh bar, veterency levels, etc.) */
-// ------------------------------------------------------------------------------------------------
-void Drawable::drawIconUI( void )
-{
-	if( TheGameLogic->getDrawIconUI() && (TheScriptEngine->getFade()==ScriptEngine::FADE_NONE) )
-	{
-		IRegion2D healthBarRegionStorage;
-		const IRegion2D* healthBarRegion = NULL;
-		if (computeHealthRegion(this, healthBarRegionStorage))
-			healthBarRegion = &healthBarRegionStorage; //both data and a PointerAsFlag for logic in the methods below
-
-		Object *obj = getObject();
-		
-		// we only draw icons drawables with objects, so one bail here -------------------------
-		if ( ! obj )
-			return;
-
-		//Icons that can be drawn on dead things
-		drawHealthBar( healthBarRegion );                                        
-		drawEmoticon( healthBarRegion );                                         
-
-		drawCaption( healthBarRegion );
-		drawConstructPercent( healthBarRegion );
-
-		//All Icons Below only draw on ALIVE things, so  bail here -------------------------
-		if( obj->isEffectivelyDead() || obj->isKindOf( KINDOF_IGNORED_IN_GUI )) // object explicitly wants nothing to do with these icons, so...
-			return;
-		drawHealing( healthBarRegion );//call so dead things can kill their healing icons
-		drawBombed( healthBarRegion );
-	
-	
-		//Disabled for multiplay!
-		//drawBattlePlans( healthBarRegion );
-	
-		if ( drawsAnyUIText() )
-			TheGameClient->addTextBearingDrawable( this );
-
-		drawEnthusiastic( healthBarRegion );                                       
-#ifdef ALLOW_DEMORALIZE
-		drawDemoralized( healthBarRegion );
-#endif
-		drawDisabled( healthBarRegion );
-
-		drawAmmo( healthBarRegion );                
-		drawContained( healthBarRegion ); 
-
-		//Moved this to last so that it shows up over contained and ammo icons.
-		drawVeterancy( healthBarRegion ); 
-
-#ifdef KRIS_BRUTAL_HACK_FOR_AIRCRAFT_CARRIER_DEBUGGING
-		drawUIText();
-#endif
-	}
-}
-
 //------------------------------------------------------------------------------------------------
 DrawableIconInfo* Drawable::getIconInfo()
 {
@@ -3007,107 +2921,6 @@ void Drawable::drawContained( const IRegion2D *healthBarRegion )
 		else
 			TheDisplay->drawImage(s_emptyContainer, posx, posy + 1, posx + boxWidth, posy + 1 + boxHeight);
 		posx += boxWidth + SPACING;
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-void Drawable::drawBattlePlans( const IRegion2D *healthBarRegion )
-{
-	Object *obj = getObject();
-	if( !obj || !healthBarRegion )
-	{
-		return;
-	}
-
-
-	Player *player = obj->getControllingPlayer();
-	if( player && player->getNumBattlePlansActive() > 0 && player->doesObjectQualifyForBattlePlan( obj ) )
-	{
-		if( player->getBattlePlansActiveSpecific( PLANSTATUS_BOMBARDMENT ) )
-		{
-			if( !getIconInfo()->m_icon[ ICON_BATTLEPLAN_BOMBARD ] )
-			{
-				getIconInfo()->m_icon[ ICON_BATTLEPLAN_BOMBARD ] = newInstance(Anim2D)( s_animationTemplates[ ICON_BATTLEPLAN_BOMBARD ], TheAnim2DCollection );
-			}
-			//Int barHeight = healthBarRegion.hi.y - healthBarRegion.lo.y;
-			Int frameWidth = getIconInfo()->m_icon[ ICON_BATTLEPLAN_BOMBARD ]->getCurrentFrameWidth();
-			Int frameHeight = getIconInfo()->m_icon[ ICON_BATTLEPLAN_BOMBARD ]->getCurrentFrameHeight();
-			
-#ifdef SCALE_ICONS_WITH_ZOOM_ML
-			// adjust the width to be a % of the health bar region size
-			Int barWidth = healthBarRegion->hi.x - healthBarRegion->lo.x;
-			Int size = REAL_TO_INT( barWidth * 0.3f );
-			frameHeight = REAL_TO_INT((INT_TO_REAL(size) / INT_TO_REAL(frameWidth)) * frameHeight);
-			frameWidth = size;
-#endif			
-			// given our scaled width and height we need to find the top left point to draw the image at
-			ICoord2D screen;
-			screen.x = healthBarRegion->lo.x;
-			screen.y = healthBarRegion->lo.y + frameHeight;
-			getIconInfo()->m_icon[ ICON_BATTLEPLAN_BOMBARD ]->draw( screen.x, screen.y, frameWidth, frameHeight );
-		}
-		else
-		{
-			killIcon(ICON_BATTLEPLAN_BOMBARD);
-		}
-
-		if( player->getBattlePlansActiveSpecific( PLANSTATUS_HOLDTHELINE ) )
-		{
-			if( !getIconInfo()->m_icon[ ICON_BATTLEPLAN_HOLDTHELINE ] )
-			{
-				getIconInfo()->m_icon[ ICON_BATTLEPLAN_HOLDTHELINE ] = newInstance(Anim2D)( s_animationTemplates[ ICON_BATTLEPLAN_HOLDTHELINE ], TheAnim2DCollection );
-			}
-			// draw the icon
-			Int frameWidth = getIconInfo()->m_icon[ ICON_BATTLEPLAN_HOLDTHELINE ]->getCurrentFrameWidth();
-			Int frameHeight = getIconInfo()->m_icon[ ICON_BATTLEPLAN_HOLDTHELINE ]->getCurrentFrameHeight();
-			
-#ifdef SCALE_ICONS_WITH_ZOOM_ML
-			// adjust the width to be a % of the health bar region size
-			Int barWidth = healthBarRegion->hi.x - healthBarRegion->lo.x;
-			Int size = REAL_TO_INT( barWidth * 0.3f );
-			frameHeight = REAL_TO_INT((INT_TO_REAL(size) / INT_TO_REAL(frameWidth)) * frameHeight);
-			frameWidth = size;
-#endif			
-			// given our scaled width and height we need to find the top left point to draw the image at
-			ICoord2D screen;
-			screen.x = healthBarRegion->lo.x;
-			screen.y = healthBarRegion->lo.y + frameHeight;
-			getIconInfo()->m_icon[ ICON_BATTLEPLAN_HOLDTHELINE ]->draw( screen.x + frameWidth, screen.y, frameWidth, frameHeight );
-		}
-		else 
-		{
-			killIcon(ICON_BATTLEPLAN_HOLDTHELINE);
-		}
-
-		if( player->getBattlePlansActiveSpecific( PLANSTATUS_SEARCHANDDESTROY ) )
-		{
-			if( !getIconInfo()->m_icon[ ICON_BATTLEPLAN_SEARCHANDDESTROY ] )
-			{
-				getIconInfo()->m_icon[ ICON_BATTLEPLAN_SEARCHANDDESTROY ] = newInstance(Anim2D)( s_animationTemplates[ ICON_BATTLEPLAN_SEARCHANDDESTROY ], TheAnim2DCollection );
-			}
-			// draw the icon
-			Int frameWidth = getIconInfo()->m_icon[ ICON_BATTLEPLAN_SEARCHANDDESTROY ]->getCurrentFrameWidth();
-			Int frameHeight = getIconInfo()->m_icon[ ICON_BATTLEPLAN_SEARCHANDDESTROY ]->getCurrentFrameHeight();
-
-#ifdef SCALE_ICONS_WITH_ZOOM_ML
-			// adjust the width to be a % of the health bar region size
-			Int barWidth = healthBarRegion->hi.x - healthBarRegion->lo.x;
-			Int size = REAL_TO_INT( barWidth * 0.3f );
-			frameHeight = REAL_TO_INT((INT_TO_REAL(size) / INT_TO_REAL(frameWidth)) * frameHeight);
-			frameWidth = size;
-#endif
-
-			// given our scaled width and height we need to find the top left point to draw the image at
-			ICoord2D screen;
-			screen.x = healthBarRegion->lo.x;
-			screen.y = healthBarRegion->lo.y + frameHeight;
-			getIconInfo()->m_icon[ ICON_BATTLEPLAN_SEARCHANDDESTROY ]->draw( screen.x + (frameWidth * 2), screen.y, frameWidth, frameHeight );
-		}
-		else 
-		{
-			killIcon(ICON_BATTLEPLAN_SEARCHANDDESTROY);
-		}
-		
 	}
 }
 
@@ -4697,17 +4510,6 @@ void Drawable::updateDrawableSupplyStatus( Int maxSupply, Int currentSupply )
 		ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
 		if (di)
 			di->updateDrawModuleSupplyStatus( maxSupply, currentSupply );
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
-void Drawable::notifyDrawableDependencyCleared()
-{
-	for (DrawModule** dm = getDrawModules(); *dm; ++dm)
-	{
-		ObjectDrawInterface* di = (*dm)->getObjectDrawInterface();
-		if (di)
-			di->notifyDrawModuleDependencyCleared();
 	}
 }
 

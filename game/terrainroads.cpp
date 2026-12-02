@@ -324,20 +324,6 @@ TerrainRoadType *TerrainRoadCollection::findBridge( AsciiString name )
 }  // end findBridge
 
 //-------------------------------------------------------------------------------------------------
-/** Search the roads AND bridge lists for the name */
-//-------------------------------------------------------------------------------------------------
-TerrainRoadType *TerrainRoadCollection::findRoadOrBridge( AsciiString name )
-{
-	TerrainRoadType *road = findRoad( name );
-
-	if( road )
-		return road;
-	else
-		return findBridge( name );
-
-}  // end findRoadOrBridge
-
-//-------------------------------------------------------------------------------------------------
 /** Allocate a new road, set the name, and link to the road list */
 //-------------------------------------------------------------------------------------------------
 TerrainRoadType *TerrainRoadCollection::newRoad( AsciiString name )

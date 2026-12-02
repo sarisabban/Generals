@@ -1,6 +1,6 @@
 #include "compat.h"
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	peer.cpp: the Peer / Server Browser / QR2 API (GameSpy/Peer/Peer.h) on the

@@ -538,7 +538,7 @@ void Object::initObject()
 	// If I have a valid team assigned, I can run through my Upgrade modules with his flags
 	updateUpgradeModules();
 
-	//If the player has battle plans (America Strategy Center), then apply those bonuses
+	//If the player has battle plans (West Strategy Center), then apply those bonuses
 	//to this object if applicable. Internally it validates certain kinds of objects.
 	const Player* controller = getControllingPlayer();
 	if (controller)
@@ -802,28 +802,6 @@ void Object::friend_setUndetectedDefector( Bool status )
 		m_privateStatus |= UNDETECTED_DEFECTOR;
 	else
 		m_privateStatus &= ~UNDETECTED_DEFECTOR;
-}
-
-//=============================================================================
-void Object::restoreOriginalTeam()
-{
-	if( m_team == NULL || m_originalTeamName.isEmpty() )
-		return;
-	
-	Team* origTeam = TheTeamFactory->findTeam(m_originalTeamName);
-	if (origTeam == NULL)
-	{
-		DEBUG_CRASH(("Object original team (%s) could not be found or created! (srj)\n",m_originalTeamName.str()));
-		return;
-	}
-
-	if (m_team == origTeam)
-	{
-		DEBUG_CRASH(("Object appears to still be on its original team, so why are we attempting to restore it? (srj)\n"));
-		return;
-	}
-
-	setTeam(origTeam);
 }
 
 //=============================================================================
@@ -2438,7 +2416,7 @@ void Object::updateUpgradeModules()
 		return; // No upgrade can run if we are under construction.  The three places that clear UnderConstruction will re-update us.
 	
 	if( testStatus( OBJECT_STATUS_DESTROYED ) )
-		return; // Patch 1.03 -- Fixes crash when you upgrade a fake GLA command center to a real one if (toxic or demo).
+		return; // Patch 1.03 -- Fixes crash when you upgrade a fake Resistance command center to a real one if (toxic or demo).
 	
 	if( getControllingPlayer() == NULL )
 		return;  // This can only happen in game teardown.  No upgrades for you without a player.  Weird crashes are bad.
@@ -2838,35 +2816,6 @@ void Object::friend_notifyOfNewMapBoundary(void)
 		m_privateStatus |= OFF_MAP;
 }
 
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-void Object::calcNaturalRallyPoint(Coord2D *pt)
-{
-	const Matrix3D *transform = getTransformMatrix();
-	Vector3 v;
-
-	//
-	// get the natural rally point from the template, this coord is in model space relative
-	// to the model (0,0,0)
-	//
-/*
-	const Coord3D *naturalRallyPoint;
-  naturalRallyPoint = m_template->getNaturalRallyPoint();
-	v.X = naturalRallyPoint->x;
-	v.Y = naturalRallyPoint->y;
-	v.Z = naturalRallyPoint->z;
-*/
-	v.Set( 0, 0, 0 );
-
-	// transform the point into world space
-	transform->Transform_Vector( *transform, v, &v );
-
-	// we're only concerned with the 2D elements for now
-	pt->x = v.X;
-	pt->y = v.Y;
-
-}
 
 //-------------------------------------------------------------------------------------------------
 Module* Object::findModule(NameKeyType key) const 
@@ -4648,7 +4597,7 @@ void Object::onDie( DamageInfo *damageInfo )
 		TheInGameUI->removeIdleWorker( this, getControllingPlayer()->getPlayerIndex() );
 	}
 
-	//When a GLA hole is in the process of rebuilding, and that rebuild is lost, we need to
+	//When a Resistance hole is in the process of rebuilding, and that rebuild is lost, we need to
 	//tell anyone attacking it to transfer the attack to the hole that still exists.
 	if( testStatus( OBJECT_STATUS_RECONSTRUCTING ) )
 	{
@@ -5022,7 +4971,7 @@ void Object::look()
 			{
 				//Kris: August 20, 2003
 				//Seeing I added this concept, I'm changing it now to only reveal to all when the unit is visible. If it's stealthed,
-				//we won't reveal it anymore (stealth general scudstorm).
+				//we won't reveal it anymore.
 				Bool stealthedAndNotDetected = testStatus( OBJECT_STATUS_STEALTHED ) && !testStatus( OBJECT_STATUS_DETECTED ) && !testStatus( OBJECT_STATUS_DISGUISED );
 				if( !stealthedAndNotDetected )
 				{

@@ -2074,7 +2074,7 @@ Real Locomotor::calcLiftToUseAtPt(Object* obj, PhysicsBehavior *physics, Real cu
 		// calc how far it will take for us to go from cur speed to zero speed, at max accel.
 		// Real brakeDist = calcSlowDownDist(curVelZ, 0, maxAccel);
 		// in theory, the above is the correct calculation, but in practice,
-		// doesn't work in some situations (eg, opening of USA01 map). Why, I dunno.
+		// doesn't work in some situations (eg, opening of WEST01 map). Why, I dunno.
 		// But for now I have gone back to the old, looks-incorrect-to-me-but-works calc. (srj)
 		Real brakeDist = (sqr(curVelZ) / fabs(maxAccel));
 		if (fabs(brakeDist) > fabs(deltaZ))

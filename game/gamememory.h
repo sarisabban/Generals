@@ -362,11 +362,6 @@ public:
 	/// return the initial allocation count for this pool
 	Int getInitialBlockCount();
 
-	Int countBlobsInPool();
-
-	/// if this pool has any empty blobs, return them to the system.
-	Int releaseEmpties();
-
 	/// destroy all blocks and blobs in this pool.
 	void reset();
 
@@ -534,8 +529,6 @@ public:
 
 	/// destroy the contents of all pools and dmas. (the pools and dma's are not destroyed, just reset)
 	void reset();
-
-	void memoryPoolUsageReport( const char* filename, FILE *appendToFileInstead = NULL );
 
 	#ifdef MEMORYPOOL_DEBUG
 
@@ -892,7 +885,6 @@ class STLSpecialAlloc
 {
 public:
 	static void* allocate(size_t __n);
-	static void deallocate(void* __p, size_t);
 };
 
 #define EMPTY_DTOR(CLASS) inline CLASS::~CLASS() { }

@@ -92,7 +92,7 @@ UpdateSleepTime HijackerUpdate::update( void )
 			m_wasTargetAirborne = target->isSignificantlyAboveTerrain();
 			m_ejectPos = *target->getPosition();
 			
-			// So, if while I am driving this American war vehicle, I gain skill points, I get to keep them when I wreck the vehicle
+			// So, if while I am driving this Western war vehicle, I gain skill points, I get to keep them when I wreck the vehicle
 			ExperienceTracker *targetExp = target->getExperienceTracker();
 			ExperienceTracker *jackerExp = obj->getExperienceTracker();
 			if ( targetExp && jackerExp )

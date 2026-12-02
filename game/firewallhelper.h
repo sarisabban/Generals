@@ -180,11 +180,8 @@ class FirewallHelperClass {
 		Bool detectFirewall(void);
 		UnsignedShort getRawFirewallBehavior(void) {return((UnsignedShort)m_behavior);}
 		Short getSourcePortAllocationDelta(void);
-		Int getFirewallHardness(FirewallBehaviorType behavior);
-		Int getFirewallRetries(FirewallBehaviorType behavior);
 		void setSourcePortPoolStart(Int port) {m_sourcePortPool = port;};
 		Int getSourcePortPool(void) {return(m_sourcePortPool);};
-		void readFirewallBehavior(void);
 		void reset(void);
 		Bool behaviorDetectionUpdate(void);
 		

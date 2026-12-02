@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 */
 #include "psysinfo.h"
@@ -105,41 +105,6 @@ OSInfo GetOSInfo()
 #	endif
 #endif
 	return o;
-}
-
-int TimeZoneBiasMinutes()
-{
-	time_t now = time(nullptr);
-	struct tm lt, gt;
-#if defined(_WIN32)
-	localtime_s(&lt, &now); gmtime_s(&gt, &now);
-#else
-	localtime_r(&now, &lt); gmtime_r(&now, &gt);
-#endif
-	lt.tm_isdst = 0; gt.tm_isdst = 0;
-	return (int)(difftime(mktime(&gt), mktime(&lt)) / 60.0);
-}
-
-std::string CpuName()
-{
-#if defined(__x86_64__) || defined(_M_X64)
-	uint32_t r[12]; uint32_t a, b, c, d;
-	Cpuid(0x80000000u, a, b, c, d);
-	if (a >= 0x80000004u) {
-		for (uint32_t i = 0; i < 3; ++i) Cpuid(0x80000002u + i, r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]);
-		char s[49]; memcpy(s, r, 48); s[48] = 0;
-		std::string out(s);
-		while (!out.empty() && out.front() == ' ') out.erase(out.begin());
-		return out;
-	}
-	return "x86-64";
-#elif defined(__APPLE__)
-	char s[256] = { 0 }; size_t len = sizeof(s);
-	if (sysctlbyname("machdep.cpu.brand_string", s, &len, nullptr, 0) == 0) return s;
-	return "ARM64";
-#else
-	return "ARM64";
-#endif
 }
 
 } // namespace Platform

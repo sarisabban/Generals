@@ -83,11 +83,6 @@ public:
 	WWINLINE Quaternion operator-() const { return(Quaternion(-X,-Y,-Z,-W)); } 
 	WWINLINE Quaternion operator+() const { return *this; } 
 
-	// Every 3D rotation can be expressed by two different quaternions,  This
-	// function makes the current quaternion convert itself to the representation
-	// which is closer on the 4D unit-hypersphere to the given quaternion.
-	Quaternion & Make_Closest(const Quaternion & qto);
-
 	// Square of the magnitude of the quaternion
 	WWINLINE float Length2(void) const { return (X*X + Y*Y + Z*Z + W*W); }
 
@@ -101,9 +96,6 @@ public:
 	void	Rotate_X(float theta);
 	void	Rotate_Y(float theta);
 	void 	Rotate_Z(float theta);
-
-	// initialize this quaternion randomly (creates a random *unit* quaternion)
-	void	Randomize(void);
 
 	// transform (rotate) a vector with this quaternion
 	WWINLINE Vector3	Rotate_Vector(const Vector3 & v) const;
@@ -184,13 +176,6 @@ WWINLINE Quaternion Normalize(const Quaternion & a)
 // which to rotate.  The angle is expressed in radians.
 Quaternion Axis_To_Quat(const Vector3 &a, float angle);
 
-// Pass the x and y coordinates of the last and current position
-// of the mouse, scaled so they are from -1.0 to 1.0
-// The quaternion is the computed as the rotation of a trackball
-// between the two points projected onto a sphere.  This can
-// be used to implement an intuitive viewing control system.
-Quaternion Trackball(float x0, float y0, float x1, float y1, float sphsize);
-
 // Spherical Linear interpolation of quaternions
 //Quaternion Slerp(const Quaternion & a,const Quaternion & b,float t);
 void __cdecl Slerp(Quaternion& result, const Quaternion & a,const Quaternion & b,float t);
@@ -203,7 +188,6 @@ Quaternion Build_Quaternion(const Matrix3D & matrix);
 Quaternion Build_Quaternion(const Matrix4x4 & matrix);
 
 // Convert a quaternion into a rotation matrix
-Matrix3x3 Build_Matrix3(const Quaternion & quat);
 Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out);
 WWINLINE Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out)
 {
@@ -225,9 +209,6 @@ WWINLINE Matrix3D &Build_Matrix3D(const Quaternion & q, Matrix3D &out)
 	return out;
 }
 
-Matrix4x4  Build_Matrix4(const Quaternion & quat);
-
-
 // Some values can be cached if you are performing multiple slerps
 // between the same two quaternions...
 struct SlerpInfoStruct
@@ -239,7 +220,6 @@ struct SlerpInfoStruct
 };
 
 // Cached slerp implementation
-void Slerp_Setup(const Quaternion & p,const Quaternion & q,SlerpInfoStruct * slerpinfo);
 void Cached_Slerp(const Quaternion & p,const Quaternion & q,float alpha,SlerpInfoStruct * slerpinfo,Quaternion * set_q);
 Quaternion Cached_Slerp(const Quaternion & p,const Quaternion & q,float alpha,SlerpInfoStruct * slerpinfo);
 

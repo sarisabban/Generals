@@ -783,28 +783,12 @@ Bool Keyboard::getKeyStateBit( UnsignedByte key, Int bit )
 }  // end getKeyStateBit
 
 //-------------------------------------------------------------------------------------------------
-/** return the sequence data for the given key */
-//-------------------------------------------------------------------------------------------------
-UnsignedInt Keyboard::getKeySequenceData( UnsignedByte key )
-{
-	return m_keyStatus[ key ].sequence;
-}  // end getKeySequenceData
-
-//-------------------------------------------------------------------------------------------------
 /** set the key status data */
 //-------------------------------------------------------------------------------------------------
 void Keyboard::setKeyStatusData( UnsignedByte key, KeyboardIO::StatusType data )
 {
 	m_keyStatus[ key ].status = data;
 }  // end setKeyStatusData
-
-//-------------------------------------------------------------------------------------------------
-/** set the key state data */
-//-------------------------------------------------------------------------------------------------
-void Keyboard::setKeyStateData( UnsignedByte key, UnsignedByte data )
-{
-	m_keyStatus[ key ].state = data;
-}  // end setKeyStateData
 
 //-------------------------------------------------------------------------------------------------
 /** This routine must be called with every character to

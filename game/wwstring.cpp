@@ -239,38 +239,6 @@ StringClass::Free_String (void)
 //
 ///////////////////////////////////////////////////////////////////
 int _cdecl
-StringClass::Format_Args (const TCHAR *format, va_list arg_list )
-{
-	//
-	// Make a guess at the maximum length of the resulting string
-	//
-	TCHAR temp_buffer[512] = { 0 };
-	int retval = 0;
-
-	//
-	//	Format the string
-	//
-	#ifdef _UNICODE
-		retval = _vsnwprintf (temp_buffer, 512, format, arg_list);
-	#else
-		retval = _vsnprintf (temp_buffer, 512, format, arg_list);
-	#endif
-	
-	//
-	//	Copy the string into our buffer
-	//	
-	(*this) = temp_buffer;
-
-	return retval;
-}
-
-
-///////////////////////////////////////////////////////////////////
-//
-//	Format
-//
-///////////////////////////////////////////////////////////////////
-int _cdecl
 StringClass::Format (const TCHAR *format, ...)
 {
 	va_list arg_list;
@@ -298,18 +266,6 @@ StringClass::Format (const TCHAR *format, ...)
 
 	va_end (arg_list);
 	return retval;
-}
-
-
-///////////////////////////////////////////////////////////////////
-//
-//	Release_Resources
-//
-///////////////////////////////////////////////////////////////////
-void
-StringClass::Release_Resources (void)
-{
-	Free_String();
 }
 
 

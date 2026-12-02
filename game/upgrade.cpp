@@ -411,25 +411,6 @@ void UpgradeCenter::linkUpgrade( UpgradeTemplate *upgrade )
 }  // end linkUpgrade
 
 //-------------------------------------------------------------------------------------------------
-/** Unlink an upgrade from our list */
-//-------------------------------------------------------------------------------------------------
-void UpgradeCenter::unlinkUpgrade( UpgradeTemplate *upgrade )
-{
-
-	// sanity
-	if( upgrade == NULL )
-		return;
-
-	if( upgrade->friend_getNext() )
-		upgrade->friend_getNext()->friend_setPrev( upgrade->friend_getPrev() );
-	if( upgrade->friend_getPrev() )
-		upgrade->friend_getPrev()->friend_setNext( upgrade->friend_getNext() );
-	else
-		m_upgradeList = upgrade->friend_getNext();
-
-}  // end unlinkUpgrade
-
-//-------------------------------------------------------------------------------------------------
 /** does this player have all the necessary things to make this upgrade */
 //-------------------------------------------------------------------------------------------------
 Bool UpgradeCenter::canAffordUpgrade( Player *player, const UpgradeTemplate *upgradeTemplate, Bool displayReason ) const

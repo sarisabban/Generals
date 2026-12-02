@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	mp3dec.cpp: MPEG-1/2/2.5 Layer III decoder written for this port from

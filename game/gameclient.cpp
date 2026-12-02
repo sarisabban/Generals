@@ -798,7 +798,7 @@ void GameClient::iterateDrawablesInRegion( Region3D *region, GameClientFuncPtr u
 	}
 }
 
-/**Helper function to update fake GLA structures to become visible to certain players.
+/**Helper function to update fake Resistance structures to become visible to certain players.
 We should only call this during critical moments, such as changing teams, changing to
 observer, etc.*/
 void GameClient::updateFakeDrawables(void)
@@ -991,19 +991,6 @@ void GameClient::addTextBearingDrawable( Drawable *tbd )
 {
 	if ( tbd != NULL )
 		m_textBearingDrawableList.push_back( tbd );
-}
-// ------------------------------------------------------------------------------------------------
-void GameClient::flushTextBearingDrawables( void )
-{
-
-	/////////////////////////////
-	// WALK THIS LIST AND CALL EACH DRAWABLES TEXTY STUFF
-	/////////////////////////////
-
-	for( TextBearingDrawableListIterator it = m_textBearingDrawableList.begin(); it != m_textBearingDrawableList.end(); ++it )
-	  (*it)->drawUIText();
-
-	m_textBearingDrawableList.clear();
 }
 
 // ------------------------------------------------------------------------------------------------

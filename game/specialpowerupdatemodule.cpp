@@ -63,7 +63,7 @@ Bool SpecialPowerUpdateModule::doesSpecialPowerUpdatePassScienceTest() const
 {
 	//Kris: July 24, 2003 -- Added an additional optional check for objects with multiple SpecialPowerModules referencing
 	//the same SpecialPowerTemplate but with special ScienceType checks. An example of this is the three 
-	//SpectreGunshipDeploymentUpdate modules inside AirF_AmericaCommandCenter. Each one has a different duration which
+	//SpectreGunshipDeploymentUpdate modules in one command center. Each one has a different duration which
 	//is hooked into different objects. This sucked and became necessary because the way the stackable changable icon system 
 	//for multilevel buttons.
 	ScienceType science = getExtraRequiredScience();

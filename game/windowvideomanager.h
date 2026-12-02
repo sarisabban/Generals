@@ -138,10 +138,6 @@ public:
 	void resumeMovie( GameWindow *win );						///< If a movie has been stopped, resume it.
 	void stopMovie( GameWindow *win );							///< Stop a movie
 	void stopAndRemoveMovie( GameWindow *win );			///< Stop a movie, and remove it from the manager
-	void stopAllMovies( void );											///< Stop all playing movies
-	void pauseAllMovies( void );										///< Pauses all movies on their current frame
-	void resumeAllMovies( void );										///< Resume Playing all movies
-	Int getWinState( GameWindow *win );			///< return the current state of the window.
 	
 private:
 

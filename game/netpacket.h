@@ -168,7 +168,6 @@ protected:
 	Bool addLoadCompleteMessage( NetCommandRef *msg );
 	Bool isRoomForLoadCompleteMessage( NetCommandRef *msg );
 	Bool addTimeOutGameStartMessage( NetCommandRef *msg );
-	Bool isRoomForTimeOutGameStartMessage( NetCommandRef *msg );
 	Bool addWrapperCommand(NetCommandRef *msg);
 	Bool isRoomForWrapperMessage(NetCommandRef *msg);
 	Bool addFileCommand(NetCommandRef *msg);

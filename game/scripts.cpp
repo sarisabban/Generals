@@ -176,23 +176,6 @@ Int					ScriptList::s_numInReadList = 0;
 Int ScriptList::m_curId = 0;
 
 /**
- ScriptList::updateDefaults -  checks for empty script lists, and adds some default stuff
- so you don't get a totally blank screen in the editor.
-*/
-void ScriptList::updateDefaults(void) 
-{
-	Int i;
-	for (i=0; i<TheSidesList->getNumSides(); i++) 
-	{
-		ScriptList* pList = TheSidesList->getSideInfo(i)->getScriptList();
-		if (pList == NULL) {
-			pList = newInstance(ScriptList);	
-			TheSidesList->getSideInfo(i)->setScriptList(pList);
-		}
-	}
-}
-
-/**
   Deletes any script lists attached to sides.  Used for editor cleanup.
 */
 void ScriptList::reset(void) 
@@ -416,16 +399,6 @@ ScriptList *ScriptList::duplicateAndQualify(const AsciiString& qualifier,
 }
 
 /**
-  ScriptList::discard - Deletes a script list, but not any children. 
-*/
-void ScriptList::discard(void)  
-{
-	m_firstGroup = NULL;
-	m_firstScript = NULL;
-	this->deleteInstance();
-}
-
-/**
   Add a script group to the current list of groups.  Offset to position ndx.
 */
 void ScriptList::addGroup(ScriptGroup *pGrp, Int ndx)
@@ -494,31 +467,6 @@ void ScriptList::deleteScript(Script *pScr)
 	}
 	// Clear the link & delete.
 	pCur->setNextScript(NULL);
-	pCur->deleteInstance();
-}
-
-/**
-  Delete a group from the current list of groups.
-*/
-void ScriptList::deleteGroup(ScriptGroup *pGrp)
-{
-	ScriptGroup *pPrev = NULL;
-	ScriptGroup *pCur = m_firstGroup;
-	while (pCur != pGrp) {
-		pPrev = pCur;
-		pCur = pCur->getNext();
-	}
-	DEBUG_ASSERTCRASH(pCur, ("Couldn't find group."));
-	if (pCur==NULL) return;
-	if (pPrev) {
-		// unlink from previous group.
-		pPrev->setNextGroup(pCur->getNext());
-	} else {
-		// Unlink from head of list.
-		m_firstGroup = pCur->getNext();
-	}
-	// Clear the link & delete.
-	pCur->setNextGroup(NULL);
 	pCur->deleteInstance();
 }
 
@@ -1074,111 +1022,6 @@ Script *Script::duplicateAndQualify(const AsciiString& qualifier,
 }
 
 /**
-  Script::updateFrom - Copies all the data from pSrc into this.  Any data in this 
-	is deleted (conditions, actions).  Note that this guts pSrc, and removes it's conditions
-	and actions.  Intended for use in an edit dialog, where pSrc is a copy edited, and if cancelled
-	discarded, and if not cancelled, updated into the real script, then discarded.
-*/
-void Script::updateFrom(Script *pSrc) 
-{
-	this->m_scriptName = pSrc->m_scriptName;
-	this->m_comment = pSrc->m_comment;
-	this->m_conditionComment = pSrc->m_conditionComment;
-	this->m_actionComment = pSrc->m_actionComment;
-	this->m_isActive = pSrc->m_isActive;
-	this->m_isSubroutine = pSrc->m_isSubroutine;
-	this->m_delayEvaluationSeconds = pSrc->m_delayEvaluationSeconds;
-	this->m_isOneShot = pSrc->m_isOneShot;
-	this->m_easy = pSrc->m_easy;
-	this->m_normal = pSrc->m_normal;
-	this->m_hard = pSrc->m_hard;
-	if (this->m_condition) {
-		this->m_condition->deleteInstance();
-	}
-	this->m_condition = pSrc->m_condition;
-	pSrc->m_condition = NULL;
-	if (this->m_action) {
-		this->m_action->deleteInstance();
-	}
-	this->m_action = pSrc->m_action;
-	pSrc->m_action = NULL;
-	if (this->m_actionFalse) {
-		this->m_actionFalse->deleteInstance();
-	}
-	this->m_actionFalse = pSrc->m_actionFalse;
-	pSrc->m_actionFalse = NULL;
-}
-
-/**
-  Script::deleteOrCondition - delete pCond from the or condition list.
-*/
-void Script::deleteOrCondition(OrCondition *pCond)
-{
-	OrCondition *pPrev = NULL;
-	OrCondition *pCur = m_condition;
-	while (pCond != pCur) {
-		pPrev = pCur;
-		pCur = pCur->getNextOrCondition();
-	}
-	DEBUG_ASSERTCRASH(pCur, ("Couldn't find condition."));
-	if (pCur==NULL) return;
-	if (pPrev) {
-		pPrev->setNextOrCondition(pCur->getNextOrCondition());
-	} else {
-		m_condition = pCur->getNextOrCondition();
-	}
-	pCur->setNextOrCondition(NULL);
-	pCur->deleteInstance();
-}
-
-
-/**
-  Script::deleteAction - delete pAct from the action list.
-*/
-void Script::deleteAction(ScriptAction *pAct)
-{
-	ScriptAction *pPrev = NULL;
-	ScriptAction *pCur = m_action;
-	while (pAct != pCur) {
-		pPrev = pCur;
-		pCur = pCur->getNext();
-	}
-	DEBUG_ASSERTCRASH(pCur, ("Couldn't find action."));
-	if (pCur==NULL) return;
-	if (pPrev) {
-		pPrev->setNextAction(pCur->getNext());
-	} else {
-		m_action = pCur->getNext();
-	}
-	pCur->setNextAction(NULL);
-	pCur->deleteInstance();
-}
-
-
-/**
-  Script::deleteFalseAction - delete pAct from the false action list.
-*/
-void Script::deleteFalseAction(ScriptAction *pAct)
-{
-	ScriptAction *pPrev = NULL;
-	ScriptAction *pCur = m_actionFalse;
-	while (pAct != pCur) {
-		pPrev = pCur;
-		pCur = pCur->getNext();
-	}
-	DEBUG_ASSERTCRASH(pCur, ("Couldn't find action."));
-	if (pCur==NULL) return;
-	if (pPrev) {
-		pPrev->setNextAction(pCur->getNext());
-	} else {
-		m_actionFalse = pCur->getNext();
-	}
-	pCur->setNextAction(NULL);
-	pCur->deleteInstance();
-}
-
-
-/**
   Script::getUiText - Creates the string to display in the scripts dialog box.
 */
 AsciiString Script::getUiText(void) 
@@ -1324,29 +1167,6 @@ Bool Script::ParseScriptFromGroupDataChunk(DataChunkInput &file, DataChunkInfo *
 }
 
 
-/**
-* Script::findPreviousOrCondition - find the OrCondition that immediately proceeds curOr.
-*	Input: OrCondition 
-*		
-*/
-OrCondition *Script::findPreviousOrCondition( OrCondition *curOr )
-{
-	OrCondition *myConditions = getOrCondition();
-	if ( myConditions == curOr ) {
-		return NULL;
-	}
-	
-	while (myConditions) {
-		if (myConditions->getNextOrCondition() == curOr) {
-			return myConditions;
-		}
-		myConditions = myConditions->getNextOrCondition();
-	}
-
-	DEBUG_CRASH(("Tried to find an OrCondition that doesn't seem to exist (jkmcd)"));
-	return NULL;
-}
-
 //-------------------------------------------------------------------------------------------------
 // ******************************** class  OrCondition *********************************************
 //-------------------------------------------------------------------------------------------------
@@ -1429,16 +1249,6 @@ Condition *OrCondition::removeCondition(Condition *pCond)
 	return pCur;
 }
 
-void OrCondition::deleteCondition(Condition *pCond)
-{
-	Condition *pCur = removeCondition(pCond);
-	DEBUG_ASSERTCRASH(pCur, ("Couldn't find condition."));
-	if (pCur==NULL) 
-		return;
-	pCur->deleteInstance();
-}
-
-
 /**
 * OrCondition::WriteOrConditionDataChunk - Writes a Or condition chunk.
 * Format is the newer CHUNKY format.
@@ -1481,32 +1291,6 @@ Bool OrCondition::ParseOrConditionDataChunk(DataChunkInput &file, DataChunkInfo 
 	return file.parse(pOrCondition);
 	
 }
-
-/**
-* OrCondition::findPreviousCondition - find the condition that immediately proceeds curCond.
-* Format is the newer CHUNKY format.
-*	See OrCondition::WriteOrConditionDataChunk for the writer.
-*	Input: DataChunkInput 
-*		
-*/
-Condition *OrCondition::findPreviousCondition( Condition *curCond )
-{
-	Condition *myConditions = getFirstAndCondition();
-	if (myConditions == curCond) {
-		return NULL;
-	}
-
-	while (myConditions) {
-		if (myConditions->getNext() == curCond) {
-			return myConditions;
-		}
-		myConditions = myConditions->getNext();
-	}
-
-	DEBUG_CRASH(("Searched for non-existent And Condition. (jkmcd)"));
-	return NULL;
-}
-
 
 //-------------------------------------------------------------------------------------------------
 // ******************************** class  Condition *********************************************
@@ -2160,13 +1944,13 @@ Parameter *Parameter::ReadParameter(DataChunkInput &file)
 
 	if (pParm->getParameterType() == OBJECT_TYPE) 
 	{
-		// quick hack to make loading models with "Fundamentalist" switch to "GLA"
+		// quick hack to make loading models with "Fundamentalist" switch to "Resistance"
 		if (pParm->m_string.startsWith("Fundamentalist")) 
 		{
 			char oldName[256];
 			char newName[256];
 			strcpy(oldName, pParm->m_string.str());
-			strcpy(newName, "GLA");
+			strcpy(newName, "Resistance");
 			strcat(newName, oldName+strlen("Fundamentalist"));
 			pParm->m_string.set(newName);
 			DEBUG_LOG(("Changing Script Ref from %s to %s\n", oldName, newName));
@@ -2176,9 +1960,9 @@ Parameter *Parameter::ReadParameter(DataChunkInput &file)
 	if (pParm->getParameterType() == UPGRADE) 
 	{
 		// quick hack to make obsolete capture building upgrades switch to the new one. jba.
-		if (pParm->m_string == "Upgrade_AmericaRangerCaptureBuilding" ||
-			pParm->m_string == "Upgrade_ChinaRedguardCaptureBuilding" ||
-			pParm->m_string == "Upgrade_GLARebelCaptureBuilding") 
+		if (pParm->m_string == "Upgrade_WestRangerCaptureBuilding" ||
+			pParm->m_string == "Upgrade_EastRedguardCaptureBuilding" ||
+			pParm->m_string == "Upgrade_ResistanceRebelCaptureBuilding") 
 		{
 			pParm->m_string.set("Upgrade_InfantryCaptureBuilding");
 		}

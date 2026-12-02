@@ -931,7 +931,7 @@ inline Bytes write(const Map &m, const std::string &path, const std::string &dis
 	else c.dict({{"weather", CW::I(0)}, {"mapName", CW::S(nameTag)}});	// (its name: a label of the game's strings)
 	c.close();
 	// players: neutral, civilian, and one skirmish player per army (the AI scripts are theirs)
-	static const char *const ARMY[] = {"West", "East", "Terrorists"};
+	static const char *const ARMY[] = {"West", "East", "Resistance"};
 	c.open("SidesList", 3);
 	c.i32(2 + 3);
 	auto side = [&](const std::string &name, const std::string &disp, const std::string &faction) {

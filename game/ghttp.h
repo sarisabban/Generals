@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	GameSpy HTTP (ghttp) API subset used by the game (MOTD, config and patch

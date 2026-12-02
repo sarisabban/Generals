@@ -191,7 +191,6 @@ public:
 	uint32				Cur_Chunk_ID();
 	uint32				Cur_Chunk_Length();
 	int					Cur_Chunk_Depth();
-	int					Contains_Chunks();
 
 	// Micro Chunk methods
 	bool					Open_Micro_Chunk();

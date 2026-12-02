@@ -571,63 +571,6 @@ HRESULT  Cftp::LoginToServer( LPCSTR szUserName, LPCSTR szPassword )
 ***************************************************************************/
 
 
-HRESULT  Cftp::LogoffFromServer( void )
-{
-	char command[ 256 ];
-	int iReply, iRetCode;
-
-	memset( command, 0, 256 );
-
-	switch( m_iStatus )
-	{
-		case FTPSTAT_LOGGINGOFF:
-			if( SendCommand( "QUIT\r\n", 6 ) == FTP_SUCCEEDED )
-			{
-				m_iStatus = FTPSTAT_SENDINGQUIT;
-			}
-			else
-			{
-				return( FTP_FAILED );
-			}
-
-		case FTPSTAT_SENDINGQUIT:
-		{
-			char buf[ 50 ];
-
-			if( ( iReply = RecvReply( buf, 50, &iRetCode ) ) == FTP_SUCCEEDED )
-			{
-				if( iRetCode == 221 )
-				{
-					//m_iStatus = FTPSTAT_SENTQUIT;
-
-                    //m_iStatus = FTPSTAT_INIT;  // NAK
-
-					CloseSockets();
-					ZeroStuff();
-
-					return( FTP_SUCCEEDED );
-				}
-			}
-			else
-			{
-				if( iReply == FTP_FAILED )
-				{
-					return( FTP_FAILED );
-				}
-				return( FTP_TRYING );
-			}
-		}
-
-		default:
-			m_iStatus = FTPSTAT_LOGGINGOFF;
-			return( FTP_TRYING );
-
-	}
-
-}
-
-
-
 
 
 
@@ -1313,12 +1256,6 @@ HRESULT  Cftp::DisconnectFromServer()
 *	The number of bytes sent, or -1 on error.
 *
 ***************************************************************************/
-
-int  Cftp::SendData( char * pData, int iSize )
-{
-	return( send( m_iDataSocket, pData, iSize, 0 ) );
-}
-
 
 /*$_Function****************************************************************
 * $_Name        :

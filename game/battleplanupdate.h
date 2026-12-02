@@ -162,7 +162,6 @@ protected:
 	void recenterTurret();
 	Bool isTurretInNaturalPosition();
 	void setBattlePlan( BattlePlanStatus plan );
-	void createVisionObject();	
 
 	BattlePlanStatus m_currentPlan;	//The current battle plan displayed by the building (includes packing & unpacking)
 	BattlePlanStatus m_desiredPlan; //The user desired battle plan

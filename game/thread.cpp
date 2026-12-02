@@ -73,12 +73,6 @@ void ThreadClass::Execute()
 	WWDEBUG_SAY(("ThreadClass::Execute: Started thread %s\n", ThreadName));
 }
 
-void ThreadClass::Set_Priority(int priority)
-{
-	// Thread priorities are advisory and not portable; the scheduler decides.
-	thread_priority=priority;
-}
-
 void ThreadClass::Stop(unsigned ms)
 {
 	running=false;
@@ -102,21 +96,10 @@ void ThreadClass::Stop(unsigned ms)
 	}
 }
 
-void ThreadClass::Sleep_Ms(unsigned ms)
-{
-	Sleep(ms);
-}
-
 void ThreadClass::Switch_Thread()
 {
 	// The original waited 1 ms on an event to force a real context switch.
 	std::this_thread::sleep_for(std::chrono::milliseconds(1));
-}
-
-// Return calling thread's unique thread id
-unsigned ThreadClass::_Get_Current_Thread_ID()
-{
-	return GetCurrentThreadId();
 }
 
 bool ThreadClass::Is_Running()

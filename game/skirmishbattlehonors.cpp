@@ -212,45 +212,45 @@ Int SkirmishBattleHonors::getNumGamesLoyal(void) const
 	return getInt("LoyalGames", 0);
 }
 
-void SkirmishBattleHonors::setUSACampaignComplete(GameDifficulty difficulty)
+void SkirmishBattleHonors::setWestCampaignComplete(GameDifficulty difficulty)
 {
 	AsciiString key;
-	key.format("USACampaign_%d", (int)difficulty);
+	key.format("WestCampaign_%d", (int)difficulty);
 	setInt(key, 1);
 }
 
-Bool SkirmishBattleHonors::getUSACampaignComplete(GameDifficulty difficulty) const
+Bool SkirmishBattleHonors::getWestCampaignComplete(GameDifficulty difficulty) const
 {
 	AsciiString key;
-	key.format("USACampaign_%d", (int)difficulty);
+	key.format("WestCampaign_%d", (int)difficulty);
 	return (getInt(key, 0) != 0);
 }
 
-void SkirmishBattleHonors::setCHINACampaignComplete(GameDifficulty difficulty)
+void SkirmishBattleHonors::setEastCampaignComplete(GameDifficulty difficulty)
 {
 	AsciiString key;
-	key.format("CHINACampaign_%d", (int)difficulty);
+	key.format("EastCampaign_%d", (int)difficulty);
 	setInt(key, 1);
 }
 
-Bool SkirmishBattleHonors::getCHINACampaignComplete(GameDifficulty difficulty) const
+Bool SkirmishBattleHonors::getEastCampaignComplete(GameDifficulty difficulty) const
 {
 	AsciiString key;
-	key.format("CHINACampaign_%d",(int)difficulty);
+	key.format("EastCampaign_%d",(int)difficulty);
 	return (getInt(key, 0) != 0);
 }
 
-void SkirmishBattleHonors::setGLACampaignComplete(GameDifficulty difficulty)
+void SkirmishBattleHonors::setResistanceCampaignComplete(GameDifficulty difficulty)
 {
 	AsciiString key;
-	key.format("GLACampaign_%d", (int)difficulty);
+	key.format("ResistanceCampaign_%d", (int)difficulty);
 	setInt(key, 1);
 }
 
-Bool SkirmishBattleHonors::getGLACampaignComplete(GameDifficulty difficulty) const
+Bool SkirmishBattleHonors::getResistanceCampaignComplete(GameDifficulty difficulty) const
 {
 	AsciiString key;
-	key.format("GLACampaign_%d", (int)difficulty);
+	key.format("ResistanceCampaign_%d", (int)difficulty);
 	return (getInt(key, 0) != 0);
 }
 

@@ -1,9 +1,9 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	File format (one value per line, keys in brackets):
-**	  [SOFTWARE\Electronic Arts\EA Games\Command and Conquer Generals Zero Hour]
+**	  [SOFTWARE\Electronic Arts\EA Games\...]
 **	  "Language"=s:english
 **	  "Version"=d:65540
 **	  "Blob"=b:00ff10
@@ -109,7 +109,7 @@ void parse(FILE *f)
 }
 
 #ifndef PORT_SETTINGS_APP
-#define PORT_SETTINGS_APP "Command and Conquer Generals Zero Hour"	// the original game's build defines its own
+#define PORT_SETTINGS_APP "Generals"	// the original game's build defines its own
 #endif
 
 void ensureLoaded()
@@ -157,7 +157,7 @@ void Flush()
 	std::string tmp = g_file + ".tmp";
 	FILE *f = OpenFile(tmp.c_str(), "wb");
 	if (!f) return;
-	fputs("; Command & Conquer Generals settings (replaces the Windows registry)\n", f);
+	fputs("; Generals settings (replaces the Windows registry)\n", f);
 	for (auto &k : g_keys) {
 		fprintf(f, "\n[%s]\n", k.second.name.c_str());
 		for (auto &v : k.second.values) {
@@ -199,61 +199,11 @@ void CreateKey(const char *key)
 	if (!g_keys.count(k)) { g_keys[k].name = k; Flush(); }
 }
 
-void DeleteKeyTree(const char *key)
-{
-	std::lock_guard<std::recursive_mutex> lock(g_mutex);
-	ensureLoaded();
-	std::string k = normKey(key), prefix = k + "\\";
-	for (auto it = g_keys.begin(); it != g_keys.end();) {
-		if (strcasecmp(it->first.c_str(), k.c_str()) == 0 || strncasecmp(it->first.c_str(), prefix.c_str(), prefix.size()) == 0)
-			it = g_keys.erase(it);
-		else ++it;
-	}
-	Flush();
-}
-
-std::vector<std::string> SubKeys(const char *key)
-{
-	std::lock_guard<std::recursive_mutex> lock(g_mutex);
-	ensureLoaded();
-	std::string prefix = normKey(key);
-	if (!prefix.empty()) prefix += "\\";
-	std::vector<std::string> out;
-	for (auto &e : g_keys) {
-		if (strncasecmp(e.second.name.c_str(), prefix.c_str(), prefix.size()) != 0) continue;
-		std::string rest = e.second.name.substr(prefix.size());
-		if (rest.empty()) continue;
-		std::string child = rest.substr(0, rest.find('\\'));
-		bool dup = false;
-		for (auto &o : out) if (strcasecmp(o.c_str(), child.c_str()) == 0) dup = true;
-		if (!dup) out.push_back(child);
-	}
-	return out;
-}
-
 Type ValueType(const char *key, const char *name)
 {
 	std::lock_guard<std::recursive_mutex> lock(g_mutex);
 	Value *v = find(key, name);
 	return v ? v->type : Type::None;
-}
-
-std::vector<std::string> ValueNames(const char *key)
-{
-	std::lock_guard<std::recursive_mutex> lock(g_mutex);
-	ensureLoaded();
-	std::vector<std::string> out;
-	auto k = g_keys.find(normKey(key));
-	if (k != g_keys.end()) for (auto &v : k->second.values) out.push_back(v.first);
-	return out;
-}
-
-void DeleteValue(const char *key, const char *name)
-{
-	std::lock_guard<std::recursive_mutex> lock(g_mutex);
-	ensureLoaded();
-	auto k = g_keys.find(normKey(key));
-	if (k != g_keys.end() && k->second.values.erase(name ? name : "")) Flush();
 }
 
 bool GetDword(const char *key, const char *name, uint32_t &out)

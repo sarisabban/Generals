@@ -255,7 +255,6 @@ protected:
 	UpgradeTemplate *findNonConstUpgradeByKey( NameKeyType key );		///< find upgrade by name key
 
 	void linkUpgrade( UpgradeTemplate *upgrade );			///< link upgrade to list
-	void unlinkUpgrade( UpgradeTemplate *upgrade );		///< remove upgrade from list
 
 	UpgradeTemplate *m_upgradeList;										///< list of all upgrades we can have
 	Int m_nextTemplateMaskBit;												///< Each instantiated UpgradeTemplate will be given a Int64 bit as an identifier

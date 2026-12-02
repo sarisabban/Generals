@@ -88,14 +88,14 @@ public:
 	void setNumGamesLoyal(Int val);
 	Int getNumGamesLoyal(void) const;
 
-	void setUSACampaignComplete(GameDifficulty difficulty);
-	Bool getUSACampaignComplete(GameDifficulty difficulty) const;
+	void setWestCampaignComplete(GameDifficulty difficulty);
+	Bool getWestCampaignComplete(GameDifficulty difficulty) const;
 
-	void setCHINACampaignComplete(GameDifficulty difficulty);
-	Bool getCHINACampaignComplete(GameDifficulty difficulty) const;
+	void setEastCampaignComplete(GameDifficulty difficulty);
+	Bool getEastCampaignComplete(GameDifficulty difficulty) const;
 
-	void setGLACampaignComplete(GameDifficulty difficulty);
-	Bool getGLACampaignComplete(GameDifficulty difficulty) const;
+	void setResistanceCampaignComplete(GameDifficulty difficulty);
+	Bool getResistanceCampaignComplete(GameDifficulty difficulty) const;
 
 	void setChallengeCampaignComplete(Int challenge, GameDifficulty difficulty);
 	Bool getChallengeCampaignComplete(Int challenge, GameDifficulty difficulty) const;

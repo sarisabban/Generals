@@ -77,7 +77,6 @@ private:
 	int		m_sendNewPortStatus;
 	int		m_findStart;
 
-	int		SendData( char * pData, int iSize );
 	int		RecvData( char * pData, int iSize );
 	int		SendNewPort();
 	int		OpenDataConnection();
@@ -100,7 +99,6 @@ public:
 	HRESULT DisconnectFromServer();
 
 	HRESULT LoginToServer( LPCSTR szUserName, LPCSTR szPassword );
-	HRESULT LogoffFromServer( void );
 
 	HRESULT FindFile( LPCSTR szRemoteFileName, int * piSize );
 

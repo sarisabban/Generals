@@ -185,7 +185,7 @@ void Energy::objectLeavingInfluence( Object *obj )
 
 //-------------------------------------------------------------------------------------------------
 /** Adds an energy bonus to the player's pool of energy when the "Control Rods" upgrade
-		is made to the American Cold Fusion Plant */
+		is made to the Western Cold Fusion Plant */
 //-------------------------------------------------------------------------------------------------
 void Energy::addPowerBonus( Object *obj )
 {

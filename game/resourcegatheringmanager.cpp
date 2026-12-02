@@ -60,50 +60,12 @@ void ResourceGatheringManager::addSupplyCenter( Object *newCenter )
 	m_supplyCenters.push_back( newCenter->getID() );
 }
 
-void ResourceGatheringManager::removeSupplyCenter( Object *oldCenter )
-{
-	if( oldCenter == NULL )
-		return;
-
-	ObjectID targetID = oldCenter->getID();
-
-	objectIDListIterator iterator = m_supplyCenters.begin();
-	while( iterator != m_supplyCenters.end() )
-	{
-		if( targetID == *iterator )
-		{
-			iterator = m_supplyCenters.erase( iterator );
-		}
-		else
-			iterator++;
-	}
-}
-
 void ResourceGatheringManager::addSupplyWarehouse( Object *newWarehouse )
 {
 	if( newWarehouse == NULL )
 		return;
 
 	m_supplyWarehouses.push_back( newWarehouse->getID() );
-}
-
-void ResourceGatheringManager::removeSupplyWarehouse( Object *oldWarehouse )
-{
-	if( oldWarehouse == NULL )
-		return;
-
-	ObjectID targetID = oldWarehouse->getID();
-
-	objectIDListIterator iterator = m_supplyWarehouses.begin();
-	while( iterator != m_supplyWarehouses.end() )
-	{
-		if( targetID == *iterator )
-		{
-			iterator = m_supplyWarehouses.erase( iterator );
-		}
-		else
-			iterator++;
-	}
 }
 
 static Real computeRelativeCost( Object *queryObject, Object *destObject, Real *pureDistanceSquared )

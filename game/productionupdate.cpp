@@ -434,7 +434,7 @@ Bool ProductionUpdate::queueCreateUnit( const ThingTemplate *unitType, Productio
 	ProductionEntry *production = newInstance(ProductionEntry);
 
 	// Check to see if there is a quantity modifier entry. What this means is if we are building a particular unit
-	// and it has a modifier, we build that number of objects instead of just one. A good example is the Chinese
+	// and it has a modifier, we build that number of objects instead of just one. A good example is the East
 	// barracks building redguards -- they are built 4 at a time, but the user or script only pays for one and
 	// builds four for that price!
 	production->m_productionQuantityTotal = 1;

@@ -211,123 +211,6 @@ GameWindow *GameWindow::findLastLeaf( void )
 
 }  // end findLastLeaf
 
-// GameWindow::findPrevLeaf ===================================================
-/** Returns the prev leaf of the tree */
-//=============================================================================
-GameWindow *GameWindow::findPrevLeaf( void )
-{
-	GameWindow *leaf = this;
-
-	if( leaf->m_prev ) 
-	{
-
-		leaf = leaf->m_prev;
-
-		while( leaf->m_child && 
-					 BitTest( leaf->m_status, WIN_STATUS_TAB_STOP ) == FALSE ) 
-		{
-
-			leaf = leaf->m_child;
-
-			while( leaf->m_next )
-				leaf = leaf->m_next;
-
-		}  // end while
-
-		return leaf;
-
-	}   // end if
-	else 
-	{
-
-		while( leaf->m_parent ) 
-		{
-
-			leaf = leaf->m_parent;
-
-			if( leaf->m_parent && leaf->m_prev ) 
-			{
-
-				leaf = leaf->m_prev;
-
-				while( leaf->m_child && 
-							 BitTest( leaf->m_status, WIN_STATUS_TAB_STOP ) == FALSE ) 
-				{
-
-					leaf = leaf->m_child;
-
-					while( leaf->m_next )
-						leaf = leaf->m_next;
-
-				}  // end while
-
-				return leaf;
-
-			}  // end if
-
-		}  // end while
-
-		if( leaf )
-			return leaf->findLastLeaf();
-		else
-			return NULL;
-
-	}  // end else
-
-	return NULL;
-
-}  // end findPrevLeaf
-
-// GameWindow::findNextLeaf ===================================================
-/** Returns the next leaf of the tree */
-//=============================================================================
-GameWindow *GameWindow::findNextLeaf( void )
-{
-	GameWindow *leaf = this;
-
-	if( leaf->m_next ) 
-	{
-
-		if( leaf->m_next->m_status & WIN_STATUS_TAB_STOP )
-			return leaf->m_next;
-
-		for( leaf = leaf->m_next; leaf; leaf = leaf->m_child )
-			if( leaf->m_child == NULL || BitTest( leaf->m_status, 
-																						WIN_STATUS_TAB_STOP ) )
-				return leaf;
-
-	}  // end if
-	else 
-	{
-
-		while( leaf->m_parent ) 
-		{
-
-			leaf = leaf->m_parent;
-
-			if( leaf->m_parent && leaf->m_next ) 
-			{
-
-				for( leaf = leaf->m_next; leaf; leaf = leaf->m_child )
-					if( leaf->m_child == NULL || 
-							BitTest( leaf->m_status, WIN_STATUS_TAB_STOP ) )
-						return leaf;
-
-			}  // end if
-
-		}  // end while
-
-		if( leaf )
-			return leaf->findFirstLeaf();
-		else
-			return NULL;
-
-	}  // end else
-
-	return NULL;
-
-}  // end findNextLeav
-
 // GameWindow::winNextTab =====================================================
 /** Go to next window in tab chain */
 //=============================================================================
@@ -456,26 +339,6 @@ Int GameWindow::winBringToTop( void )
 
 }  // end winBringToTop
 
-// GameWindow::winActivate ====================================================
-/** Pop window to top of window list AND activate it */
-//=============================================================================
-Int GameWindow::winActivate( void )
-{
-	Int returnCode;
-
-	// bring window to top
-	returnCode = winBringToTop();
-	if( returnCode != WIN_ERR_OK )
-		return returnCode;
-
-	// activate it and unhide
-	BitSet( m_status, WIN_STATUS_ACTIVE );
-	winHide( FALSE );
-
-	return WIN_ERR_OK;
-
-}  // end WinActivate
-
 // GameWindow::winSetPosition =================================================
 /** Set the window's position */
 //=============================================================================
@@ -510,18 +373,6 @@ Int GameWindow::winGetPosition( Int *x, Int *y )
 	return WIN_ERR_OK;
 
 }  // end WinGetPosition
-
-// WinSetCursorPosition =============================================================
-/** Set the window's cursor postion */
-//=============================================================================
-Int GameWindow::winSetCursorPosition( Int x, Int y )
-{
-	m_cursorX = x;
-	m_cursorY = y;
-
-	return WIN_ERR_OK;
-
-}  // end WinSetCursorPosition
 
 // WinGetCursorPosition =============================================================
 /** Get the window's cursor postion */
@@ -564,19 +415,6 @@ Int GameWindow::winGetScreenPosition( Int *x, Int *y )
 	return WIN_ERR_OK;
 
 }  // end WinGetScreenPosition
-
-// GameWindow::winGetRegion ===================================================
-/** Get the window region */
-//=============================================================================
-Int GameWindow::winGetRegion( IRegion2D *region )
-{
-
-	if( region )
-		*region = m_region;
-
-	return WIN_ERR_OK;
-
-}  // end winGetRegion
 
 // GameWindow::winPointInWindow ===============================================
 /** Check to see if the given point is inside the window.  Will
@@ -763,45 +601,6 @@ UnsignedInt GameWindow::winGetStyle( void )
 
 }  // end WinGetStyle
 
-// GameWindow::winSetHiliteState ==============================================
-/** Set whether window is highlighted or not */
-//=============================================================================
-void GameWindow::winSetHiliteState( Bool state )
-{
-
-	if( state )
-		BitSet( m_instData.m_state, WIN_STATE_HILITED );
-	else
-		BitClear( m_instData.m_state, WIN_STATE_HILITED );
-
-}  // end WinSetHiliteState
-
-// GameWindow::winSetDrawOffset ===============================================
-/** Set offset for drawing images */
-//=============================================================================
-void GameWindow::winSetDrawOffset( Int x, Int y )
-{
-
-	m_instData.m_imageOffset.x = x;
-	m_instData.m_imageOffset.y = y;
-
-}  // end WinSetDrawOffset
-
-// GameWindow::winGetDrawOffset ===============================================
-/** Get offset for drawing images */
-//=============================================================================
-void GameWindow::winGetDrawOffset( Int *x, Int *y )
-{
-
-	// sanity
-	if( x == NULL || y == NULL )
-		return;
-
-	*x = m_instData.m_imageOffset.x;
-	*y = m_instData.m_imageOffset.y;
-
-}  // end WinGetDrawOffset
-
 // GameWindow::winSetText =====================================================
 /** Sets the text in a window */
 //=============================================================================
@@ -813,17 +612,6 @@ Int GameWindow::winSetText( UnicodeString newText )
 	return WIN_ERR_OK;
 
 }  // end WinSetText
-
-// GameWindow::winGetText =====================================================
-/** Get text from a window ... this works for static text windows and 
-	* edit boxes */
-//=============================================================================
-UnicodeString GameWindow::winGetText( void )
-{
-	// return the contents of our text field
-	return m_instData.getText();
-
-}  // end WinGetText
 
 // GameWindow::winGetTextLength =====================================================
 //=============================================================================
@@ -973,26 +761,6 @@ Color GameWindow::winGetDisabledTextBorderColor( void )
 
 }  // end winGetEnabledTextBorderColor
 
-// GameWindow::winGetIMECompositeTextColor ==========================================
-/** Get the IME composite text color */
-//=============================================================================
-Color GameWindow::winGetIMECompositeTextColor( void )
-{
-
-	return m_instData.m_imeCompositeText.color;
-
-}  // end winGetIMECompositeTextColor
-
-// GameWindow::winGetIMECompositeBorderColor ==========================================
-/** Get the IME composite border color */
-//=============================================================================
-Color GameWindow::winGetIMECompositeBorderColor( void )
-{
-
-	return m_instData.m_imeCompositeText.borderColor;
-
-}  // end winGetIMECompositeBorderColor
-
 // GameWindow::winGetHiliteTextColor ==========================================
 /** Get the hilite text color */
 //=============================================================================
@@ -1109,43 +877,6 @@ Int GameWindow::winGetWindowId( void )
 
 }  // end WinGetWindowId
 
-// GameWindow::winSetParent ===================================================
-/** Sets this window's parent */
-//=============================================================================
-Int GameWindow::winSetParent( GameWindow *parent )
-{
-
-	if( m_parent == NULL)
-	{
-		// Top level window so unlink it
-		TheWindowManager->unlinkWindow( this );
-	}
-	else
-	{
-		// A child window
-		TheWindowManager->unlinkChildWindow( this );
-	}
-
-	if( parent == NULL )
-	{
-
-		// Want to make it a top level window so add to window list
-		TheWindowManager->linkWindow( this );
-		m_parent = NULL;
-
-	}
-	else
-	{
-
-		// Set it's new parent
-		TheWindowManager->addWindowToParent( this, parent );
-
-	}
-
-	return WIN_ERR_OK;
-
-}  // end WinSetParent
-
 // GameWindow::winGetParent ===================================================
 /** Gets the window's parent */
 //=============================================================================
@@ -1212,16 +943,6 @@ GameWindow *GameWindow::winGetOwner( void )
 
 }  // end winGetOwner
 
-// GameWindow::winSetNext =====================================================
-/** Set next pointer */
-//=============================================================================
-void GameWindow::winSetNext( GameWindow *next )
-{
-
-	m_next = next;
-
-}  // end winSetNext
-
 // GameWindow::winGetNext =====================================================
 /** Gets the next window */
 //=============================================================================
@@ -1231,16 +952,6 @@ GameWindow *GameWindow::winGetNext( void )
 	return m_next;
 
 }  // end winGetNext
-
-// GameWindow::winSetPrev =====================================================
-/** Set prev pointer */
-//=============================================================================
-void GameWindow::winSetPrev( GameWindow *prev )
-{
-
-	m_prev = prev;
-
-}  // end winSetPrev
 
 // GameWindow::winGetPrev =====================================================
 /** Get the previous window */
@@ -1355,35 +1066,6 @@ Int GameWindow::winSetTooltipFunc( GameWinTooltipFunc tooltip )
 	return WIN_ERR_OK;
 
 }  // end WinSetTooltipFunc
-
-// GameWindow::winSetCallbacks ================================================
-/** Sets the window's input, tooltip, and redraw callback functions. */
-//=============================================================================
-Int GameWindow::winSetCallbacks( GameWinInputFunc input,
-																 GameWinDrawFunc draw,
-																 GameWinTooltipFunc tooltip )
-{
-
-	winSetInputFunc( input );
-	winSetDrawFunc( draw );
-	winSetTooltipFunc( tooltip );
-
-	return WIN_ERR_OK;
-
-}  // end WinSetCallbacks
-
-// GameWindow::winDrawWindow ==================================================
-/** Draws the default background for the specified window. */
-//=============================================================================
-Int GameWindow::winDrawWindow( void )
-{
-
-	if( BitTest( m_status, WIN_STATUS_HIDDEN ) == FALSE && m_draw )
-		m_draw( this, &m_instData );
-
-	return WIN_ERR_OK;
-
-}  // end WinDrawWindow
 
 // GameWindow::winPointInChild ================================================
 /** Given a window and the mouse coordinates, return the child
@@ -1757,15 +1439,6 @@ GameWinInputFunc GameWindow::winGetInputFunc( void )
 
 }  // end winGetInputFunc
 
-// GameWindow::winGetSystemFunc ===============================================
-//=============================================================================
-GameWinSystemFunc GameWindow::winGetSystemFunc( void )
-{
-
-	return m_system;
-
-}  // end winGetSystemFunc
-
 // GameWindow::winGetTooltipFunc ==============================================
 //=============================================================================
 GameWinTooltipFunc GameWindow::winGetTooltipFunc( void )
@@ -1774,24 +1447,6 @@ GameWinTooltipFunc GameWindow::winGetTooltipFunc( void )
 	return m_tooltip;
 
 }  // end winGetTooltipFunc
-
-// GameWindow::winGetDrawFunc =================================================
-//=============================================================================
-GameWinDrawFunc GameWindow::winGetDrawFunc( void )
-{
-
-	return m_draw;
-
-}  // end winGetDrawFunc
-
-// GameWindow::winSetEditData =================================================
-//=============================================================================
-void GameWindow::winSetEditData( GameWindowEditData *editData )
-{
-
-	m_editData = editData;
-
-}  // end winSetEditData
 
 // GameWindow::winGetEditData =================================================
 //=============================================================================

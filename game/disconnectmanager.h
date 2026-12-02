@@ -58,7 +58,6 @@ public:
 	void allCommandsReady(UnsignedInt frame, ConnectionManager *conMgr, Bool waitForPacketRouter = TRUE);
 	void nextFrame(UnsignedInt frame, ConnectionManager *conMgr);
 	Bool allowedToContinue();			///< Allow the next frame to go through?
-	void playerHasAdvancedAFrame(Int slot, UnsignedInt frame); ///< this player has advanced to that frame.
 
 	void voteForPlayerDisconnect(Int slot, ConnectionManager *conMgr);
 
@@ -79,8 +78,6 @@ protected:
 	void disconnectPlayer(Int slot, ConnectionManager *conMgr);
 	void sendDisconnectCommand(Int slot, ConnectionManager *conMgr);
 	void sendVoteCommand(Int slot, ConnectionManager *conMgr);
-	void updateWaitForPacketRouter(ConnectionManager *conMgr);
-	void recalculatePacketRouterIndex(ConnectionManager *conMgr);
 	Bool allOnSameFrame(ConnectionManager *conMgr); ///< returns true if all players are stuck on the same frame.
 	Bool isLocalPlayerNextPacketRouter(ConnectionManager *conMgr); ///< returns true if the local player is next in line to be the packet router with all the players that have timed out being taken out of the picture.
 	Bool hasPlayerTimedOut(Int slot); ///< returns true if this player has timed out.

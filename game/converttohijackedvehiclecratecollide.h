@@ -26,7 +26,7 @@
 //	
 // FILE: ConvertToHijackedVehicleCrateCollide.h 
 // Author: Mark Lorenzen, July 2002
-// Desc:   A crate (actually a terrorist - mobile crate) that makes the target vehicle switch 
+// Desc:   A crate (actually a resistance - mobile crate) that makes the target vehicle switch 
 //				 sides, and kills its driver
 //	
 ///////////////////////////////////////////////////////////////////////////////////////////////////

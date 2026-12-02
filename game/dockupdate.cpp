@@ -498,7 +498,7 @@ void DockUpdate::loadDockPositions()
 	if (myDrawable)
 	{
 		//Patch 1.03 - Kris - Jan 19, 2005
-		//Some of the GLASupplyStash assets still have docking bones in them. When found, the docking positions must be 
+		//Some of the ResistanceSupplyStash assets still have docking bones in them. When found, the docking positions must be 
 		//observed. This occurs when upgrading to fortified structures which still have the bones. This has the negative
 		//side-effect of workers suddenly slowing down their gathering rate. The proper fix would be to remove the bones
 		//from the assets, but the artists could not find the original max files, hence the code solution. 

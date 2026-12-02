@@ -152,19 +152,6 @@ Real AIGroup::getSpeed( void )
 }
 
 /**
- * Return true if object is in this group
- */
-Bool AIGroup::isMember( Object *obj )
-{
-	std::list<Object *>::iterator i = std::find( m_memberList.begin(), m_memberList.end(), obj );
-
-	if (i == m_memberList.end())
-		return false;
-
-	return true;
-}
-
-/**
  * Add object to group.
  * Only allow AI agents into the group.
  */
@@ -228,27 +215,6 @@ Bool AIGroup::remove( Object *obj )
 	if (isEmpty()) {
 		TheAI->destroyGroup( this );
 		return TRUE;
-	}
-
-	return FALSE;
-}
-
-/**
- * If the group contains any objects not owned by ownerPlayer, return TRUE.
- */
-Bool AIGroup::containsAnyObjectsNotOwnedByPlayer( const Player *ownerPlayer )
-{
-	ListObjectPtrIt it;
-
-	for (it = m_memberList.begin(); it != m_memberList.end(); ++it) {
-		Object *obj = (*it);
-		if (!obj) {
-			continue;
-		}
-
-		if (obj->getControllingPlayer() != ownerPlayer) {
-			return TRUE;
-		}
 	}
 
 	return FALSE;
@@ -1971,39 +1937,6 @@ void AIGroup::groupFollowWaypointPathExact( const Waypoint *way, CommandSourceTy
 }
 
 /**
- * Move to given position and unload transports.
- */
-void AIGroup::groupMoveToAndEvacuate( const Coord3D *pos, CommandSourceType cmdSource )
-{
-	std::list<Object *>::iterator i;
-	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
-	{
-		AIUpdateInterface *ai = (*i)->getAIUpdateInterface();
-		if (ai)
-		{
-			ai->aiMoveToAndEvacuate( pos, cmdSource );
-		}
-	}
-}
-
-/**
- * Move to given position and unload transports.
- * transport returns and deletes itself.
- */
-void AIGroup::groupMoveToAndEvacuateAndExit( const Coord3D *pos, CommandSourceType cmdSource )
-{
-	std::list<Object *>::iterator i;
-	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
-	{
-		AIUpdateInterface *ai = (*i)->getAIUpdateInterface();
-		if (ai)
-		{
-			ai->aiMoveToAndEvacuateAndExit( pos, cmdSource );
-		}
-	}
-}
-
-/**
  * Start following the path from the given point
  */
 void AIGroup::groupFollowWaypointPathAsTeam( const Waypoint *way, CommandSourceType cmdSource )
@@ -2107,13 +2040,6 @@ void AIGroup::groupIdle(CommandSourceType cmdSource)
 		}
 
 	}
-}
-
-/**
- * Follow the path defined by the given array of points
- */
-void AIGroup::groupFollowPath( const std::vector<Coord3D>* path, Object *ignoreObject, CommandSourceType cmdSource )
-{
 }
 
 /**
@@ -2412,22 +2338,6 @@ void AIGroup::groupDock( Object *obj, CommandSourceType cmdSource )
 }
 
 /**
- * Get out of whatever it is inside of
- */
-void AIGroup::groupExit( Object *objectToExit,  CommandSourceType cmdSource )
-{
-	std::list<Object *>::iterator i;
-	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
-	{
-		AIUpdateInterface *ai = (*i)->getAIUpdateInterface();
-		if (ai)
-		{
-			ai->aiExit( objectToExit, cmdSource );
-		}
-	}
-}
-
-/**
  * Empty its contents
  */
 void AIGroup::groupEvacuate( CommandSourceType cmdSource )
@@ -2482,20 +2392,6 @@ void AIGroup::groupExecuteRailedTransport( CommandSourceType cmdSource )
 	}  // end for i
 
 }  // end groupExecuteRailedTransport
-
-///< life altering state change, if this AI can do it
-void AIGroup::groupGoProne( const DamageInfo *damageInfo, CommandSourceType cmdSource )
-{
-	std::list<Object *>::iterator i;
-	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
-	{
-		AIUpdateInterface *ai = (*i)->getAIUpdateInterface();
-		if (ai)
-		{
-			ai->aiGoProne( damageInfo, cmdSource );
-		}
-	}
-}
 
 /**
  * Guard the given spot
@@ -2945,25 +2841,6 @@ void AIGroup::groupDoCommandButtonAtPosition( const CommandButton *commandButton
 		source = *i;
 		
 		source->doCommandButtonAtPosition( commandButton, pos, cmdSource );
-	}  // end for, i
-}
-
-//-------------------------------------------------------------------------------------
-// Used by scripts to issue a command button order - Note that it's possible that some 
-// commands are not AI commands!
-//-------------------------------------------------------------------------------------
-void AIGroup::groupDoCommandButtonUsingWaypoints( const CommandButton *commandButton, const Waypoint *way, CommandSourceType cmdSource )
-{
-	std::list<Object *>::iterator i;
-	Object *source;
-
-	for( i = m_memberList.begin(); i != m_memberList.end(); ++i )
-	{
-
-		// get object
-		source = *i;
-		
-		source->doCommandButtonUsingWaypoints( commandButton, way, cmdSource );
 	}  // end for, i
 }
 

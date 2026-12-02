@@ -179,12 +179,10 @@ public:
 	Condition *getFirstAndCondition(void) {return m_firstAnd;}
 
 	Condition *removeCondition(Condition *pCond);
-	void deleteCondition(Condition *pCond);
 	static void WriteOrConditionDataChunk(DataChunkOutput &chunkWriter, OrCondition *pCondition);
 	static Bool ParseOrConditionDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	
 	// Utility for moving scripts upwards
-	Condition *findPreviousCondition( Condition *curCond );
 };
 
 //-------------------------------------------------------------------------------------------------
@@ -659,7 +657,6 @@ public:
 	void setOrCondition(OrCondition *pCond) {m_condition = pCond;}
 	void setAction(ScriptAction *pAction) {m_action = pAction;}
 	void setFalseAction(ScriptAction *pAction) {m_actionFalse = pAction;}
-	void updateFrom(Script *pSrc); ///< Updates this from pSrc.  pSrc IS MODIFIED - it's guts are removed.  jba.
 	void setFrameToEvaluate(UnsignedInt frame) {m_frameToEvaluateAt=frame;}
 	void incrementConditionCount(void) {m_conditionExecutedCount++;}
 	void addToConditionTime(Real time) {m_conditionTime += time;}
@@ -689,17 +686,10 @@ public:
 	ScriptAction *getFalseAction(void) const {return m_actionFalse;}
 	AsciiString getUiText(void);
 
-	void deleteOrCondition(OrCondition *pCond);
-	void deleteAction(ScriptAction *pAct);
-	void deleteFalseAction(ScriptAction *pAct);
-
 	static void WriteScriptDataChunk(DataChunkOutput &chunkWriter, Script *pScript);
 	static Script *ParseScript(DataChunkInput &file, unsigned short version);
 	static Bool ParseScriptFromListDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	static Bool ParseScriptFromGroupDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-
-	// Support routines for moving conditions around
-	OrCondition *findPreviousOrCondition( OrCondition *curOr );
 
 	// Support routines for ScriptEngine - 
 	AsciiString getConditionTeamName(void) {return m_conditionTeamName;}
@@ -770,7 +760,7 @@ public:
 		COLOR,							// color (as int) in ARGB format.
 		EMOTICON,						// List of all possible emoticons. 
 		OBJECT_PANEL_FLAG,	// String, specifies a flag name available on the options panel.
-		FACTION_NAME,				// The name of the faction (GLA, America, Munkee, China, etc)
+		FACTION_NAME,				// The name of the faction (Resistance, West, Munkee, East, etc)
 		OBJECT_TYPE_LIST,		// String, Special case of Object Type.
 		REVEALNAME,					// String, the name of the look taking place.
 		SCIENCE_AVAILABILITY, // String, the name of the different science availabilities.
@@ -1107,7 +1097,6 @@ public:
 	//~ScriptList();
 
 public:
-	static void updateDefaults(void);
 	static void reset(void); 
 	static Int getNextID(void) {m_curId++; return m_curId;};
 	
@@ -1120,9 +1109,6 @@ public:
 	void addGroup(ScriptGroup *pGrp, Int ndx);
 	void addScript(Script *pScr, Int ndx);
 	void deleteScript(Script *pScr);
-	void deleteGroup(ScriptGroup *pGrp);
-
-	void discard(void);
 
 	ScriptList *duplicate(void) const;
 	ScriptList *duplicateAndQualify(const AsciiString& qualifier, 

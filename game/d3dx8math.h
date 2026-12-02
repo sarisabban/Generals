@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	d3dx8math.h: the subset of the D3DX 8 math library the game uses,

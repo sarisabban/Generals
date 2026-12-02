@@ -1226,33 +1226,6 @@ void RailroadBehavior::getPulled( PullInfo *info )
 
 // ------------------------------------------------------------------------------------------------
 
-void alignToTerrain( Real angle, const Coord3D& pos, const Coord3D& normal, Matrix3D& mtx)
-{
-	Coord3D x, y, z;
-
-	z = normal;
-
-	x.x = Cos( angle ); 
-	x.y = Sin( angle ); 
-	x.z = 0.0f; 
-	if (z.z != 0.0f)
-	{
-		x.z = -(x.x*z.x + x.y*z.y) / z.z;
-		x.normalize();
-	}
-
-	DEBUG_ASSERTCRASH(fabs(x.x*z.x + x.y*z.y + x.z*z.z)<0.0001,("dot is not zero\n"));
-
-	// now computing the y vector is trivial.
-	y.crossProduct( &z, &x, &y );
-	y.normalize();
-
-	mtx.Set(  x.x, y.x, z.x, pos.x,
-							x.y, y.y, z.y, pos.y,
-							x.z, y.z, z.z, pos.z );
-}
-
-
 // ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 void RailroadBehavior::updatePositionTrackDistance( PullInfo *pullerInfo, PullInfo *myInfo )

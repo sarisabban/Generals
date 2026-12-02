@@ -24,7 +24,7 @@
 
 // FILE: ConvertToCarBombCrateCollide.h /////////////////////////////////////////////////////////////////////////
 // Author: Kris Morness, April 2002
-// Desc:   A crate (actually a terrorist - mobile crate) that converts a car into a carbomb, activating
+// Desc:   A crate (actually a resistance - mobile crate) that converts a car into a carbomb, activating
 //         it's weapon and then activating it's AI.
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 

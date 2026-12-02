@@ -236,7 +236,6 @@ public:
 	static void parseStaticGameLODDefinition( INI *ini);
 	static void parseDynamicGameLODDefinition( INI *ini);
 	static void parseStaticGameLODLevel( INI* ini, void * , void *store, const void*);
-	static void parseDynamicGameLODLevel( INI* ini, void * , void *store, const void*);
 	static void parseLODPreset( INI* ini);
 	static void parseBenchProfile( INI* ini);
 	static void parseEvaEvent( INI* ini );
@@ -383,8 +382,6 @@ public:
 	static Bool scanBool(const char* token);
 
 protected:
-
-	static Bool isValidINIFilename( const char *filename ); ///< is this a valid .ini filename		
 
 	void prepFile( AsciiString filename, INILoadType loadType );
 	void unPrepFile();

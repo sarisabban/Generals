@@ -134,7 +134,6 @@ public:
 	void writeByte(Byte b);
 	void writeAsciiString(const AsciiString& string);
 	void writeUnicodeString(UnicodeString string);
-	void writeArrayOfBytes(char *ptr, Int len);
 	void writeDict(const Dict& d);
 	void writeNameKey(const NameKeyType key);
 };
@@ -215,11 +214,8 @@ public:
 
 	void reset( void );															// reset to just-opened state
 
-	AsciiString getChunkLabel( void );							// return label of current data chunk
 	DataChunkVersionType getChunkVersion( void );		// return version of current data chunk
 	unsigned int getChunkDataSize( void );					// return size of data stored in this chunk
-	unsigned int getChunkDataSizeLeft( void );			// return size of data left to read in this chunk
-
 
 	Real readReal(void);
 	Int readInt(void);

@@ -329,7 +329,7 @@ void GameSpyInfo::addGroupRoom( GameSpyGroupRoom room )
 		{
 			// didn't get all names.  fix up
 			Int nameIndex = 0;
-			Int timesThrough = 1; // start with USA Lobby 1
+			Int timesThrough = 1; // start with West Lobby 1
 			for (iter = TheGameSpyInfo->getGroupRoomList()->begin(); iter != TheGameSpyInfo->getGroupRoomList()->end(); ++iter)
 			{
 				GameSpyGroupRoom room = iter->second;

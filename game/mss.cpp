@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	mss.cpp: implementation of the Miles API subset (mss.h) on a software
@@ -481,7 +481,6 @@ S32 AIL_set_sample_file(HSAMPLE s, const void *image, S32) { setFile(V(s), image
 void AIL_start_sample(HSAMPLE s) { startVoice(V(s)); }
 void AIL_stop_sample(HSAMPLE s) { std::lock_guard<std::mutex> lock(drv().mutex); if (V(s)->state == State::Playing) V(s)->state = State::Paused; }
 void AIL_resume_sample(HSAMPLE s) { std::lock_guard<std::mutex> lock(drv().mutex); if (V(s)->state == State::Paused) V(s)->state = State::Playing; }
-void AIL_end_sample(HSAMPLE s) { std::lock_guard<std::mutex> lock(drv().mutex); V(s)->state = State::Done; }
 void AIL_set_sample_volume_pan(HSAMPLE s, F32 volume, F32 pan) { std::lock_guard<std::mutex> lock(drv().mutex); V(s)->volume = volume; V(s)->pan = pan; }
 void AIL_sample_volume_pan(HSAMPLE s, F32 *volume, F32 *pan) { if (volume) *volume = V(s)->volume; if (pan) *pan = V(s)->pan; }
 S32 AIL_sample_playback_rate(HSAMPLE s) { return V(s)->rate; }
@@ -674,31 +673,4 @@ S32 AIL_decompress_ADPCM(const AILSOUNDINFO *info, void **outdata, U32 *outsize)
 	*outdata = img;
 	*outsize = 44 + dataBytes;
 	return 1;
-}
-
-// ================================================================== PCM push streams
-HSTREAM Port_AIL_open_pcm_stream(S32 rate, S32 channels)
-{
-	if (rate <= 0 || channels < 1 || channels > 2) return nullptr;
-	Voice *v = newVoice(Kind::Stream);
-	std::lock_guard<std::mutex> lock(drv().mutex);
-	v->decoder = std::make_unique<PushDecoder>((int)rate, (int)channels);
-	v->push = true;
-	v->rate = (int)rate;
-	return (HSTREAM)v;
-}
-
-void Port_AIL_queue_pcm(HSTREAM s, const int16_t *frames, S32 count)
-{
-	Voice *v = V(s);
-	if (!v || count <= 0) return;
-	std::lock_guard<std::mutex> lock(drv().mutex);
-	v->ring.insert(v->ring.end(), frames, frames + (size_t)count * v->decoder->channels());
-}
-
-S32 Port_AIL_pcm_queued(HSTREAM s)
-{
-	Voice *v = V(s);
-	std::lock_guard<std::mutex> lock(drv().mutex);
-	return (S32)(v->ring.size() / (size_t)v->decoder->channels());
 }

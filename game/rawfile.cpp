@@ -221,27 +221,6 @@ void RawFileClass::Error(int, int, char const * )
 }
 
 /***********************************************************************************************
- * RawFileClass::Transfer_Block_Size											                          *
- *                                                                                             *
- *	This function returns the largest size a low level DOS read or write may						  *
- *	perform. Larger file transfers are performed in chunks of this size or less.					  *
- *                                                                                             *
- * INPUT:   none                                                                               *
- *                                                                                             *
- * OUTPUT:                                                                                     *
- *                                                                                             *
- *                                                                                             *
- * WARNINGS:   none                                                                            *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   10/18/1994 JLB : Created.                                                                 *
- *=============================================================================================*/
-int RawFileClass::Transfer_Block_Size(void) 
-{
-	return (int)((unsigned)UINT_MAX)-16L;
-}
-
-/***********************************************************************************************
  * RawFileClass::RawFileClass -- Simple constructor for a file object.                         *
  *                                                                                             *
  *    This constructor is called when a file object is created with a supplied filename, but   *

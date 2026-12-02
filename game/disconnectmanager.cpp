@@ -253,22 +253,6 @@ void DisconnectManager::updateDisconnectStatus(ConnectionManager *conMgr) {
 	}
 }
 
-void DisconnectManager::updateWaitForPacketRouter(ConnectionManager *conMgr) {
-/*
-	time_t curTime = timeGetTime();
-	time_t newTime = TheGlobalData->m_networkPlayerTimeoutTime - (curTime - m_packetRouterTimeout);
-	if (newTime < 0) {
-		newTime = 0;
-
-		// The guy that we were hoping would be the new packet router isn't.  We're screwed, get out of the game.
-
-		DEBUG_LOG(("DisconnectManager::updateWaitForPacketRouter - timed out waiting for new packet router, quitting game\n"));
-		TheNetwork->quitGame();
-	}
-	TheDisconnectMenu->setPacketRouterTimeoutTime(newTime);
-*/
-}
-
 void DisconnectManager::processDisconnectCommand(NetCommandRef *ref, ConnectionManager *conMgr) {
 	NetCommandMsg *msg = ref->getCommand();
 	if (msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTKEEPALIVE) {
@@ -635,15 +619,6 @@ void DisconnectManager::voteForPlayerDisconnect(Int slot, ConnectionManager *con
 	}
 }
 
-void DisconnectManager::recalculatePacketRouterIndex(ConnectionManager *conMgr) {
-	Int currentPacketRouterSlot = conMgr->getPacketRouterSlot();
-	m_currentPacketRouterIndex = 0;
-	while ((currentPacketRouterSlot != conMgr->getPacketRouterFallbackSlot(m_currentPacketRouterIndex)) && (m_currentPacketRouterIndex < MAX_SLOTS)) {
-		++m_currentPacketRouterIndex;
-	}
-	DEBUG_ASSERTCRASH((m_currentPacketRouterIndex < MAX_SLOTS), ("Invalid packet router index"));
-}
-
 Bool DisconnectManager::allOnSameFrame(ConnectionManager *conMgr) {
 	Bool retval = TRUE;
 	for (Int i = 0; (i < MAX_SLOTS) && (retval == TRUE); ++i) {
@@ -765,14 +740,6 @@ Bool DisconnectManager::isPlayerInGame(Int slot, ConnectionManager *conMgr) {
 	}
 
 	return TRUE;
-}
-
-void DisconnectManager::playerHasAdvancedAFrame(Int slot, UnsignedInt frame) {
-	// if they have advanced beyond the frame they had been previously disconnecting on.
-	if (frame >= m_disconnectFrames[slot]) {
-		m_disconnectFrames[slot] = frame; // just in case we get a disconnect frame command after this is called.
-		m_disconnectFramesReceived[slot] = FALSE;
-	}
 }
 
 Int DisconnectManager::countVotesForPlayer(Int slot) {

@@ -107,7 +107,7 @@ extern void addIcon(const Coord3D *pos, Real width, Int numFramesDuration, RGBCo
 
 const Real HUGE_DIST_SQR = (HUGE_DIST*HUGE_DIST);
 
-#define DISABLE_INVALID_PREVENTION	//Steven, I had to turn this off because it was causing problem with map border resizing (USA04). -MW
+#define DISABLE_INVALID_PREVENTION	//Steven, I had to turn this off because it was causing problem with map border resizing (WEST04). -MW
 
 //------------------------------------------------------------------------------ Performance Timers 
 //#include "Common/PerfMetrics.h"
@@ -1596,22 +1596,6 @@ Int PartitionData::getControllingPlayerIndex() const
 }
 
 //-----------------------------------------------------------------------------
-// only used to restore state after map border resizing and/or xfer!
-void PartitionData::friend_setShroudednessPrevious(Int playerIndex, ObjectShroudStatus status) 
-{
-	m_shroudednessPrevious[playerIndex] = status;
-
-	// if our status is anything but shrouded, assume we've never been seen by the player.
-	m_everSeenByPlayer[playerIndex] = (status == OBJECTSHROUD_SHROUDED) ? false : true;
-
-	// if we're already invalid, mark us as special-invalid.
-#ifndef DISABLE_INVALID_PREVENTION
-	if (m_shroudedness[playerIndex] == OBJECTSHROUD_INVALID)
-		m_shroudedness[playerIndex] = OBJECTSHROUD_INVALID_BUT_PREVIOUS_VALID;
-#endif
-} 
-
-//-----------------------------------------------------------------------------
 ObjectShroudStatus PartitionData::getShroudedStatus(Int playerIndex)
 {
 	// sanity
@@ -2908,63 +2892,6 @@ void PartitionManager::unRegisterObject( Object* object )
 	// delete module
 	mod->deleteInstance();
 
-}
-
-//------------------------------------------------------------------------------
-void PartitionManager::registerGhostObject( GhostObject* object)
-{
-	// sanity
-	if( object == NULL )
-		return;
-
-	// if object is already part of this system get out of here
-	if( object->friend_getPartitionData() != NULL )
-	{
-		DEBUG_LOG(( "GhostObject already registered with partition manager\n"));
-		return;
-	}  // end if
-
-	// allocate a new module of partition data
-	PartitionData *mod = newInstance( PartitionData );
-
-	// link the module to the list in the partition manager
-	mod->setPrev( NULL );
-	mod->setNext( m_moduleList );
-	if( m_moduleList )
-		m_moduleList->setPrev( mod );
-	m_moduleList = mod;
-
-	// add module to object
-	mod->attachToGhostObject( object);
-}
-
-//------------------------------------------------------------------------------
-void PartitionManager::unRegisterGhostObject( GhostObject* object )
-{
-	// sanity
-	if( object == NULL )
-		return;
-
-	// get the partition module
-	PartitionData *mod = object->friend_getPartitionData();
-	if( mod == NULL )
-		return;
-
-	// detach the module from the object
-	mod->detachFromGhostObject();
-
-	// remove module from master list
-	PartitionData *next = mod->getNext();
-	PartitionData *prev = mod->getPrev();
-	if( next )
-		next->setPrev( prev );
-	if( prev )
-		prev->setNext( next );
-	else
-		m_moduleList = next;
-
-	// delete module
-	mod->deleteInstance();
 }
 
 /** 

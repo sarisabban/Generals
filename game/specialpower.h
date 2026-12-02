@@ -168,12 +168,9 @@ public:
 
 	const SpecialPowerTemplate *findSpecialPowerTemplate( AsciiString name ) { return findSpecialPowerTemplatePrivate(name); }
 	const SpecialPowerTemplate *findSpecialPowerTemplateByID( UnsignedInt id );
-	const SpecialPowerTemplate *getSpecialPowerTemplateByIndex( UnsignedInt index ); // for WorldBuilder
 
 	/// does the object (and therefore the player) meet all the requirements to use this power
 	Bool canUseSpecialPower( Object *obj, const SpecialPowerTemplate *specialPowerTemplate );
-
-	Int getNumSpecialPowers( void ); // for WorldBuilder
 
 	static void parseSpecialPowerDefinition( INI *ini );
 

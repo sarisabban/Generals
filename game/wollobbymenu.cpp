@@ -416,11 +416,11 @@ const Image* LookupSmallRankImage(Int side, Int rankPoints)
 			sideStr = "East";
 			break;
 
-		case 4:  //Terrorists
+		case 4:  //Resistance
 		case 11: //Toxin
 		case 12: //Demolition
 		case 13: //Stealth
-			sideStr = "Terrorists";
+			sideStr = "Resistance";
 			break;
 	}
 

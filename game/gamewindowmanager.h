@@ -93,7 +93,6 @@ public:
 	void linkWindow( GameWindow *window );  ///< link into master list
 	void unlinkWindow( GameWindow *window );  ///< unlink from master list
 	void unlinkChildWindow( GameWindow *window );  ///< remove child from parent list
-	void insertWindowAheadOf( GameWindow *window, GameWindow *aheadOf );  ///< add window to list 'ahead of'
 
 	virtual GameWinDrawFunc getPushButtonImageDrawFunc( void ) = 0;
 	virtual GameWinDrawFunc getPushButtonDrawFunc( void ) = 0;
@@ -318,9 +317,6 @@ public:
 	virtual UnicodeString winTextLabelToText( AsciiString label );  ///< convert localizable text label to real text
 	virtual GameFont *winFindFont( AsciiString fontName, Int pointSize, Bool bold );  ///< get a font given a name
 
-	/// @todo just for testing, remov this
-	Bool initTestGUI( void );
-	
 	virtual GameWindow *getWindowUnderCursor( Int x, Int y, Bool ignoreEnabled = FALSE );	///< find the top window at the given coordinates
 
 	//---------------------------------------------------------------------------

@@ -137,8 +137,6 @@ class VideoBuffer
 		UnsignedInt			pitch( void ) { return m_pitch;};		///< Returns buffer pitch in bytes
 		Type		format( void ) { return m_format;};	///< Returns buffer pixel format
 
-		RectClass				Rect( Real x1, Real y1, Real x2, Real y2 );
-
 };
 
 

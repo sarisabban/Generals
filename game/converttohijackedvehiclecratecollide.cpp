@@ -27,7 +27,7 @@
 //	
 // FILE: ConvertToHijackedVehicleCrateCollide.cpp 
 // Author: Mark Lorenzen, July 2002
-// Desc:   A crate (actually a terrorist - mobile crate) that makes the target vehicle switch 
+// Desc:   A crate (actually a resistance - mobile crate) that makes the target vehicle switch 
 //				 sides, and kills its driver
 //	@todo	 Needs to set the science of that vehicle (dozer) so still can build same stuff as always
 //	
@@ -147,7 +147,7 @@ Bool ConvertToHijackedVehicleCrateCollide::isValidToExecute( const Object *other
 Bool ConvertToHijackedVehicleCrateCollide::executeCrateBehavior( Object *other )
 {
 	//Check to make sure that the other object is also the goal object in the AIUpdateInterface
-	//in order to prevent an unintentional conversion simply by having the terrorist walk too close
+	//in order to prevent an unintentional conversion simply by having the resistance walk too close
 	//to it.
 	//Assume ai is valid because CrateCollide::isValidToExecute(other) checks it.
 	Object *obj = getObject();
@@ -167,7 +167,7 @@ Bool ConvertToHijackedVehicleCrateCollide::executeCrateBehavior( Object *other )
 	}
 	
 	other->setTeam( obj->getControllingPlayer()->getDefaultTeam() );
-	other->setStatus( MAKE_OBJECT_STATUS_MASK( OBJECT_STATUS_HIJACKED ) );// I claim this car in the name of the GLA
+	other->setStatus( MAKE_OBJECT_STATUS_MASK( OBJECT_STATUS_HIJACKED ) );// I claim this car in the name of the Resistance
 
 	AIUpdateInterface* targetAI = other->getAIUpdateInterface();
 	targetAI->aiMoveToPosition( other->getPosition(), CMD_FROM_AI );

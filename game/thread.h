@@ -57,20 +57,11 @@ public:
 	// Execute Thread_Function(). Note that only one instance can be executed at a time.
 	void Execute();
 
-	// Thread priority 0 is normal, positive numbers are higher and normal and negative are lower.
-	void Set_Priority(int priority);
-
 	// Stop thread execution. Kill after ms milliseconds if not responding.
 	void Stop(unsigned ms=3000);
 
-	// Put current thread sleep for ms milliseconds (can be called from any thread, ThreadClass or other)
-	static void Sleep_Ms(unsigned ms=0);
-
 	// Put current thread in sleep and switch to next one (Useful for balansing the thread switches with game update)
 	static void Switch_Thread();
-
-	// Return calling thread's unique thread id
-	static unsigned _Get_Current_Thread_ID();
 
 	// Returns true if the thread is running.
 	bool Is_Running();

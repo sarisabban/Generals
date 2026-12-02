@@ -57,9 +57,6 @@ public:
 	Int getPreferredColor(void);
 	void setPreferredColor(Int val);
 
-	Int getChatSizeSlider(void);
-	void setChatSizeSlider(Int val);
-
 	AsciiString getPreferredMap(void);
 	void setPreferredMap(AsciiString val);
 
@@ -84,7 +81,7 @@ public:
   Money getStartingCash(void) const;
   void setStartingCash( const Money &startingCash );
 
-  Bool getFactionsLimited(void) const; // Prefers to only use the original 3 sides, not USA Air Force General, GLA Toxin General, et al
+  Bool getFactionsLimited(void) const; // Prefers to only use the 3 main sides
   void setFactionsLimited( Bool factionsLimited );
   
   Bool getUseStats( void ) const;

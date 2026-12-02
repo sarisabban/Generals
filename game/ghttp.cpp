@@ -1,6 +1,6 @@
 #include "compat.h"
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	ghttp.cpp: the HTTP client API (GameSpy/ghttp/ghttp.h): HTTP/1.0 GET and

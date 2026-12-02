@@ -614,29 +614,6 @@ void Player::setPlayerRelationship(const Player *that, Relationship r)
 	}
 }
 
-// ------------------------------------------------------------------------
-Bool Player::removePlayerRelationship(const Player *that)
-{
-	if (!m_playerRelations->m_map.empty())
-	{
-		if (that == NULL)
-		{
-			m_playerRelations->m_map.clear();
-			return true;
-		}
-		else
-		{
-			PlayerRelationMapType::iterator it = m_playerRelations->m_map.find(that->getPlayerIndex());
-			if (it != m_playerRelations->m_map.end())
-			{
-				m_playerRelations->m_map.erase(it);
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 //=============================================================================
 void Player::setTeamRelationship(const Team *that, Relationship r)
 {
@@ -1464,16 +1441,6 @@ static void doFindExistingObjectWithThingTemplate( Object *obj, void *userData )
 }
 
 //-------------------------------------------------------------------------------------------------
-Object* Player::findNaturalCommandCenter()
-{
-	PlayerObjectFindInfo info;
-	info.player = this;
-	info.obj = NULL;
-	iterateObjects(doFindCommandCenter, &info);
-	return info.obj;
-}
-
-//-------------------------------------------------------------------------------------------------
 Object* Player::findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType )
 {
 	PlayerObjectFindInfo info;
@@ -1482,19 +1449,6 @@ Object* Player::findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType
 	info.spType = spType;
 	info.lowestReadyFrame = 0xffffffff;
 	iterateObjects( doFindSpecialPowerSourceObject, &info );
-	return info.obj;
-}
-
-//-------------------------------------------------------------------------------------------------
-Object* Player::findMostReadyShortcutWeaponForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage )
-{
-	PlayerObjectFindInfo info;
-	info.player = this;
-	info.obj = NULL;
-	info.thing = thing;
-	info.highestPercentage = 0;
-	iterateObjects( doFindMostReadyWeaponForThing, &info );
-	mostReadyPercentage = info.highestPercentage;
 	return info.obj;
 }
 
@@ -1696,9 +1650,7 @@ void Player::onStructureConstructionComplete( Object *builder, Object *structure
 	// This object may require us to play some EVA sounds.
 	Player *localPlayer = ThePlayerList->getLocalPlayer();
 
-	if( structure->hasSpecialPower( SPECIAL_PARTICLE_UPLINK_CANNON ) || 
-			structure->hasSpecialPower( SUPW_SPECIAL_PARTICLE_UPLINK_CANNON ) ||
-			structure->hasSpecialPower( LAZR_SPECIAL_PARTICLE_UPLINK_CANNON ) )
+	if( structure->hasSpecialPower( SPECIAL_PARTICLE_UPLINK_CANNON ) )
   {
     if ( localPlayer == structure->getControllingPlayer() )
     {
@@ -1715,9 +1667,7 @@ void Player::onStructureConstructionComplete( Object *builder, Object *structure
     }
   }
 
-	if( structure->hasSpecialPower( SPECIAL_NEUTRON_MISSILE ) || 
-			structure->hasSpecialPower( NUKE_SPECIAL_NEUTRON_MISSILE ) || 
-			structure->hasSpecialPower( SUPW_SPECIAL_NEUTRON_MISSILE ) )
+	if( structure->hasSpecialPower( SPECIAL_NEUTRON_MISSILE ) )
   {
     if ( localPlayer == structure->getControllingPlayer() )
     {
@@ -3014,7 +2964,7 @@ Upgrade *Player::findUpgrade( const UpgradeTemplate *upgradeTemplate )
 //=================================================================================================
 Bool Player::hasUpgradeComplete( const UpgradeTemplate *upgradeTemplate )
 {
-	if (!upgradeTemplate) return FALSE;	// PORT: upgrade missing from the data (e.g. Upgrade_GLAWorkerShoes looked up by name)
+	if (!upgradeTemplate) return FALSE;	// PORT: upgrade missing from the data (e.g. Upgrade_ResistanceWorkerShoes looked up by name)
 	UpgradeMaskType testMask = upgradeTemplate->getUpgradeMask();
 	return hasUpgradeComplete( testMask );
 } 
@@ -3034,7 +2984,7 @@ Bool Player::hasUpgradeComplete( UpgradeMaskType testMask )
 //=================================================================================================
 Bool Player::hasUpgradeInProduction( const UpgradeTemplate *upgradeTemplate )
 {
-	if (!upgradeTemplate) return FALSE;	// PORT: upgrade missing from the data (e.g. Upgrade_GLAWorkerShoes looked up by name)
+	if (!upgradeTemplate) return FALSE;	// PORT: upgrade missing from the data (e.g. Upgrade_ResistanceWorkerShoes looked up by name)
 	UpgradeMaskType testMask = upgradeTemplate->getUpgradeMask();
 	return m_upgradesInProgress.testForAll( testMask );
 }

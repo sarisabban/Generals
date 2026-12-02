@@ -364,11 +364,6 @@ NameKeyType GetGameListBoxID( void )
 	return listboxLobbyGamesLargeID;
 }
 
-NameKeyType GetGameInfoListBoxID( void )
-{
-	return NAMEKEY_INVALID;
-}
-
 void GrabWindowInfo( void )
 {
 	isSmall = TRUE;

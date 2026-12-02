@@ -1,6 +1,6 @@
 #include "compat.h"
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	deflate.cpp: zlib-format (RFC 1950) DEFLATE (RFC 1951) codec.

@@ -161,15 +161,6 @@ void MapObject::setBridgeRenderObject( BridgeTowerType type, RenderObjClass* ren
 
 }
 
-RenderObjClass* MapObject::getBridgeRenderObject( BridgeTowerType type )
-{
-
-	if( type >= 0 && type < BRIDGE_MAX_TOWERS )
-		return m_bridgeTowers[ type ];
-	return NULL;
-
-}
-
 void MapObject::validate(void)
 {
 	verifyValidTeam();
@@ -274,61 +265,6 @@ void MapObject::verifyValidUniqueID(void)
 	getProperties()->setAsciiString(TheKey_uniqueID, newID);
 }
 
-void MapObject::fastAssignAllUniqueIDs(void)
-{
-	// here's what we do. Take all of them, push them onto a stack. Then, pop each one, setting its id.
-	// should be much faster than what we currently do.
-
-	MapObject *pMapObj = getFirstMapObject();
-
-	std::stack<MapObject*> objStack;
-	Int actualNumObjects = 0;
-	
-	while (pMapObj) {
-		++actualNumObjects;
-		objStack.push(pMapObj);
-		pMapObj = pMapObj->getNext();
-	}
-
-	Int indexOfThisObject = 0;
-	while (actualNumObjects) {
-		MapObject *obj = objStack.top();
-		
-
-		const char* thingName;
-		if (obj->getThingTemplate()) {
-			thingName = obj->getThingTemplate()->getName().str();
-		} else if (obj->isWaypoint()) {
-			thingName = obj->getWaypointName().str();
-		} else {
-			thingName = obj->getName().str();
-		}
-		const char* pName = thingName;
-
-		while (*thingName) {
-			if ((*thingName) == '/') {
-				pName = thingName + 1;
-			}
-			++thingName;
-		}
-
-		AsciiString newID;
-		if (obj->isWaypoint()) {
-			newID.format("%s", pName);
-		} else {
-			newID.format("%s %d", pName, indexOfThisObject);
-		}
-
-		obj->getProperties()->setAsciiString(TheKey_uniqueID, newID);
-		objStack.pop();
-	
-		++indexOfThisObject;
-		--actualNumObjects;
-	}
-}
-
-
-
 void MapObject::setThingTemplate(const ThingTemplate *thing)
 {
 	m_thingTemplate = thing;
@@ -343,8 +279,6 @@ void MapObject::setName(AsciiString name)
 
 WaypointID MapObject::getWaypointID() { return (WaypointID)getProperties()->getInt(TheKey_waypointID); }
 AsciiString MapObject::getWaypointName() { return getProperties()->getAsciiString(TheKey_waypointName); }
-void MapObject::setWaypointID(Int i) { getProperties()->setInt(TheKey_waypointID, i); }
-void MapObject::setWaypointName(AsciiString n) { getProperties()->setAsciiString(TheKey_waypointName, n); }
 
 /*static */ Int MapObject::countMapObjectsWithOwner(const AsciiString& n)
 {
@@ -450,32 +384,6 @@ Bool WorldHeightMap::getFlipState(Int xIndex, Int yIndex) const
 	return m_cellFlipState[yIndex*m_flipStateWidth + (xIndex >> 3)] & (1<<(xIndex&0x7));
 }
 
-/** Sets the value of the flip state bit.
-*/
-void WorldHeightMap::setFlipState(Int xIndex, Int yIndex, Bool value) 
-{
-	if (xIndex<0 || yIndex<0) return ;
-	if (yIndex>=m_height) return ;
-	if (xIndex>=m_width) return ;
-	if (!m_cellFlipState) return ;
-	UnsignedByte *curVal = &m_cellFlipState[yIndex*m_flipStateWidth + (xIndex >> 3)];
-	if (value) {
-		*curVal |= (1<<(xIndex&0x7));
-	}	else {
-		*curVal &= ~(1<<(xIndex&0x7));
-	}
-}
-
-/** Clears all flip state bits.
-*/
-void WorldHeightMap::clearFlipStates(void) {
-	if (m_cellFlipState) {
-		memset(m_cellFlipState,0,m_flipStateWidth*m_height);	//clear all flags
-	}
-}
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////m_SeismicUpdateFlag
 Bool WorldHeightMap::getSeismicUpdateFlag(Int xIndex, Int yIndex) const
@@ -485,19 +393,6 @@ Bool WorldHeightMap::getSeismicUpdateFlag(Int xIndex, Int yIndex) const
 	if (xIndex>=m_width) return false;
 	if (!m_seismicUpdateFlag) return false;
 	return m_seismicUpdateFlag[yIndex*m_seismicUpdateWidth + (xIndex >> 3)] & (1<<(xIndex&0x7));
-}
-void WorldHeightMap::setSeismicUpdateFlag(Int xIndex, Int yIndex, Bool value) 
-{
-	if (xIndex<0 || yIndex<0) return ;
-	if (yIndex>=m_height) return ;
-	if (xIndex>=m_width) return ;
-	if (!m_seismicUpdateFlag) return ;
-	UnsignedByte *curVal = &m_seismicUpdateFlag[yIndex*m_seismicUpdateWidth + (xIndex >> 3)];
-	if (value) {
-		*curVal |= (1<<(xIndex&0x7));
-	}	else {
-		*curVal &= ~(1<<(xIndex&0x7));
-	}
 }
 void WorldHeightMap::clearSeismicUpdateFlags(void) 
 {
@@ -1058,20 +953,6 @@ Bool WorldHeightMap::ParseObjectData(DataChunkInput &file, DataChunkInfo *info, 
 
 
 
-
-
-/** Gets global texture class. */
-Int WorldHeightMap::getTextureClass(Int xIndex, Int yIndex, Bool baseClass)
-{
-	Int ndx = (yIndex*m_width)+xIndex;
-	DEBUG_ASSERTCRASH((ndx>=0 && ndx<this->m_dataSize),("oops"));
-	if (ndx<0 || ndx >= this->m_dataSize) return(-1);
-	Int textureNdx = m_tileNdxes[ndx];
-	if (!baseClass && (m_blendTileNdxes[ndx] != 0 || m_extraBlendTileNdxes[ndx] != 0)) {
-		return(-1);  // blended, so not of the original class.
-	}
-	return getTextureClassFromNdx(textureNdx);
-}
 
 
 /** Sets all the cliff flags in map based on height. */

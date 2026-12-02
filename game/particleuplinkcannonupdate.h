@@ -177,7 +177,6 @@ public:
 	void createLaserBaseFlare( IntensityTypes intensity );
 	void createGroundToOrbitLaser( UnsignedInt growthFrames );
 	void createOrbitToTargetLaser( UnsignedInt growthFrames );
-	void createGroundHitParticleSystem( IntensityTypes intensity );
 
 	Bool calculateDefaultInformation();
 	Bool calculateUpBonePositions();

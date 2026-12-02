@@ -85,8 +85,6 @@ extern void GameGetColorComponents( Color color,
 //																	  UnsignedByte *alpha );
 
 
-extern void GameGetColorComponentsReal( Color color, Real *red, Real *green, Real *blue, Real *alpha );
-
 extern Color GameDarkenColor( Color color, Int percent = 10 );
 
 #endif // __COLOR_H_

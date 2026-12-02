@@ -2736,57 +2736,6 @@ void ParticleSystemTemplate::parseRGBColorKeyframe( INI* ini, void *instance,
 }
 
 // ------------------------------------------------------------------------------------------------
-/** Parse a RandomVariable RGB color.
- * Note that the components may be negative, as this is used for rates, as well. */
-// ------------------------------------------------------------------------------------------------
-void ParticleSystemTemplate::parseRandomRGBColor( INI* ini, void *instance, 
-																											 void *store, const void* /*userData*/ )
-{
-#if 0
-	char seps[] = " \n\r\t=:RGB,";
-	const char *token;
-	Int colors[2][3];
-	Int result;
-
-	enum { LO = 0, HI = 1 };
-	enum { RED = 0, GREEN = 1, BLUE = 2 };
-
-	// initialize to invalid values
-	colors[ LO ][ RED ] = -1;
-	colors[ LO ][ GREEN ] = -1;
-	colors[ LO ][ BLUE ] = -1;
-	colors[ HI ][ RED ] = -1;
-	colors[ HI ][ GREEN ] = -1;
-	colors[ HI ][ BLUE ] = -1;
-
-	// do each color part
-	for( Int i = 0; i < 3; i++ )
-	{
-		for( Int j = 0; j < 2; j++ )
-		{
-			// get the color number
-			token = ini->getNextToken(seps);
-
-			// convert to number
-			colors[j][i] = ini->scanInt(token);
-
-			// check to see if it's within range
-			if( colors[j][i] < -255 || colors[j][i] > 255 )
-				throw INI_INVALID_DATA;
-
-		}  // end for i
-	}
-
-	// assign the color components to the "RGBColor" pointer at 'store'
-	ParticleSystemInfo::RandomRGBColor *theColor = (ParticleSystemInfo::RandomRGBColor *)store;
-
-	theColor->red.setRange( (Real)colors[ LO ][ RED ] / 255.0f, (Real)colors[ HI ][ RED ] / 255.0f ); 
-	theColor->green.setRange( (Real)colors[ LO ][ GREEN ] / 255.0f, (Real)colors[ HI ][ GREEN ] / 255.0f ); 
-	theColor->blue.setRange( (Real)colors[ LO ][ BLUE ] / 255.0f, (Real)colors[ HI ][ BLUE ] / 255.0f ); 
-#endif
-}
-
-// ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 ParticleSystemTemplate::ParticleSystemTemplate( const AsciiString &name ) :
 	m_name(name)

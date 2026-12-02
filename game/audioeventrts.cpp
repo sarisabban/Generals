@@ -614,16 +614,6 @@ void AudioEventRTS::setDrawableID( DrawableID drawID )
 }
 
 //-------------------------------------------------------------------------------------------------
-DrawableID AudioEventRTS::getDrawableID( void )
-{
-	if (m_ownerType == OT_Drawable) {
-		return m_drawableID;
-	}
-
-	return INVALID_DRAWABLE_ID;
-}
-
-//-------------------------------------------------------------------------------------------------
 void AudioEventRTS::setTimeOfDay( TimeOfDay tod )
 {
 	m_timeOfDay = tod;
@@ -703,14 +693,6 @@ AudioPriority AudioEventRTS::getAudioPriority( void ) const
 {
 	return m_priority;
 }
-
-//-------------------------------------------------------------------------------------------------
-void AudioEventRTS::setAudioPriority( AudioPriority newPriority )
-{
-	m_priority = newPriority;
-
-}
-
 
 //-------------------------------------------------------------------------------------------------
 Real AudioEventRTS::getVolume( void ) const

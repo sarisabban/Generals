@@ -136,13 +136,7 @@ public:
 	static void					Shutdown(void);
 
 	static bool					Add_Table(LookupTableClass * table);
-	static bool					Remove_Table(LookupTableClass * table);
 	static LookupTableClass *	Get_Table(const char * name,bool try_to_load = true);
-	
-	static void					Save_Table_Desc(		ChunkSaveClass &	csave,
-																Curve1DClass *		curve,
-																const Vector2 &	min,
-																const Vector2 &	max			);
 	
 	static void					Load_Table_Desc(		ChunkLoadClass &	cload,
 																Curve1DClass **	curve_ptr,

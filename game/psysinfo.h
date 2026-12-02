@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	psysinfo.h: CPU, memory and OS information.
@@ -32,12 +32,6 @@ struct OSInfo {
 	std::string extra;		///< kernel/build description
 };
 OSInfo GetOSInfo();
-
-/// Minutes west of UTC (the sign convention of TIME_ZONE_INFORMATION::Bias).
-int TimeZoneBiasMinutes();
-
-/// Human readable CPU brand string.
-std::string CpuName();
 
 } // namespace Platform
 

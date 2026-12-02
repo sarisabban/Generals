@@ -92,8 +92,6 @@ class	LListNode
 		void					append( LListNode *new_node );		///< Appends new node after itself
 		LListNode*		next( void );											///< Returns next node in list
 		LListNode*		prev( void );											///< Returns previous node in list
-		LListNode*		loopNext( void );									///< Returns next node in list, warpping round to start of list if nessecary
-		LListNode*		loopPrev( void );									///< Returns previous node in list, wrapping round to end of list if nessecary
 		Bool					inList( void );										///< Returns whether or not node in list
 		Bool					isHead( void );										///< Returns whether or not this node is the head/tail node
 		Int						priority( void );									///< Returns node's priority
@@ -138,20 +136,13 @@ class	LList
 		void					addToTail( LListNode *new_node );				///< Adds new node to the end of the list
 		void					add( LListNode *new_node );							///< Adds new node to list sorted by priority
 
-		void					addItemToHead( void *item );						///< Adds new item to the front of the list
-		void					addItemToTail( void *item );						///< Adds new item to the end of the list
-		void					addItem( Int pri, void *item );					///< Adds new item to list sorted by priority
-
 		Int						nodeCount( void );											///< Returns number of nodes currently in list
 		LListNode*		firstNode( void );											///< Returns first node in list
 		LListNode*		lastNode( void );												///< Returns last node in list
 		LListNode*		getNode( Int index );										///< Returns node in list addressed by the zero-based index passed
 		void					setSortMode( SortMode new_mode );				///< Sets the sorting mode for the Add() operation
-		void					addToEndOfGroup( Bool yes = TRUE );			///< Add node to end or start of group with same priority
 		Bool					isEmpty( void );												///< Returns whether or not the the list is empty
 		void					clear( void );													///< Deletes all items in the list. Use with care!!
-		void					merge( LList *list );										///< Move the contents of the specified list in to this list
-		Bool					hasItem( void *item );									///< Tests if list has the specified item
 		LListNode*		findItem( void *item );									///< Returns the LListNode that references item
 		void					destroy( void );												///< Free up the list items
 

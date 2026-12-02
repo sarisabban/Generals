@@ -656,15 +656,15 @@ LoadScreen *GameLogic::getLoadScreen( Bool loadingSaveGame )
 // ------------------------------------------------------------------------------------------------
 void handleNameChange( MapObject *mapObj )
 {
-	if( !mapObj->getName().compare( "AmericaTankLeopard" ) )
+	if( !mapObj->getName().compare( "WestTankLeopard" ) )
 	{
-		mapObj->setName( "AmericaTankCrusader" );
+		mapObj->setName( "WestTankCrusader" );
 		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate( mapObj->getName() );
 		mapObj->setThingTemplate( thingTemplate );
 	}
-	if( !mapObj->getName().compare( "AmericaVehicleHumVee" ) )
+	if( !mapObj->getName().compare( "WestVehicleHumVee" ) )
 	{
-		mapObj->setName( "AmericaVehicleHumvee" );
+		mapObj->setName( "WestVehicleHumvee" );
 		const ThingTemplate *thingTemplate = TheThingFactory->findTemplate( mapObj->getName() );
 		mapObj->setThingTemplate( thingTemplate );
 	}
@@ -2945,32 +2945,6 @@ UpdateModulePtr GameLogic::peekSleepyUpdate() const
 }
 
 // ------------------------------------------------------------------------------------------------
-void GameLogic::popSleepyUpdate()
-{
-	USE_PERF_TIMER(SleepyMaintenance)
-
-	Int sz = m_sleepyUpdates.size();
-	if (sz == 0)
-	{
-		DEBUG_CRASH(("should not happen"));
-		return;
-	}
-
-	m_sleepyUpdates[0]->friend_setIndexInLogic(-1);
-	if (sz > 1)
-	{
-		m_sleepyUpdates[0] = m_sleepyUpdates[sz-1];
-		m_sleepyUpdates[0]->friend_setIndexInLogic(0);
-		m_sleepyUpdates.pop_back();
-		rebalanceChildSleepyUpdate(0);
-	}
-	else
-	{
-		m_sleepyUpdates.pop_back();
-	}
-}
-
-// ------------------------------------------------------------------------------------------------
 // this should be called only by UpdateModule, thanks.
 // ------------------------------------------------------------------------------------------------
 //DECLARE_PERF_TIMER(friend_awakenUpdateModule)
@@ -3084,24 +3058,14 @@ static void unitTimings(void)
 
 
 	Int sideCount = 0;
-  #define no_SINGLE_UNIT "AmericaInfantryRanger"
+  #define no_SINGLE_UNIT "WestInfantryRanger"
 
 #define DO_FACTION
 #ifdef DO_FACTION
 	sides[sideCount++] = "West";
 	sides[sideCount++] = "East";
-	sides[sideCount++] = "Terrorists";
+	sides[sideCount++] = "Resistance";
 
-  //The MissionDisk new 'sides'
-	sides[sideCount++] = "AmericaSuperWeaponGeneral";
-	sides[sideCount++] = "AmericaLaserGeneral";
-	sides[sideCount++] = "AmericaAirForceGeneral";
-	sides[sideCount++] = "ChinaTankGeneral";
-	sides[sideCount++] = "ChinaInfantryGeneral";
-	sides[sideCount++] = "ChinaNukeGeneral";
-	sides[sideCount++] = "GLAToxinGeneral";
-	sides[sideCount++] = "GLADemolitionGeneral";
-	sides[sideCount++] = "GLAStealthGeneral";
 
 //  sides[sideCount++] = "*"; // wildcard for unspecified side
 
@@ -3387,20 +3351,20 @@ static void unitTimings(void)
       static char *illegalTemplateNames[] = 
       {
 	      "EMPPulseBomb",
-	      "GLAAngryMobRockProjectileObject",
+	      "ResistanceAngryMobRockProjectileObject",
 	      "ClusterMinesBomb",
 	      "BlackNapalmFirestormSmall",
-	      "CabooseFullOfTerrorists",
-	      "GLAAngryMobMolotovCocktailProjectileObject",
+	      "CabooseFullOfResistance",
+	      "ResistanceAngryMobMolotovCocktailProjectileObject",
 	      "Firestorm",
 	      "Avalanche",
 	      "InfernoTankShell",
-	      "ChinaArtilleryBarrageShell",
-	      "ChinaTankOverlordBattleBunker",
-	      "ChinaTankOverlordPropagandaTower",
-	      "ChinaTankOverlordGattlingCannon",
+	      "EastArtilleryBarrageShell",
+	      "EastTankOverlordBattleBunker",
+	      "EastTankOverlordPropagandaTower",
+	      "EastTankOverlordGattlingCannon",
 	      "CINE",
-	      "GLAInfantryAngryMobNexus",
+	      "ResistanceInfantryAngryMobNexus",
 	      "AircraftCarrier",
         "GermanMuseum",
         "Cin_",
@@ -3439,25 +3403,25 @@ static void unitTimings(void)
         continue;
 
 //			if (btt->getName() endsWith("EMPPulseBomb")) continue; // 100 overloads system.
-//			if (btt->getName() endsWith("GLAAngryMobRockProjectileObject")) continue; // 100 overloads system.
+//			if (btt->getName() endsWith("ResistanceAngryMobRockProjectileObject")) continue; // 100 overloads system.
 //			if (btt->getName() endsWith("ClusterMinesBomb")) continue; // 100 overloads system.
 //			if (btt->getName() endsWith("BlackNapalmFirestormSmall")) continue; // 100 overloads system.
-//			if (btt->getName() endsWith("CabooseFullOfTerrorists")) continue; // 100 overloads system.
-//			if (btt->getName() endsWith("GLAAngryMobMolotovCocktailProjectileObject")) continue; // 100 overloads system.
+//			if (btt->getName() endsWith("CabooseFullOfResistance")) continue; // 100 overloads system.
+//			if (btt->getName() endsWith("ResistanceAngryMobMolotovCocktailProjectileObject")) continue; // 100 overloads system.
 //			if (btt->getName().startsWith("Firestorm"))	continue;	// 100 crashes
 //			if (btt->getName().startsWith("Avalanche"))	continue;	// 100 crashes
 //			if (btt->getName().startsWith("InfernoTankShell"))	continue;	// 100 crashes
 //			
-//			if (btt->getName() endsWith("ChinaArtilleryBarrageShell") continue; // 100 takes really, freaking long. Doesn't crash jba.
-//			if (btt->getName() endsWith("ChinaTankOverlordBattleBunker") continue; // 100 seems to hang gth.
-//			if (btt->getName() endsWith("ChinaTankOverlordPropagandaTower") continue; // 100 seems to hang gth.
-//			if (btt->getName() endsWith("ChinaTankOverlordGattlingCannon") continue; // 100 seems to hang gth.
+//			if (btt->getName() endsWith("EastArtilleryBarrageShell") continue; // 100 takes really, freaking long. Doesn't crash jba.
+//			if (btt->getName() endsWith("EastTankOverlordBattleBunker") continue; // 100 seems to hang gth.
+//			if (btt->getName() endsWith("EastTankOverlordPropagandaTower") continue; // 100 seems to hang gth.
+//			if (btt->getName() endsWith("EastTankOverlordGattlingCannon") continue; // 100 seems to hang gth.
 //			if (btt->getName().startsWith("CINE")) continue;
-//			if (btt->getName() endsWith("GLAInfantryAngryMobNexus") continue;
+//			if (btt->getName() endsWith("ResistanceInfantryAngryMobNexus") continue;
 //
 //      //missiondisk perps
 //      
-//      if (btt->getName() == "AmericaAircraftCarrier") continue;
+//      if (btt->getName() == "WestAircraftCarrier") continue;
 
 
 

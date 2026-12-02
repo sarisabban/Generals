@@ -1105,7 +1105,7 @@ UnsignedInt WeaponTemplate::fireWeaponTemplate
 		Object *projectile = TheThingFactory->newObject( getProjectileTemplate(), owningPlayer->getDefaultTeam() );
 		projectile->setProducer(sourceObj);
 		
-		//If the player has battle plans (America Strategy Center), then apply those bonuses
+		//If the player has battle plans (West Strategy Center), then apply those bonuses
 		//to this object if applicable. Internally it validates certain kinds of objects.
 		//When projectiles are created, weapon bonuses such as damage may get applied.
 		if( owningPlayer->getNumBattlePlansActive() > 0 )
@@ -1365,7 +1365,7 @@ void WeaponTemplate::dealDamageInternal(ObjectID sourceID, ObjectID victimID, co
 						if( affects & WEAPON_DOESNT_AFFECT_SIMILAR )
 						{
 							//This means we probably are affecting allies, but don't want to kill nearby members that are the same type as us.
-							//A good example are a group of terrorists blowing themselves up. We don't want to cause a domino effect that kills
+							//A good example are a group of resistance blowing themselves up. We don't want to cause a domino effect that kills
 							//all of them.
 							if( source->getTemplate()->isEquivalentTo(curVictim->getTemplate()) && source->getRelationship( curVictim ) == ALLIES )
 							{

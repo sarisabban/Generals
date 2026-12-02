@@ -1059,8 +1059,8 @@ GlobalData::GlobalData()
     if ( !GetStringFromRegistry( "", "UserDataLeafName", leafName ) )
     {
       // Use something, anything
-      // [MH] had to remove this, otherwise mapcache build step won't run... DEBUG_CRASH( ( "Could not find registry key UserDataLeafName; defaulting to \"Command and Conquer Generals Zero Hour Data\" " ) );
-      leafName = "Command and Conquer Generals Zero Hour Data";
+      // [MH] had to remove this, otherwise mapcache build step won't run... DEBUG_CRASH( ( "Could not find registry key UserDataLeafName; defaulting to \"game data\" " ) );
+      leafName = "game data";
     }
 
     myDocumentsDirectory.concat( leafName );

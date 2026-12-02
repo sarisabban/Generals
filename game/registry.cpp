@@ -128,23 +128,9 @@ AsciiString GetRegistryLanguage(void)
 	return val;
 }
 
-AsciiString GetRegistryGameName(void)
-{
-	AsciiString val = "GeneralsMPTest";
-	GetStringFromRegistry("", "SKU", val);
-	return val;
-}
-
 UnsignedInt GetRegistryVersion(void)
 {
 	UnsignedInt val = 65536;
 	GetUnsignedIntFromRegistry("", "Version", val);
-	return val;
-}
-
-UnsignedInt GetRegistryMapPackVersion(void)
-{
-	UnsignedInt val = 65536;
-	GetUnsignedIntFromRegistry("", "MapPackVersion", val);
 	return val;
 }

@@ -67,7 +67,7 @@
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 // Lorenzen changed this to a member of SelectionTranslator, providing external access
-// name ly in rebuildholeexposedie, where we decide whether to create GLA Holes when hand-of-Godding
+// name ly in rebuildholeexposedie, where we decide whether to create Resistance Holes when hand-of-Godding
 //#if defined(_DEBUG) || defined(_INTERNAL) || defined(_ALLOW_DEBUG_CHEATS_IN_RELEASE)
 //static Bool TheHandOfGodSelectionMode = false;
 //#endif
@@ -665,7 +665,7 @@ GameMessageDisposition SelectionTranslator::translateGameMessage(const GameMessa
         { // What we are after here is to allow the drag select to get the building, 
           // if the other things in the list are going to be ignored anyway
           // so we find out whether the other things are not selectible
-          // this came up with the new AmericaBuildingFireBase, which shows its contained
+          // this came up with the new WestBuildingFireBase, which shows its contained
           // but does not let you select them. The selection is propagated to the container
           // in new code in SelectionInfo.cpp, in the static addDrawableToList();
           // -Mark Lorenzen, 6/12/03

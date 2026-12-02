@@ -115,18 +115,6 @@ void GSMessageBoxOk(UnicodeString title, UnicodeString message, GameWinMsgBoxFun
 }
 
 /**
-	* GSMessageBoxOkCancel puts up an OK/Cancel dialog box and saves the
-	* pointers to it and its callbacks.
-	*/
-void GSMessageBoxOkCancel(UnicodeString title, UnicodeString message, GameWinMsgBoxFunc newOkFunc, GameWinMsgBoxFunc newCancelFunc)
-{
-	ClearGSMessageBoxes();
-	messageBoxWindow = MessageBoxOkCancel(title, message, messageBoxOK, messageBoxCancel);
-	okFunc = newOkFunc;
-	cancelFunc = newCancelFunc;
-}
-
-/**
 	* GSMessageBoxYesNo puts up a Yes/No dialog box and saves the
 	* pointers to it and its callbacks.
 	*/

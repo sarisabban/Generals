@@ -109,17 +109,13 @@ public:
 	static PolygonTrigger *getPolygonTriggerByID(Int triggerID);
 	static Bool ParsePolygonTriggersDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
 	/// Writes Triggers Info
-	static void WritePolygonTriggersDataChunk(DataChunkOutput &chunkWriter);
 	static void deleteTriggers(void);
 
 public:
 	static void addPolygonTrigger(PolygonTrigger *pTrigger);
-	static void removePolygonTrigger(PolygonTrigger *pTrigger);
 	void setNextPoly(PolygonTrigger *nextPoly) {m_nextPolygonTrigger = nextPoly;} ///< Link the next map object.
 	void addPoint(const ICoord3D &point);
 	void setPoint(const ICoord3D &point, Int ndx);
-	void insertPoint(const ICoord3D &point, Int ndx);
-	void deletePoint(Int ndx);
 	void setTriggerName(AsciiString name) {m_triggerName = name;};
 
 	void setLayerName(AsciiString name) {m_layerName = name;};

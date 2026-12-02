@@ -403,50 +403,6 @@ UpdateSleepTime BattlePlanUpdate::update()
 	return UPDATE_SLEEP_NONE;
 }
 
-// ------------------------------------------------------------------------------------------------
-/** Create vision objects for all players revealing this building to all */
-// ------------------------------------------------------------------------------------------------
-void BattlePlanUpdate::createVisionObject()
-{
-	if (m_visionObjectID != INVALID_ID) // don't want two.
-		return;
-
-	const BattlePlanUpdateModuleData *data = getBattlePlanUpdateModuleData();
-	Object *obj = getObject();
-
-	// get template of object to create
-	const ThingTemplate *tt = TheThingFactory->findTemplate( data->m_visionObjectName );
-	DEBUG_ASSERTCRASH( tt, ("BattlePlanUpdate::setStatus - Invalid vision object name '%s'\n",
-													data->m_visionObjectName.str()) );
-
-	if (!tt)
-		return;
-
-	Player *pPlayer = ThePlayerList->getNeutralPlayer();
-	// sanity
-	if(!pPlayer)
-		return;
-
-	Object *visionObject;
-
-	// create object for this player
-	visionObject = TheThingFactory->newObject( tt, pPlayer->getDefaultTeam() );
-	if( visionObject )
-	{
-
-		// record we have an object
-		m_visionObjectID = visionObject->getID();
-
-		// set position
-		visionObject->setPosition( obj->getPosition() );
-
-		// set the shroud clearing range
-		visionObject->setShroudClearingRange( obj->getGeometryInfo().getBoundingSphereRadius() );
-
-	}  // end if
-
-}  // end createVisionObject
-
 //-------------------------------------------------------------------------------------------------
 void BattlePlanUpdate::setStatus( TransitionStatus newStatus )
 {

@@ -1,9 +1,9 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	pfs.h: file system access with Windows path semantics on every OS.
-**	The game and its data use paths like "Data\INI\Object\AmericaTank.ini"
+**	The game and its data use paths like "Data\INI\Object\WestTank.ini"
 **	with arbitrary letter case. ResolvePath() turns such a path into a native
 **	one: separators become '/', and on case-sensitive file systems every
 **	component is matched case-insensitively against what is on disk.

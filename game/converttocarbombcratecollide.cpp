@@ -111,7 +111,7 @@ Bool ConvertToCarBombCrateCollide::isValidToExecute( const Object *other ) const
 Bool ConvertToCarBombCrateCollide::executeCrateBehavior( Object *other )
 {
 	//Check to make sure that the other object is also the goal object in the AIUpdateInterface
-	//in order to prevent an unintentional conversion simply by having the terrorist walk too close
+	//in order to prevent an unintentional conversion simply by having the resistance walk too close
 	//to it.
 	//Assume ai is valid because CrateCollide::isValidToExecute(other) checks it.
 	Object *obj = getObject();
@@ -134,7 +134,7 @@ Bool ConvertToCarBombCrateCollide::executeCrateBehavior( Object *other )
 
 	other->defect( getObject()->getControllingPlayer()->getDefaultTeam(), 0);
 
-	//In order to make things easier for the designers, we are going to transfer the terrorist name
+	//In order to make things easier for the designers, we are going to transfer the resistance name
 	//to the car... so the designer can control the car with their scripts.
 	TheScriptEngine->transferObjectName( getObject()->getName(), other );
 

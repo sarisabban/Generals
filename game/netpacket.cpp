@@ -2900,33 +2900,6 @@ Bool NetPacket::addTimeOutGameStartMessage(NetCommandRef *msg) {
 }
 
 /**
- * Returns true if there is room in the packet for this command.
- */
-Bool NetPacket::isRoomForTimeOutGameStartMessage(NetCommandRef *msg) {
-	Int len = 0;
-	NetCommandMsg *cmdMsg = (NetCommandMsg *)(msg->getCommand());
-	if (m_lastCommandType != cmdMsg->getNetCommandType()) {
-		++len;
-		len += sizeof(UnsignedByte);
-	}
-	if (m_lastRelay != msg->getRelay()) {
-		len += sizeof(UnsignedByte) + sizeof(UnsignedByte);
-	}
-	if (m_lastPlayerID != cmdMsg->getPlayerID()) {
-		++len;
-		len += sizeof(UnsignedByte);
-	}
-
-	++len; // For the 'D'
-	if ((len + m_packetLen) > MAX_PACKET_SIZE) {
-		return FALSE;
-	}
-	return TRUE;
-}
-
-
-
-/**
  * Add a Progress command to the packet. Returns true if successful.
  */
 Bool NetPacket::addLoadCompleteMessage(NetCommandRef *msg) {

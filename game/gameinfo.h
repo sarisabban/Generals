@@ -167,7 +167,6 @@ public:
 	Int getMaxPlayers( void ) const;									///< How many players (human and AI) can be in the game?
 
 	void enterGame( void );														///< Mark us as having entered the game
-	void leaveGame( void );														///< Mark us as having left the game
 	virtual void startGame( Int gameID );											///< Mark our game as started, and record the game ID
 	void endGame( void );															///< Mark us as out of game
 	inline Int getGameID( void ) const;								///< Get the game ID of the current game or the last one if we're not in game
@@ -257,7 +256,7 @@ protected:
 	Int m_useStats;
   Money         m_startingCash;
   UnsignedShort m_superweaponRestriction;
-  Bool m_oldFactionsOnly; // Only USA, China, GLA -- not USA Air Force General, GLA Toxic General, et al
+  Bool m_oldFactionsOnly; // Only the 3 main sides
   Int m_economyFactor = 1;
 };
 

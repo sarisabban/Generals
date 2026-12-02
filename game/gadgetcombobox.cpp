@@ -835,38 +835,6 @@ void GadgetComboBoxSetIsEditable(GameWindow *comboBox, Bool isEditable  )
 	}
 }//void GadgetComboBoxSetIsEditable(GameWindow *comboBox, Int maxChars )
 
-// GadgetComboBoxSetIsAsciiOnly ==================================================
-/** Get the text the Combo Box */
-//=============================================================================
-void GadgetComboBoxSetLettersAndNumbersOnly(GameWindow *comboBox, Bool isLettersAndNumbersOnly)
-{	
-	//sanity
-	if(comboBox == NULL)
-		return;
-	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
-
-	comboData->lettersAndNumbersOnly = isLettersAndNumbersOnly;
-	if(comboData->entryData)
-		comboData->entryData->alphaNumericalOnly = isLettersAndNumbersOnly;
-
-}
-
-// GadgetComboBoxSetAsciiOnly ==================================================
-/** Get the text the Combo Box */
-//=============================================================================
-void GadgetComboBoxSetAsciiOnly(GameWindow *comboBox, Bool isAsciiOnly  )
-{
-	//sanity
-	if(comboBox == NULL)
-		return;
-	ComboBoxData *comboData = (ComboBoxData *)comboBox->winGetUserData();
-
-	comboData->asciiOnly = isAsciiOnly;
-	if(comboData->entryData)
-		comboData->entryData->aSCIIOnly = isAsciiOnly;
-
-}
-
 // GadgetComboBoxSetMaxChars ==================================================
 /** Get the text the Combo Box */
 //=============================================================================

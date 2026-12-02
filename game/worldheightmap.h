@@ -146,18 +146,14 @@ public:  // height map info.
 			return(0);
 	};
 	static void freeListOfMapObjects(void);
-	Int getTextureClass(Int xIndex, Int yIndex, Bool baseClass=false);
 
 	Bool getFlipState(Int xIndex, Int yIndex) const;
-	void setFlipState(Int xIndex, Int yIndex, Bool value);
-	void clearFlipStates(void);
 	Bool getCliffState(Int xIndex, Int yIndex) const;
 	/// Name of the terrain (texture class) of a grid cell, by grid index (with border)
 	AsciiString getTerrainNameAtIndex(Int xIndex, Int yIndex);
 	AsciiString getTerrainNameAt(Real x, Real y);
 
   Bool getSeismicUpdateFlag(Int xIndex, Int yIndex) const;
-  void setSeismicUpdateFlag(Int xIndex, Int yIndex, Bool value); 
   void clearSeismicUpdateFlags(void) ;
   virtual Real getSeismicZVelocity(Int xIndex, Int yIndex) const;
   virtual void setSeismicZVelocity(Int xIndex, Int yIndex, Real value); 

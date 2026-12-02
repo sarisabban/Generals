@@ -709,7 +709,6 @@ public:
 	/// set the control bar to the proper scheme based off a player template that's passed in
 	ControlBarSchemeManager *getControlBarSchemeManager( void ) { return m_controlBarSchemeManager; }
 	void setControlBarSchemeByPlayer(Player *p);
-	void setControlBarSchemeByName(const AsciiString& name);
 	void setControlBarSchemeByPlayerTemplate(const PlayerTemplate *pt);
 
 	/// We need to sometime change what the images look like depending on what scheme we're using
@@ -719,7 +718,6 @@ public:
 	void updateRightHUDImage( const Image *image );
 	
 	/// We need to be able to update the command marker image based on which scheme we're using.
-	void updateCommandMarkerImage( const Image *image );
 	void updateSlotExitImage( const Image *image);
 
 	void updateUpDownImages( const Image *toggleButtonUpIn, const Image *toggleButtonUpOn, const Image *toggleButtonUpPushed, const Image *toggleButtonDownIn, const Image *toggleButtonDownOn, const Image *toggleButtonDownPushed,const Image *generalButtonEnable, const Image *generalButtonHighlight  );
@@ -732,7 +730,6 @@ public:
 	WindowVideoManager *m_videoManager;						///< Video manager to take care of all animations on screen.
 	AnimateWindowManager *m_animateWindowManager; ///< The animate window manager
 	AnimateWindowManager *m_animateWindowManagerForGenShortcuts; ///< The animate window manager
-	void updatePurchaseScience( void );
 	AnimateWindowManager *m_generalsScreenAnimate; ///< The animate window manager
 
 	// Initialize the Observer controls Must be called after we've already loaded the window
@@ -757,14 +754,11 @@ public:
 	/// set the command data into the button
 	void setControlCommand( GameWindow *button, const CommandButton *commandButton );
 
-	void getForegroundMarkerPos(Int *x, Int *y);
 	void getBackgroundMarkerPos(Int *x, Int *y);
-
 
 	static void parseCommandSetDefinition( INI *ini );
 	static void parseCommandButtonDefinition( INI *ini );
 
-	void drawTransitionHandler( void );
 	const Image *getArrowImage( void ){ return m_genArrow;	}
 	void setArrowImage( const Image *arrowImage ){ m_genArrow = arrowImage;	}
 	
@@ -780,7 +774,6 @@ protected:
 	void updateRadarAttackGlow ( void );
 	
 	void setDefaultControlBarConfig( void );
-	void setSquishedControlBarConfig( void );
 	void setLowControlBarConfig( void );
 	void setHiddenControlBar( void );
 
@@ -808,9 +801,6 @@ protected:
 	/// set the command data into the button
 	void setControlCommand( const AsciiString& buttonWindowName, GameWindow *parent,
 											 const CommandButton *commandButton );
-
-	/// show/hide the portrait window image using the image pointer to set
-	void setPortraitByImage( const Image *image );
 
 	/// show/hide the portrait window image using the image from the object
 	void setPortraitByObject( Object *obj );

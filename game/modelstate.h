@@ -134,7 +134,7 @@ enum ModelConditionFlagType : int
 	MODELCONDITION_DOOR_4_CLOSING,
 	MODELCONDITION_DOOR_4_WAITING_OPEN,
 	MODELCONDITION_DOOR_4_WAITING_TO_CLOSE,
-	MODELCONDITION_ATTACKING,		//Simply set when a unit is fighting -- terrorist moving with a target will flail arms like a psycho.
+	MODELCONDITION_ATTACKING,		//Simply set when a unit is fighting -- resistance moving with a target will flail arms like a psycho.
 	MODELCONDITION_PREATTACK_A,		//Use for pre-attack animations (like aiming, pulling out a knife, or detonating explosives).
 	MODELCONDITION_FIRING_A,
 	MODELCONDITION_BETWEEN_FIRING_SHOTS_A,

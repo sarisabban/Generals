@@ -204,7 +204,7 @@ static CanAttackResult canObjectForceAttack( Object *obj, const Object *victim, 
 				  }
 			  }
 		  }
-      else // oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the AmericaBuildingFirebase
+      else // oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the WestBuildingFirebase
       {
         ContainModuleInterface *contain = obj->getContain();
         if ( contain )
@@ -248,7 +248,7 @@ static CanAttackResult canObjectForceAttack( Object *obj, const Object *victim, 
         else
         {
     			result = obj->getAbleToUseWeaponAgainstTarget( ATTACK_NEW_TARGET, NULL, pos, CMD_FROM_PLAYER );
-          if( result != ATTACKRESULT_POSSIBLE ) // oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the AmericaBuildingFirebase
+          if( result != ATTACKRESULT_POSSIBLE ) // oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the WestBuildingFirebase
           {
             ContainModuleInterface *contain = obj->getContain();
             if ( contain )
@@ -455,9 +455,9 @@ void pickAndPlayUnitVoiceResponse( const DrawableList *list, GameMessage::Type m
 							skip = true;
 						}
 					}
-					// Special case for GLA worker to use a different set of move voices when he has received the worker shoes upgrade
+					// Special case for Resistance worker to use a different set of move voices when he has received the worker shoes upgrade
 					Player *player = obj->getControllingPlayer();
-					static const UpgradeTemplate *workerShoeTemplate = TheUpgradeCenter->findUpgrade( "Upgrade_TerrorWorkerShoes" );
+					static const UpgradeTemplate *workerShoeTemplate = TheUpgradeCenter->findUpgrade( "Upgrade_ResistanceWorkerShoes" );
 					if (player && player->hasUpgradeComplete(workerShoeTemplate))
 					{
 						if (obj->isKindOf(KINDOF_INFANTRY) && obj->isKindOf(KINDOF_DOZER) && obj->isKindOf(KINDOF_HARVESTER)) // Only Workers fit all 3 
@@ -714,13 +714,13 @@ void pickAndPlayUnitVoiceResponse( const DrawableList *list, GameMessage::Type m
 
 		if( objectWithSound->testStatus( OBJECT_STATUS_IS_CARBOMB ) )
 		{
-			//Additional sounds for terrorists in cars.
+			//Additional sounds for resistance in cars.
 			switch (msgType) 
 			{
 				case GameMessage::MSG_DO_FORCE_ATTACK_GROUND:
 				case GameMessage::MSG_DO_FORCE_ATTACK_OBJECT:
 				case GameMessage::MSG_DO_ATTACK_OBJECT:
-					soundToPlay = TheAudio->getMiscAudio()->m_terroristInCarAttackVoice;
+					soundToPlay = TheAudio->getMiscAudio()->m_resistanceInCarAttackVoice;
 					soundToPlay.setObjectID( objectWithSound->getID() );
 					TheAudio->addAudioEvent(&soundToPlay);
 					break;
@@ -730,7 +730,7 @@ void pickAndPlayUnitVoiceResponse( const DrawableList *list, GameMessage::Type m
 				case GameMessage::MSG_GET_REPAIRED:
 				case GameMessage::MSG_GET_HEALED:
 				case GameMessage::MSG_DO_SALVAGE:
-					soundToPlay = TheAudio->getMiscAudio()->m_terroristInCarMoveVoice;
+					soundToPlay = TheAudio->getMiscAudio()->m_resistanceInCarMoveVoice;
 					soundToPlay.setObjectID( objectWithSound->getID() );
 					TheAudio->addAudioEvent(&soundToPlay);
 					break;
@@ -746,7 +746,7 @@ void pickAndPlayUnitVoiceResponse( const DrawableList *list, GameMessage::Type m
 				case GameMessage::MSG_SELECT_TEAM8:
 				case GameMessage::MSG_SELECT_TEAM9:
 				case GameMessage::MSG_CREATE_SELECTED_GROUP:
-					soundToPlay = TheAudio->getMiscAudio()->m_terroristInCarSelectVoice;
+					soundToPlay = TheAudio->getMiscAudio()->m_resistanceInCarSelectVoice;
 					soundToPlay.setObjectID( objectWithSound->getID() );
 					TheAudio->addAudioEvent(&soundToPlay);
 					break;
@@ -3865,7 +3865,7 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 
 		//------------------------------------------------------------------------------- DEMO MESSAGES
 		//-----------------------------------------------------------------------------------------
-		case GameMessage::MSG_META_DEMO_SWITCH_TEAMS_BETWEEN_CHINA_USA:
+		case GameMessage::MSG_META_DEMO_SWITCH_TEAMS_BETWEEN_EAST_WEST:
 		{
 			Player *p = ThePlayerList->getLocalPlayer();
 			AsciiString side;

@@ -479,8 +479,8 @@ void OpenContain::harmAndForceExitAllContained( DamageInfo *info )
 		  rider->attemptDamage( info );
 		}
 
-		//Kris: Patch 1.03 -- Crash fix when neutral bunker on Alpine Assault is occupied with 10 demo general 
-		//infantry units with the suicide upgrade and US stealth fighters with bunker busters kill the guys inside.
+		//Kris: Patch 1.03 -- Crash fix when neutral bunker is occupied with 10 
+		//infantry units with a suicide upgrade and US stealth fighters with bunker busters kill the guys inside.
 		//Causes recursive damage where a bunker buster destroys an infantry, the infantry explodes and blows up 
 		//another missile which kills everyone inside while the first missile is killing everyone. And the game blows up.
 		//Fix is to reset the list.
@@ -1632,7 +1632,7 @@ void OpenContain::xfer( Xfer *xfer )
 		{
 #if 1
 			// srj sez: yeah, it SHOULD be, but a few rogue things come into existence (via their ctor) preloaded
-			// with stuff (eg, "CabooseFullOfTerrorists"). so just nuke 'em here. sigh...
+			// with stuff (eg, "CabooseFullOfResistance"). so just nuke 'em here. sigh...
 			m_containListSize = 0;
 			for (ContainedItemsList::iterator it = m_containList.begin(); it != m_containList.end(); /*++it*/ )
 			{

@@ -128,7 +128,7 @@ void TunnelContain::harmAndForceExitAllContained( DamageInfo *info )
 	//Kris: Patch 1.01 -- November 6, 2003
 	//No longer advances the iterator and saves it. The iterator is fetched from the beginning after
 	//each loop. This is to prevent a crash where dropping a bunker buster on a tunnel network containing
-	//multiple units (if they have the suicide bomb upgrade - demo general). In this case, multiple bunker
+	//multiple units (if they have a suicide bomb upgrade). In this case, multiple bunker
 	//busters would hit the tunnel network in close succession. Missile #1 would iterate the list, killing 
 	//infantry #1. Infantry #1 would explode and destroy Missile #2. Missile #2 would start iterating the
 	//same list, killing the remaining units. When Missile #1 picked up and continued processing the list

@@ -1401,7 +1401,7 @@ void WorkerAIUpdate::finishBuildingSound()
 Int WorkerAIUpdate::getUpgradedSupplyBoost() const
 {
 	Player *player = getObject()->getControllingPlayer();
-	static const UpgradeTemplate *workerShoeTemplate = TheUpgradeCenter->findUpgrade( "Upgrade_TerrorWorkerShoes" );
+	static const UpgradeTemplate *workerShoeTemplate = TheUpgradeCenter->findUpgrade( "Upgrade_ResistanceWorkerShoes" );
 		
 	if (player && workerShoeTemplate && player->hasUpgradeComplete(workerShoeTemplate))
 		return getWorkerAIUpdateModuleData()->m_upgradedSupplyBoost;

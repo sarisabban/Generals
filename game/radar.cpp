@@ -813,42 +813,6 @@ Bool Radar::screenPixelToWorld( const ICoord2D *pixel, Coord3D *world )
 }  // end screenPixelToWorld
 
 // ------------------------------------------------------------------------------------------------
-/** Given the pixel coordinates, see if there is an object that is exactly in this
-	* spot represented on the radar */
-// ------------------------------------------------------------------------------------------------
-Object *Radar::objectUnderRadarPixel( const ICoord2D *pixel )
-{
-
-	// sanity
-	if( pixel == NULL )
-		return NULL;
-
-	// convert pixel location to radar logical radar location
-	ICoord2D radar;
-	if( localPixelToRadar( pixel, &radar ) == FALSE )
-		return NULL;
-
-	// object we will return
-	Object *obj = NULL;
-
-	//
-	// scan the objects on the radar list and return any object that maps its world location
-	// to the radar location
-	//
-	
-	// search the local object list
-	obj = searchListForRadarLocationMatch( m_localObjectList, &radar );
-
-	// search all other objects if not found
-	if( obj == NULL )
-		obj = searchListForRadarLocationMatch( m_objectList, &radar );
-
-	// return the object found (if any)
-	return obj;
-
-}  // end objectUnderRadarPixel
-
-// ------------------------------------------------------------------------------------------------
 /** Search the object list for an object that maps to the given logical radar coords */
 // ------------------------------------------------------------------------------------------------
 Object *Radar::searchListForRadarLocationMatch( RadarObject *listHead, ICoord2D *radarMatch )
@@ -1425,7 +1389,7 @@ static void xferRadarObjectList( Xfer *xfer, RadarObject **head )
 		{
 #if 1
 			// srj sez: yeah, it SHOULD be, but a few rogue things come into existence (via their ctor) preloaded
-			// with stuff (eg, "CabooseFullOfTerrorists"). we immediately destroy 'em, but they don't go away just yet.
+			// with stuff (eg, "CabooseFullOfResistance"). we immediately destroy 'em, but they don't go away just yet.
 			// so just ignore 'em if possible.
 			for( radarObject = *head; radarObject; radarObject = radarObject->friend_getNext() )
 			{

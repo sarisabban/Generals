@@ -1006,14 +1006,6 @@ Bool NAT::allConnectionsDoneThisRound() {
 	return retval;
 }
 
-// this node's connection for this round has been completed.
-void NAT::connectionComplete(Int slotIndex) {
-}
-
-// this node's connection for this round has failed.
-void NAT::connectionFailed(Int slotIndex) {
-}
-
 // I have been probed by the target.
 void NAT::probed(Int nodeNumber) {
 	GameSlot *localSlot = m_slotList[m_connectionNodes[m_localNodeNumber].m_slotIndex];

@@ -60,8 +60,6 @@ static UnsignedInt lobbyBindIP( UnsignedInt localIP )
 #endif
 }
 
-AsciiString GetMessageTypeString(UnsignedInt type);
-
 const UnsignedInt LANAPI::s_resendDelta = 10 * 1000;	///< This is how often we announce ourselves to the world
 /*
 LANGame::LANGame( void )
@@ -216,64 +214,6 @@ void LANAPI::sendMessage(LANMessage *msg, UnsignedInt ip /* = 0 */)
 	{
 		m_transport->queueSend(m_broadcastAddr, lobbyPort, (unsigned char *)msg, sizeof(LANMessage) /*, 0, 0 */);
 	}
-}
-
-
-AsciiString GetMessageTypeString(UnsignedInt type)
-{
-	AsciiString returnString;
-
-	switch (type)
-	{
-		case LANMessage::MSG_REQUEST_LOCATIONS:
-			returnString.format( "Request Locations (%d)",type);
-			break;
-		case LANMessage::MSG_GAME_ANNOUNCE:
-			returnString.format("Game Announce (%d)",type);
-			break;
-		case LANMessage::MSG_LOBBY_ANNOUNCE:
-			returnString.format("Lobby Announce (%d)",type);
-			break;
-		case LANMessage::MSG_REQUEST_JOIN:
-			returnString.format("Request Join (%d)",type);
-			break;
-		case LANMessage::MSG_JOIN_ACCEPT:				
-			returnString.format("Join Accept (%d)",type);
-			break;
-		case LANMessage::MSG_JOIN_DENY:
-			returnString.format("Join Deny (%d)",type);
-			break;
-		case LANMessage::MSG_REQUEST_GAME_LEAVE:
-			returnString.format("Request Game Leave (%d)",type);
-			break;
-		case LANMessage::MSG_REQUEST_LOBBY_LEAVE:
-			returnString.format("Request Lobby Leave (%d)",type);
-			break;
-		case LANMessage::MSG_SET_ACCEPT:
-			returnString.format("Set Accept(%d)",type);
-			break;
-		case LANMessage::MSG_CHAT:
-			returnString.format("Chat (%d)",type);
-			break;
-		case LANMessage::MSG_GAME_START:
-			returnString.format("Game Start (%d)",type);
-			break;
-		case LANMessage::MSG_GAME_START_TIMER:
-			returnString.format("Game Start Timer (%d)",type);
-			break;
-		case LANMessage::MSG_GAME_OPTIONS:
-			returnString.format("Game Options (%d)",type);
-			break;
-		case LANMessage::MSG_REQUEST_GAME_INFO:
-			returnString.format("Request GameInfo (%d)", type);
-			break;
-		case LANMessage::MSG_INACTIVE:
-			returnString.format("Inactive (%d)", type);
-			break;
-		default:
-			returnString.format("Unknown Message (%d)",type);
-	}
-	return returnString;
 }
 
 

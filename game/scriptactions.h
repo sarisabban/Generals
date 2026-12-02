@@ -316,7 +316,6 @@ protected:
 	void doTeamStopSequentialScript(const AsciiString& teamName);
 	void doUnitGuardForFramecount(const AsciiString& unitName, Int framecount);
 	void doUnitIdleForFramecount(const AsciiString& unitName, Int framecount);
-	void doTeamGuardForFramecount(const AsciiString& teamName, Int framecount);
 	void doTeamIdleForFramecount(const AsciiString& teamName, Int framecount);
 	void doWaterChangeHeight(const AsciiString& waterName, Real newHeight);
 	void doWaterChangeHeightOverTime( const AsciiString& waterName, Real newHeight, Real time, Real damage );

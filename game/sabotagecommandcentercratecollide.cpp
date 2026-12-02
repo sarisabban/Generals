@@ -118,7 +118,7 @@ Bool SabotageCommandCenterCrateCollide::isValidToExecute( const Object *other ) 
 Bool SabotageCommandCenterCrateCollide::executeCrateBehavior( Object *other )
 {
 	//Check to make sure that the other object is also the goal object in the AIUpdateInterface
-	//in order to prevent an unintentional conversion simply by having the terrorist walk too close
+	//in order to prevent an unintentional conversion simply by having the resistance walk too close
 	//to it.
 	//Assume ai is valid because CrateCollide::isValidToExecute(other) checks it.
 	Object *obj = getObject();

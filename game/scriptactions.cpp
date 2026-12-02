@@ -4853,30 +4853,6 @@ void ScriptActions::doUnitIdleForFramecount(const AsciiString& unitName, Int fra
 }
 
 //-------------------------------------------------------------------------------------------------
-/** doTeamGuardForFramecount */
-//-------------------------------------------------------------------------------------------------
-void ScriptActions::doTeamGuardForFramecount(const AsciiString& teamName, Int framecount)
-{
-	Team *theTeam = TheScriptEngine->getTeamNamed(teamName);
-	if (!theTeam) {
-		return;
-	}
-
-	// Have all the members of the team guard at their current pos.
-	for (DLINK_ITERATOR<Object> iter = theTeam->iterate_TeamMemberList(); !iter.done(); iter.advance())
-	{
-		Object *obj = iter.cur();
-		AIUpdateInterface *ai = obj->getAIUpdateInterface();
-		if (!ai) {
-			continue;
-		}
-		Coord3D pos = *obj->getPosition();
-		ai->aiGuardPosition(&pos, GUARDMODE_NORMAL, CMD_FROM_SCRIPT);
-	}
-	TheScriptEngine->setSequentialTimer(theTeam, framecount);
-}
-
-//-------------------------------------------------------------------------------------------------
 /** doTeamIdleForFramecount */
 //-------------------------------------------------------------------------------------------------
 void ScriptActions::doTeamIdleForFramecount(const AsciiString& teamName, Int framecount)

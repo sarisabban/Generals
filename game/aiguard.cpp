@@ -147,7 +147,7 @@ Bool ExitConditions::shouldExit(const StateMachine* machine) const
 		deltaAggressor.y = objPos.y - m_center.y;
 //	deltaAggressor.z = objPos.z - m_center.z;
 		deltaAggressor.z = 0; // BGC - when we search for a target we don't account for Z, so why should we here?
-													// changing this fixed a crash where a GLARebelInfantry would be in GuardReturnState, find
+													// changing this fixed a crash where a ResistanceRebelInfantry would be in GuardReturnState, find
 													// a target that is within range, then not be able to attack because its actually out of range.
 													// then it would look for a new target, get the same one, and proceed in an infinite recursive
 													// loop that eventually blew the stack.

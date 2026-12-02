@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	mss.h: the subset of the Miles Sound System 6 API used by the game's
@@ -115,7 +115,6 @@ S32 AIL_set_sample_file(HSAMPLE sample, const void *file_image, S32 block);
 void AIL_start_sample(HSAMPLE sample);
 void AIL_stop_sample(HSAMPLE sample);
 void AIL_resume_sample(HSAMPLE sample);
-void AIL_end_sample(HSAMPLE sample);
 void AIL_set_sample_volume_pan(HSAMPLE sample, F32 volume, F32 pan);
 void AIL_sample_volume_pan(HSAMPLE sample, F32 *volume, F32 *pan);
 S32 AIL_sample_playback_rate(HSAMPLE sample);
@@ -165,10 +164,6 @@ AILSTREAMCB AIL_register_stream_callback(HSTREAM stream, AILSTREAMCB cb);
 
 // ------------------------------------------------------------------ port extension: PCM push streams (Bink audio)
 /// Opens a stream fed by the caller with interleaved 16-bit PCM; start it with AIL_start_stream.
-HSTREAM Port_AIL_open_pcm_stream(S32 rate, S32 channels);
-void Port_AIL_queue_pcm(HSTREAM stream, const int16_t *frames, S32 count);
-/// Frames queued but not yet mixed.
-S32 Port_AIL_pcm_queued(HSTREAM stream);
 
 // ------------------------------------------------------------------ file helpers
 S32 AIL_WAV_info(const void *data, AILSOUNDINFO *info);

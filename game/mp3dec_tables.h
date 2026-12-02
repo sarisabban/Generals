@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **
 **	mp3dec_tables.h: constant tables defined by ISO/IEC 11172-3 and 13818-3
 **	(Layer III Huffman codebooks in canonical length order, scalefactor band

@@ -65,19 +65,6 @@
 #include "partitionmanager.h"
 #include "money.h"
 
-// (port) a sub-general's own kind of a unit or building: the same name with the general's key after it
-// (a Laser general's "WestHeavyTank" is "WestHeavyTankLaser" when there is one); else the kind itself
-AsciiString AIGeneralVariantName(const Player *player, const AsciiString &name)
-{
-	if (!player || !player->getPlayerTemplate() || name.isEmpty()) return name;
-	const AsciiString tn = player->getPlayerTemplate()->getName(), side = player->getPlayerTemplate()->getSide();
-	AsciiString prefix;
-	prefix.format("Faction%s", side.str());
-	if (!tn.startsWith(prefix.str()) || tn.getLength() <= prefix.getLength()) return name;
-	AsciiString variant;
-	variant.format("%s%s", name.str(), tn.str() + prefix.getLength());
-	return TheThingFactory->findTemplate(variant) ? variant : name;
-}
 // (port) after 4 minutes, while a building of its base is still to build (and not the money for it), it saves
 // up: no new teams or research till it is built (else its tech building and late units never come)
 Bool AISavingForBase(Player *p)
@@ -99,11 +86,6 @@ Bool AISavingForBase(Player *p)
 		return p->getMoney()->countMoney() < (UnsignedInt)t->calcCostToBuild(p);
 	}
 	return FALSE;
-}
-
-static const ThingTemplate *variantTemplate(const Player *player, const AsciiString &name)
-{
-	return TheThingFactory->findTemplate(AIGeneralVariantName(player, name));
 }
 
 #ifdef _INTERNAL
@@ -275,7 +257,7 @@ void AIPlayer::queueSupplyTruck( void )
 		WorkOrder *order;
 		for( order = team->m_workOrders; order; order = order->m_next )
 		{
-			// GLA dozers (workers) are also resource gatherers, so make sure it isn't a worker. jba.
+			// Resistance dozers (workers) are also resource gatherers, so make sure it isn't a worker. jba.
 			if (order->m_isResourceGatherer) {
 				truckInQueue = true;
 			}
@@ -779,7 +761,7 @@ void AIPlayer::processBaseBuilding( void )
 					priorID = info->getObjectID();
 					info->setObjectID(INVALID_ID);
 					info->setObjectTimestamp(TheGameLogic->getFrame()+1);
-					// Scan for a GLA hole.	KINDOF_REBUILD_HOLE
+					// Scan for a Resistance hole.	KINDOF_REBUILD_HOLE
 					Object *obj;
 					for( obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject() ) { 
 						if (!obj->isKindOf(KINDOF_REBUILD_HOLE)) continue;
@@ -1516,7 +1498,7 @@ Bool AIPlayer::isPossibleToBuildTeam( TeamPrototype *proto, Bool requireIdleFact
 	for( int i=0; i<proto->getTemplateInfo()->m_numUnitsInfo; i++ )
 	{
 		const TCreateUnitsInfo *unitInfo = &proto->getTemplateInfo()->m_unitsInfo[0];
-		const ThingTemplate *thing = variantTemplate( m_player, unitInfo[i].unitThingName );
+		const ThingTemplate *thing = TheThingFactory->findTemplate( unitInfo[i].unitThingName );
 		if (thing) {
 			Int thingCost = thing->calcCostToBuild(m_player);
 			if (NULL == findFactory(thing, true)) {
@@ -1625,7 +1607,7 @@ Bool AIPlayer::selectTeamToReinforce( Int minPriority )
 				for( int i=0; i<team->getPrototype()->getTemplateInfo()->m_numUnitsInfo; i++ )
 				{
 					if (unitInfo[i].maxUnits < 1) continue;
-					const ThingTemplate *thing = variantTemplate( m_player, unitInfo[i].unitThingName );
+					const ThingTemplate *thing = TheThingFactory->findTemplate( unitInfo[i].unitThingName );
 					if (thing==NULL) continue;
 					Int count=0;
 					team->countObjectsByThingTemplate(1, &thing, false, &count);
@@ -2541,7 +2523,7 @@ void AIPlayer::buildSpecificAITeam( TeamPrototype *teamProto, Bool priorityBuild
 		// Queue up optional units.
 		for( i=0; i<teamProto->getTemplateInfo()->m_numUnitsInfo; i++ )
 		{
-			const ThingTemplate *thing = variantTemplate( m_player, unitInfo[i].unitThingName );
+			const ThingTemplate *thing = TheThingFactory->findTemplate( unitInfo[i].unitThingName );
 			if (thing)
 			{
 				int count = unitInfo[i].maxUnits-unitInfo[i].minUnits;
@@ -2559,7 +2541,7 @@ void AIPlayer::buildSpecificAITeam( TeamPrototype *teamProto, Bool priorityBuild
 		// Queue up required units.
 		for( i=0; i<teamProto->getTemplateInfo()->m_numUnitsInfo; i++ )
 		{
-			const ThingTemplate *thing = variantTemplate( m_player, unitInfo[i].unitThingName );
+			const ThingTemplate *thing = TheThingFactory->findTemplate( unitInfo[i].unitThingName );
 			if (thing)
 			{
 				int count = unitInfo[i].minUnits;
@@ -2654,7 +2636,7 @@ void AIPlayer::recruitSpecificAITeam(TeamPrototype *teamProto, Real recruitRadiu
 		// Recruit.
 		for( i=0; i<teamProto->getTemplateInfo()->m_numUnitsInfo; i++ )
 		{
-			const ThingTemplate *thing = variantTemplate( m_player, unitInfo[i].unitThingName );
+			const ThingTemplate *thing = TheThingFactory->findTemplate( unitInfo[i].unitThingName );
 			if (thing)
 			{
 				int count = unitInfo[i].maxUnits;
@@ -3631,7 +3613,7 @@ Bool TeamInQueue::includesADozer()
 
 	for( order = m_workOrders; order; order = order->m_next )
 	{
-		// GLA dozers (workers) are also resource gatherers, so make sure it isn't a gatherer. jba.
+		// Resistance dozers (workers) are also resource gatherers, so make sure it isn't a gatherer. jba.
 		if (order->m_thing->isKindOf(KINDOF_DOZER) && !order->m_isResourceGatherer) {
 			return true;
 		}

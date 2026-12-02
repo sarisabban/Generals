@@ -508,23 +508,12 @@ static std::vector<Power> powersOf(Player *p)
 	std::vector<Power> out;
 	if (!p || !p->getPlayerTemplate() || !TheSpecialPowerStore || !TheScienceStore) return out;
 	const AsciiString side = p->getPlayerTemplate()->getSide();
-	const char *army = side == "West" ? "West" : side == "East" ? "East" : side == "Terrorists" ? "Terror" : NULL;
+	const char *army = side == "West" ? "West" : side == "East" ? "East" : side == "Resistance" ? "Resistance" : NULL;
 	if (!army) return out;
 	// the army's powers in order (content_strings.txt POWERLIST:<army>): five each at ranks 1, 3 and 5
 	AsciiString n;
 	n.format("POWERLIST:%s", army);
 	std::string list = fetch(n.str(), "");
-	{	// a sub-general: its own list (POWERLIST:<army><general>: its own powers in, the ones it gave up out)
-		const AsciiString tn = p->getPlayerTemplate()->getName();
-		AsciiString prefix;
-		prefix.format("Faction%s", side.str());
-		if (tn.startsWith(prefix.str()) && tn.getLength() > prefix.getLength()) {
-			AsciiString g;
-			g.format("POWERLIST:%s%s", army, tn.str() + prefix.getLength());
-			const std::string own = fetch(g.str(), "");
-			if (!own.empty()) list = own;
-		}
-	}
 	size_t at = 0;
 	for (int i = 0; at < list.size() && i < 30; ++i) {	// (two pages of 15)
 		size_t comma = list.find(',', at);
@@ -643,7 +632,7 @@ static bool available(const CommandButton *b, Object *owner, std::string *why = 
 				}
 			}
 			if (st == 1) { if (why) *why = upgradeName(u) + " is being researched (the blue bar)."; return false; }
-			static const char *const NEEDS[][2] = {{"Upgrade_EastSatellite2", "Upgrade_EastSatellite1"}, {"Upgrade_TerrorAnthraxGamma", "Upgrade_TerrorAnthraxBeta"}};	// (the second level after the first)
+			static const char *const NEEDS[][2] = {{"Upgrade_EastSatellite2", "Upgrade_EastSatellite1"}, {"Upgrade_ResistanceAnthraxGamma", "Upgrade_ResistanceAnthraxBeta"}};	// (the second level after the first)
 			for (auto &nd : NEEDS)
 				if (u->getUpgradeName() == nd[0]) {
 					const UpgradeTemplate *first = TheUpgradeCenter->findUpgrade(nd[1]);
@@ -660,7 +649,7 @@ static bool available(const CommandButton *b, Object *owner, std::string *why = 
 		case GUI_COMMAND_SPECIAL_POWER: {
 			SpecialPowerModuleInterface *m = b->getSpecialPowerTemplate() ? owner->getSpecialPowerModule(b->getSpecialPowerTemplate()) : NULL;
 			if (!m) return false;
-			static const char *const GATED[][2] = {{"SpecialAbility_SatReveal", "Upgrade_EastSatellite1"}, {"SpecialAbility_SatReveal2", "Upgrade_EastSatellite2"}, {"SpecialAbility_VanScan", "Upgrade_TerrorRadarScan"}};	// (powers that come with research)
+			static const char *const GATED[][2] = {{"SpecialAbility_SatReveal", "Upgrade_EastSatellite1"}, {"SpecialAbility_SatReveal2", "Upgrade_EastSatellite2"}, {"SpecialAbility_VanScan", "Upgrade_ResistanceRadarScan"}};	// (powers that come with research)
 			for (auto &gt : GATED)
 				if (b->getSpecialPowerTemplate()->getName() == gt[0]) {
 					const UpgradeTemplate *u = TheUpgradeCenter->findUpgrade(gt[1]);
@@ -2406,7 +2395,7 @@ static void drawRadar(int x0, int y0, int w, int h)
 	text(x0 + 2, y0, " RADAR ", DIM, BAR);
 	Player *pl = me();
 	if (pl && !pl->hasRadar()) {	// the radar needs a building that gives it (the headquarters, or the army's intelligence building)
-		std::vector<std::string> l = wrapWords("No radar: it needs your headquarters (West, East) or a Palace (Terrorists).", w - 4, h - 2);
+		std::vector<std::string> l = wrapWords("No radar: it needs your headquarters (West, East) or a Palace (Resistance).", w - 4, h - 2);
 		for (size_t i = 0; i < l.size(); ++i) text(x0 + 2, y0 + 1 + (int)i, l[i], DIM, BAR);
 		return;
 	}
@@ -2514,9 +2503,9 @@ static void drawControlBar()
 	Player *p = me();
 	const int rx = W - sideW - 1;
 	box(rx, y0 + 1, sideW, h, RULE, BAR);
-	{	// whose general: WEST GENERAL, EAST GENERAL, TERRORIST GENERAL
+	{	// whose general: WEST GENERAL, EAST GENERAL, RESISTANCE GENERAL
 		const AsciiString side = p && p->getPlayerTemplate() ? p->getPlayerTemplate()->getSide() : AsciiString::TheEmptyString;
-		const char *army = side == "West" ? "WEST " : side == "East" ? "EAST " : side == "Terrorists" ? "TERRORIST " : "";
+		const char *army = side == "West" ? "WEST " : side == "East" ? "EAST " : side == "Resistance" ? "RESISTANCE " : "";
 		text(rx + 2, y0 + 1, std::string(" ") + army + "GENERAL ", DIM, BAR);
 	}
 	if (p) {

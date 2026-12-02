@@ -103,21 +103,6 @@ void AsciiString::validate() const
 #endif
 
 // -----------------------------------------------------
-void AsciiString::debugIgnoreLeaks()
-{
-#ifdef MEMORYPOOL_DEBUG
-	if (m_data)
-	{
-		TheDynamicMemoryAllocator->debugIgnoreLeaksForThisBlock(m_data);
-	}
-	else
-	{
-		DEBUG_LOG(("cannot ignore the leak (no data)\n"));
-	}
-#endif
-}
-
-// -----------------------------------------------------
 void AsciiString::ensureUniqueBufferOfSize(int numCharsNeeded, Bool preserveData, const char* strToCopy, const char* strToCat)
 {
 	validate();

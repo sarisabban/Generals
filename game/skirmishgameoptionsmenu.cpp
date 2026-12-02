@@ -1224,13 +1224,6 @@ void skirmishPositionStartSpots( void )
 
 	updateSkirmishGameOptions();
 }
-//-------------------------------------------------------------------------------------------------
-/** Init TextEntryMapDisplay */
-//-------------------------------------------------------------------------------------------------
-void initSkirmishGameOptions( void )
-{
-
-}
 
 static const char *layoutFilename = "SkirmishGameOptionsMenu.wnd";
 static const char *parentName = "SkirmishGameOptionsMenuParent";
@@ -1843,70 +1836,70 @@ void populateSkirmishBattleHonors(void)
 	// FIRST ROW OF HONORS
 	row = 1; column = 0;
 
-	// TEST FOR CHINA CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
-	if (stats.getCHINACampaignComplete(DIFFICULTY_HARD))
+	// TEST FOR East CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
+	if (stats.getEastCampaignComplete(DIFFICULTY_HARD))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ChinaCampaign_G"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_CHINA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("EastCampaign_G"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_EAST, row, column);
 	} 
-	else if (stats.getCHINACampaignComplete(DIFFICULTY_NORMAL))
+	else if (stats.getEastCampaignComplete(DIFFICULTY_NORMAL))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ChinaCampaign_S"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_CHINA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("EastCampaign_S"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_EAST, row, column);
 	}
-	else if (stats.getCHINACampaignComplete(DIFFICULTY_EASY))
+	else if (stats.getEastCampaignComplete(DIFFICULTY_EASY))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ChinaCampaign_B"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_CHINA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("EastCampaign_B"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_EAST, row, column);
 	}
 	else
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ChinaCampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_CHINA),
-			BATTLE_HONOR_CAMPAIGN_CHINA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("EastCampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_EAST),
+			BATTLE_HONOR_CAMPAIGN_EAST, row, column);
 	}
 
-	// TEST FOR GLA CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
-	if (stats.getGLACampaignComplete(DIFFICULTY_HARD))
+	// TEST FOR Resistance CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
+	if (stats.getResistanceCampaignComplete(DIFFICULTY_HARD))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("GLACampaign_G"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_GLA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ResistanceCampaign_G"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_RESISTANCE, row, column);
 	} 
-	else if (stats.getGLACampaignComplete(DIFFICULTY_NORMAL))
+	else if (stats.getResistanceCampaignComplete(DIFFICULTY_NORMAL))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("GLACampaign_S"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_GLA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ResistanceCampaign_S"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_RESISTANCE, row, column);
 	}
-	else if (stats.getGLACampaignComplete(DIFFICULTY_EASY))
+	else if (stats.getResistanceCampaignComplete(DIFFICULTY_EASY))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("GLACampaign_B"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_GLA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ResistanceCampaign_B"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_RESISTANCE, row, column);
 	}
 	else
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("GLACampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_GLA),
-			BATTLE_HONOR_CAMPAIGN_GLA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("ResistanceCampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_RESISTANCE),
+			BATTLE_HONOR_CAMPAIGN_RESISTANCE, row, column);
 	}
 
-	// TEST FOR GLA CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
-	if (stats.getUSACampaignComplete(DIFFICULTY_HARD))
+	// TEST FOR Resistance CAMPAIGN HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
+	if (stats.getWestCampaignComplete(DIFFICULTY_HARD))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("USACampaign_G"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_USA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("WestCampaign_G"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_WEST, row, column);
 	} 
-	else if (stats.getUSACampaignComplete(DIFFICULTY_NORMAL))
+	else if (stats.getWestCampaignComplete(DIFFICULTY_NORMAL))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("USACampaign_S"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_USA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("WestCampaign_S"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_WEST, row, column);
 	}
-	else if (stats.getUSACampaignComplete(DIFFICULTY_EASY))
+	else if (stats.getWestCampaignComplete(DIFFICULTY_EASY))
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("USACampaign_B"), TRUE,
-			BATTLE_HONOR_CAMPAIGN_USA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("WestCampaign_B"), TRUE,
+			BATTLE_HONOR_CAMPAIGN_WEST, row, column);
 	}
 	else
 	{
-		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("USACampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_USA),
-			BATTLE_HONOR_CAMPAIGN_USA, row, column);
+		InsertBattleHonor(list, TheMappedImageCollection->findImageByName("WestCampaign_B"), (honors & BATTLE_HONOR_CAMPAIGN_WEST),
+			BATTLE_HONOR_CAMPAIGN_WEST, row, column);
 	}
 
 	// TEST FOR GENERALS CHALLENGE HONOR (GOLD, SILVER, BRONZE or GREYED OUT)
@@ -2118,12 +2111,12 @@ void populateSkirmishBattleHonors(void)
 	// TEST FOR CHALLENGE HONOR
 
 	/*
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_USA"), (honors & BATTLE_HONOR_LOYALTY_USA),
-		BATTLE_HONOR_LOYALTY_USA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_China"), (honors & BATTLE_HONOR_LOYALTY_CHINA),
-		BATTLE_HONOR_LOYALTY_CHINA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_GLA"), (honors & BATTLE_HONOR_LOYALTY_GLA),
-		BATTLE_HONOR_LOYALTY_GLA, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_West"), (honors & BATTLE_HONOR_LOYALTY_WEST),
+		BATTLE_HONOR_LOYALTY_WEST, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_East"), (honors & BATTLE_HONOR_LOYALTY_EAST),
+		BATTLE_HONOR_LOYALTY_EAST, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_Resistance"), (honors & BATTLE_HONOR_LOYALTY_RESISTANCE),
+		BATTLE_HONOR_LOYALTY_RESISTANCE, row, column);
 	*/
 
 	/*

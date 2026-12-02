@@ -341,8 +341,6 @@ public:
 	AsciiString& operator=(const AsciiString& stringSrc);	///< the same as set()
 	AsciiString& operator=(const char* s);				///< the same as set()
 
-	void debugIgnoreLeaks();
-
 };
 
 // -----------------------------------------------------

@@ -217,8 +217,6 @@ public:
 	TerrainRoadType *firstBridge( void ) { return m_bridgeList; } ///< return first bridge
 	TerrainRoadType *nextBridge( TerrainRoadType *bridge );				///< get next bridge
 
-	TerrainRoadType *findRoadOrBridge( AsciiString name );				///< search roads and bridges
-
 protected:
 
 	TerrainRoadType *m_roadList;				///< list of available roads

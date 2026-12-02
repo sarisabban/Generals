@@ -329,79 +329,6 @@ Vector3 Matrix3D::Inverse_Rotate_Vector(const Vector3 &vect) const
 	);
 }
 
-/*********************************************************************************************** 
- * M3DC::Look_At -- Creates a "look at" transformation.                                        * 
- *                                                                                             * 
- *	Builds a transformation matrix which positions the origin at p,                             *
- *	points the negative z-axis towards a target t, and rolls about the z-axis                   *
- *	by the angle specified by roll.  														                 *
- *																							                          *
- *	This can be useful for creating a camera matrix, just invert 							           *
- *	the matrix after initializing it with this function...									           *
- *																							                          *
- * INPUT:                                                                                      * 
- * p - position of the coordinate system                                                       * 
- * t - target of the coordinate system                                                         * 
- * roll - roll angle (in radians)                                                              * 
- *                                                                                             * 
- * OUTPUT:                                                                                     * 
- *                                                                                             * 
- * WARNINGS:                                                                                   * 
- * This function is written assuming the convention that the "ground" is the X-Y plane and     * 
- * Z is altitude.                                                                              *
- *                                                                                             * 
- * HISTORY:                                                                                    * 
- *=============================================================================================*/
-void Matrix3D::Look_At(const Vector3 &p,const Vector3 &t,float roll)
-{
-	float	dx,dy,dz;	//vector from p to t
-	float	len1,len2;
-	float	sinp,cosp;	//sine and cosine of the pitch ("up-down" tilt about x)
-	float	siny,cosy;	//sine and cosine of the yaw ("left-right"tilt about z)
-
-	dx = (t[0] - p[0]);
-	dy = (t[1] - p[1]);
-	dz = (t[2] - p[2]);
-
-	len1 = (float)WWMath::Sqrt(dx*dx + dy*dy + dz*dz);
-	len2 = (float)WWMath::Sqrt(dx*dx + dy*dy);
-
-	if (len1 != 0.0f) {
-		sinp = dz/len1;
-		cosp = len2/len1;
-	} else {
-		sinp = 0.0f;
-		cosp = 1.0f;
-	}
-
-	if (len2 != 0.0f) {
-		siny = dy/len2;
-		cosy = dx/len2;
-	} else {
-		siny = 0.0f;
-		cosy = 1.0f;
-	}
-
-	// init the matrix with position p and -z pointing down +x and +y up
-	Row[0].X = 0.0f;	Row[0].Y = 0.0f;	Row[0].Z = -1.0f;
-	Row[1].X = -1.0f;	Row[1].Y = 0.0f;	Row[1].Z = 0.0f;
-	Row[2].X = 0.0f;	Row[2].Y = 1.0f;	Row[2].Z = 0.0f;
-
-	Row[0].W = p.X;
-	Row[1].W = p.Y;
-	Row[2].W = p.Z;
-
-	// Yaw rotation to make the matrix look at the projection of the target
-	// into the x-y plane
-	Rotate_Y(siny,cosy);
-
-	// rotate about local x axis to pitch up to the targets position
-	Rotate_X(sinp,cosp); 
-
-	// roll about the local z axis (negate since we look down -z)
-	Rotate_Z(-roll);
-}
-
 // Create a matrix given a position and a direction (x axis will point in direction)
 // Make sure you pass in UNITIZED direction!!!
 void Matrix3D::buildTransformMatrix( const Vector3 &pos, const Vector3 &dir )
@@ -434,71 +361,6 @@ void Matrix3D::buildTransformMatrix( const Vector3 &pos, const Vector3 &dir )
 	// Pitch rotation
 	Rotate_Y( -sinp, cosp ); 
 }
-
-/*********************************************************************************************** 
- * M3DC::Obj_Look_At -- Commando Object "look at" transformation.                              * 
- *                                                                                             * 
- *	Builds a transformation matrix which positions the origin at p,                             *
- *	points the positive X axis towards a target t, and rolls about the X axis                   *
- *	by the angle specified by roll.  														                 *
- *																							                          *
- * The object convention used by Commando and G is Forward = +X, Left = +Y, Up = +Z.  The      *
- *	world is basically the x-y plane with z as altitude and +x is the default "forward".        *
- *																							                          *
- * INPUT:                                                                                      * 
- * p - position of the coordinate system                                                       * 
- * t - target of the coordinate system                                                         * 
- * roll - roll angle (in radians)                                                              * 
- *                                                                                             * 
- * OUTPUT:                                                                                     * 
- *                                                                                             * 
- * WARNINGS:                                                                                   * 
- *                                                                                             * 
- * HISTORY:                                                                                    * 
- *=============================================================================================*/
-void Matrix3D::Obj_Look_At(const Vector3 &p,const Vector3 &t,float roll)
-{
-	float	dx,dy,dz;	//vector from p to t
-	float	len1,len2;
-	float	sinp,cosp;	//sine and cosine of the pitch ("up-down" tilt about y)
-	float	siny,cosy;	//sine and cosine of the yaw ("left-right"tilt about z)
-
-	dx = (t[0] - p[0]);
-	dy = (t[1] - p[1]);
-	dz = (t[2] - p[2]);
-
-	len1 = (float)sqrt(dx*dx + dy*dy + dz*dz);
-	len2 = (float)sqrt(dx*dx + dy*dy);
-
-	if (len1 != 0.0f) {
-		sinp = dz/len1;
-		cosp = len2/len1;
-	} else {
-		sinp = 0.0f;
-		cosp = 1.0f;
-	}
-
-	if (len2 != 0.0f) {
-		siny = dy/len2;
-		cosy = dx/len2;
-	} else {
-		siny = 0.0f;
-		cosy = 1.0f;
-	}
-	
-	Make_Identity();
-	Translate(p);
-	
-	// Yaw rotation to projection of target in x-y plane
-	Rotate_Z(siny,cosy);
-
-	// Pitch rotation
-	Rotate_Y(-sinp,cosp); 
-
-	// Roll rotation
-	Rotate_X(roll);
-}
-
 
 /***********************************************************************************************
  * Matrix3D::Get_Inverse -- calculate the inverse of this matrix                               *
@@ -593,36 +455,6 @@ void Matrix3D::Get_Orthogonal_Inverse(Matrix3D & inv) const
 	inv.Row[1][3] = trans[1];
 	inv.Row[2][3] = trans[2];
 }
-
-/***********************************************************************************************
- *  Copy_3x3_Matrix(float *matrix) -- Copies a 3x3 (float[9]) matrix into this matrix          *
- *                                                                                             *
- * INPUT:                                                                                      *
- *                                                                                             *
- * OUTPUT:                                                                                     *
- *                                                                                             *
- * WARNINGS:                                                                                   *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   1/16/98    EHC : Created.                                                                 *
- *=============================================================================================*/
-void Matrix3D::Copy_3x3_Matrix(float matrix[3][3]) 
-{
-	Row[0][0] = matrix[0][0];
-	Row[0][1] = matrix[0][1];
-	Row[0][2] = matrix[0][2];
-	Row[0][3] = 0;
-	Row[1][0] = matrix[1][0];
-	Row[1][1] = matrix[1][1];
-	Row[1][2] = matrix[1][2];
-	Row[1][3] = 0;
-	Row[2][0] = matrix[2][0];
-	Row[2][1] = matrix[2][1];
-	Row[2][2] = matrix[2][2];
-	Row[2][3] = 0;
-}
-
-
 
 /***********************************************************************************************
  * Matrix3D::Multiply -- matrix multiplication without temporaries.                            *
@@ -1198,46 +1030,3 @@ void Matrix3D::Lerp(const Matrix3D &A, const Matrix3D &B, float factor, Matrix3D
 	result.Set(rot, pos);
 }
 
-
-/***********************************************************************************************
- * Matrix3D::Solve_Linear_System -- 3x3 Gauss-Jordan elimination                               *
- *                                                                                             *
- *    The result of this function will be that the 3x3 sub-matrix is inverted and the          *
- *    final column will contain the result.  False is returned if the system cannot be solved. *
- *                                                                                             *
- * INPUT:                                                                                      *
- *                                                                                             *
- * OUTPUT:                                                                                     *
- *                                                                                             *
- * WARNINGS:                                                                                   *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   2/18/2001  gth : Created.                                                                 *
- *=============================================================================================*/
-bool Matrix3D::Solve_Linear_System(Matrix3D & system)
-{
-	/*
-	** Gauss-Jordan Elimination
-	** We repeatedly replace rows in the matrix with a linear combination of itself and
-	** another row in the system in order to reduce the matrix to the identity matrix.
-	** TODO: optimize away all unnecessary math operations!
-	*/
-	if (system[0][0] == 0.0f) return false;
-	system[0] *= 1.0f / system[0][0];				// (0,0) now equals 1.0  (row,col)
-	system[1] -= system[1][0] * system[0];			// (1,0) now equals 0.0
-	system[2] -= system[2][0] * system[0];			// (2,0) now equals 0.0
-
-	if (system[1][1] == 0.0f) return false;
-	system[1] *= 1.0f / system[1][1];				// (1,1) now equals 1.0
-	system[2] -= system[2][1] * system[1];			// (2,1) now equals 0.0
-
-	if (system[2][2] == 0.0f) return false;
-	system[2] *= 1.0f / system[2][2];				// (2,2) now equals 1.0, and we already have one answer
-
-	system[1] -= system[1][2] * system[2];			// (1,2) now equals 0.0, and we have another answer
-	system[0] -= system[0][2] * system[2];			// (0,2) now equals 0.0
-	
-	system[0] -= system[0][1] * system[1];			// (0,1) now equals 0.0, and we are done!
-
-	return true;
-}

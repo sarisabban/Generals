@@ -109,8 +109,6 @@ public:
 	virtual void onObjectCreated();
 	virtual Bool isSelfTasking() const { return m_isSelfTasking; };
 
-	void doCatchUpLogic( Coord3D *pinnedPosition );
-
 	void setMobState( MobStates state ) { m_mobState = state; };
 	MobStates getMobState( void ) { return m_mobState; };
 

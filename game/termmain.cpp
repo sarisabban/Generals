@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
 			GetFileAttributes("content.big") == INVALID_FILE_ATTRIBUTES)
 		{
 			Term::close();
-			fprintf(stderr, "The game's data was not found in %s\n(it needs the Zero Hour folder of your copy of the game).\n", startFolder);
+			fprintf(stderr, "The game's data was not found in %s\n(it needs the expansion folder of your copy of the game).\n", startFolder);
 			return 1;
 		}
 

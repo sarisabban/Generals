@@ -113,7 +113,6 @@ public:
 																										const Coord3D *pos, 
 																										CommandTranslator::CommandEvaluateType cmdType );
 	void addTextBearingDrawable( Drawable *tbd );
-	void flushTextBearingDrawables( void);
 	void updateFakeDrawables(void);
 	
 	virtual void removeFromRayEffects( Drawable *draw );  ///< remove the drawable from the ray effect system if present

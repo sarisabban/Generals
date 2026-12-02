@@ -124,15 +124,15 @@ static NameKeyType worldBuilderID = NAMEKEY_INVALID;
 static NameKeyType getUpdateID = NAMEKEY_INVALID;
 static NameKeyType buttonTRAININGID = NAMEKEY_INVALID;
 static NameKeyType buttonChallengeID = NAMEKEY_INVALID;
-static NameKeyType buttonUSAID = NAMEKEY_INVALID;
-static NameKeyType buttonGLAID = NAMEKEY_INVALID;
-static NameKeyType buttonChinaID = NAMEKEY_INVALID;
-static NameKeyType buttonUSARecentSaveID = NAMEKEY_INVALID;
-static NameKeyType buttonUSALoadGameID = NAMEKEY_INVALID;
-static NameKeyType buttonGLARecentSaveID = NAMEKEY_INVALID;
-static NameKeyType buttonGLALoadGameID = NAMEKEY_INVALID;
-static NameKeyType buttonChinaRecentSaveID = NAMEKEY_INVALID;
-static NameKeyType buttonChinaLoadGameID = NAMEKEY_INVALID;
+static NameKeyType buttonWestID = NAMEKEY_INVALID;
+static NameKeyType buttonResistanceID = NAMEKEY_INVALID;
+static NameKeyType buttonEastID = NAMEKEY_INVALID;
+static NameKeyType buttonWestRecentSaveID = NAMEKEY_INVALID;
+static NameKeyType buttonWestLoadGameID = NAMEKEY_INVALID;
+static NameKeyType buttonResistanceRecentSaveID = NAMEKEY_INVALID;
+static NameKeyType buttonResistanceLoadGameID = NAMEKEY_INVALID;
+static NameKeyType buttonEastRecentSaveID = NAMEKEY_INVALID;
+static NameKeyType buttonEastLoadGameID = NAMEKEY_INVALID;
 static NameKeyType buttonSinglePlayerID = NAMEKEY_INVALID;
 static NameKeyType buttonMultiPlayerID = NAMEKEY_INVALID;
 static NameKeyType buttonMultiBackID = NAMEKEY_INVALID;
@@ -163,15 +163,15 @@ static GameWindow *mainMenuMovie = NULL;
 static GameWindow *getUpdate = NULL;
 static GameWindow *buttonTRAINING = NULL;
 static GameWindow *buttonChallenge = NULL;
-static GameWindow *buttonUSA = NULL;
-static GameWindow *buttonGLA = NULL;
-static GameWindow *buttonChina = NULL;
-static GameWindow *buttonUSARecentSave = NULL;
-static GameWindow *buttonUSALoadGame = NULL;
-static GameWindow *buttonGLARecentSave = NULL;
-static GameWindow *buttonGLALoadGame = NULL;
-static GameWindow *buttonChinaRecentSave = NULL;
-static GameWindow *buttonChinaLoadGame = NULL;
+static GameWindow *buttonWest = NULL;
+static GameWindow *buttonResistance = NULL;
+static GameWindow *buttonEast = NULL;
+static GameWindow *buttonWestRecentSave = NULL;
+static GameWindow *buttonWestLoadGame = NULL;
+static GameWindow *buttonResistanceRecentSave = NULL;
+static GameWindow *buttonResistanceLoadGame = NULL;
+static GameWindow *buttonEastRecentSave = NULL;
+static GameWindow *buttonEastLoadGame = NULL;
 static GameWindow *buttonReplay = NULL;
 static GameWindow *buttonLoadReplay = NULL;
 static GameWindow *buttonLoad = NULL;
@@ -191,9 +191,9 @@ enum
 {
 	SHOW_NONE = 0,
 	SHOW_TRAINING,
-	SHOW_USA,
-	SHOW_GLA,
-	SHOW_CHINA,
+	SHOW_WEST,
+	SHOW_RESISTANCE,
+	SHOW_EAST,
 	SHOW_SKIRMISH,
 	SHOW_FRAMES_LIMIT = 20
 };
@@ -241,12 +241,12 @@ void HandleCanceledDownload( Bool resetDropDown )
 
 static void showSelectiveButtons( Int show )
 {
-	buttonUSARecentSave->winHide(!(show == SHOW_USA ));
-	buttonUSALoadGame->winHide(!(show == SHOW_USA ));
-	buttonGLARecentSave->winHide(!(show == SHOW_GLA ));
-	buttonGLALoadGame->winHide(!(show == SHOW_GLA ));
-	buttonChinaRecentSave->winHide(!(show == SHOW_CHINA ));
-	buttonChinaLoadGame->winHide(!(show == SHOW_CHINA ));
+	buttonWestRecentSave->winHide(!(show == SHOW_WEST ));
+	buttonWestLoadGame->winHide(!(show == SHOW_WEST ));
+	buttonResistanceRecentSave->winHide(!(show == SHOW_RESISTANCE ));
+	buttonResistanceLoadGame->winHide(!(show == SHOW_RESISTANCE ));
+	buttonEastRecentSave->winHide(!(show == SHOW_EAST ));
+	buttonEastLoadGame->winHide(!(show == SHOW_EAST ));
 }
  
 static void quitCallback( void )
@@ -385,10 +385,10 @@ static void TimetToFileTime( time_t t, LPFILETIME pft )
 void initialHide( void )
 {
 GameWindow *win = NULL;
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionGLA"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionResistance"));
 	if(win)
 		win->winHide(TRUE);
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionChina"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionEast"));
 	if(win)
 		win->winHide(TRUE);
 	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionUS"));
@@ -427,23 +427,23 @@ GameWindow *win = NULL;
 	if(win)
 		win->winHide(TRUE);
 
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionGLA"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionResistance"));
 	if(win)
 		win->winHide(TRUE);
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionGLASmall"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionResistanceSmall"));
 	if(win)
 		win->winHide(TRUE);
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionGLAMedium"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionResistanceMedium"));
 	if(win)
 		win->winHide(TRUE);
 
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionChina"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionEast"));
 	if(win)
 		win->winHide(TRUE);
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionChinaSmall"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionEastSmall"));
 	if(win)
 		win->winHide(TRUE);
-	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionChinaMedium"));
+	win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionEastMedium"));
 	if(win)
 		win->winHide(TRUE);
 
@@ -481,15 +481,15 @@ void MainMenuInit( WindowLayout *layout, void *userData )
 	getUpdateID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonGetUpdate") );
 //	buttonTRAININGID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonTRAINING") );
 	buttonChallengeID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonChallenge") );
-	buttonUSAID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonUSA") );
-	buttonGLAID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonGLA") );
-	buttonChinaID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonChina") );
-	buttonUSARecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonUSARecentSave") );
-	buttonUSALoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonUSALoadGame") );
-	buttonGLARecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonGLARecentSave") );
-	buttonGLALoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonGLALoadGame") );
-	buttonChinaRecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonChinaRecentSave") );
-	buttonChinaLoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonChinaLoadGame") );
+	buttonWestID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonWest") );
+	buttonResistanceID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonResistance") );
+	buttonEastID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonEast") );
+	buttonWestRecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonWestRecentSave") );
+	buttonWestLoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonWestLoadGame") );
+	buttonResistanceRecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonResistanceRecentSave") );
+	buttonResistanceLoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonResistanceLoadGame") );
+	buttonEastRecentSaveID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonEastRecentSave") );
+	buttonEastLoadGameID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonEastLoadGame") );
 	buttonSinglePlayerID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonSinglePlayer") );
 	buttonMultiPlayerID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonMultiplayer") );
 	buttonMultiBackID = TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:ButtonMultiBack") );
@@ -533,15 +533,15 @@ void MainMenuInit( WindowLayout *layout, void *userData )
 	getUpdate = TheWindowManager->winGetWindowFromId( parentMainMenu, getUpdateID );
 //	buttonTRAINING = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonTRAININGID );
 	buttonChallenge = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonChallengeID );
-	buttonUSA = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonUSAID );
-	buttonGLA = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonGLAID );
-	buttonChina = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonChinaID );
-	buttonUSARecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonUSARecentSaveID );
-	buttonUSALoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonUSALoadGameID );
-	buttonGLARecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonGLARecentSaveID );
-	buttonGLALoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonGLALoadGameID );
-	buttonChinaRecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonChinaRecentSaveID );
-	buttonChinaLoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonChinaLoadGameID );
+	buttonWest = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonWestID );
+	buttonResistance = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonResistanceID );
+	buttonEast = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonEastID );
+	buttonWestRecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonWestRecentSaveID );
+	buttonWestLoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonWestLoadGameID );
+	buttonResistanceRecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonResistanceRecentSaveID );
+	buttonResistanceLoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonResistanceLoadGameID );
+	buttonEastRecentSave = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonEastRecentSaveID );
+	buttonEastLoadGame = TheWindowManager->winGetWindowFromId( parentMainMenu, buttonEastLoadGameID );
 
 	dropDownWindows[DROPDOWN_SINGLE] = TheWindowManager->winGetWindowFromId( parentMainMenu, TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:MapBorder") ));
 	dropDownWindows[DROPDOWN_MULTIPLAYER] = TheWindowManager->winGetWindowFromId( parentMainMenu, TheNameKeyGenerator->nameToKey( AsciiString("MainMenu.wnd:MapBorder1") ) );
@@ -882,13 +882,13 @@ void MainMenuUpdate( WindowLayout *layout, void *userData )
 			case SHOW_TRAINING:
 				TheTransitionHandler->setGroup("MainMenuFactionTraining");
 				break;
-			case SHOW_CHINA:
-				TheTransitionHandler->setGroup("MainMenuFactionChina");
+			case SHOW_EAST:
+				TheTransitionHandler->setGroup("MainMenuFactionEast");
 				break;
-			case SHOW_GLA:
-				TheTransitionHandler->setGroup("MainMenuFactionGLA");
+			case SHOW_RESISTANCE:
+				TheTransitionHandler->setGroup("MainMenuFactionResistance");
 				break;
-			case SHOW_USA:
+			case SHOW_WEST:
 				TheTransitionHandler->setGroup("MainMenuFactionUS");
 				break;
 			case SHOW_SKIRMISH:
@@ -1148,12 +1148,12 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				//showSelectiveButtons(SHOW_NONE);
 			}
 			
-			else if(controlID == buttonUSAID)
+			else if(controlID == buttonWestID)
 			{
 				if(dontAllowTransitions && !campaignSelected)
 				{
 					showLogo = TRUE;
-					showSide = SHOW_USA;
+					showSide = SHOW_WEST;
 				}
 
 				if(campaignSelected || dontAllowTransitions)
@@ -1163,39 +1163,39 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				TheTransitionHandler->setGroup("MainMenuFactionUS");
 //				showLogo = TRUE;
 //				showFrames = 0;
-//				showSide = SHOW_USA;
+//				showSide = SHOW_WEST;
 
 			}
-			else if(controlID == buttonGLAID)
+			else if(controlID == buttonResistanceID)
 			{
 				if(dontAllowTransitions && !campaignSelected)
 				{
 					showLogo = TRUE;
-					showSide = SHOW_GLA;
+					showSide = SHOW_RESISTANCE;
 				}
 
 				if(campaignSelected || dontAllowTransitions)
 					break;
 				//TheTransitionHandler->remove("MainMenuSinglePlayerMenu");
-				TheTransitionHandler->setGroup("MainMenuFactionGLA");
+				TheTransitionHandler->setGroup("MainMenuFactionResistance");
 //				showLogo = TRUE;
 //				showFrames = 0;
-//				showSide = SHOW_GLA;
+//				showSide = SHOW_RESISTANCE;
 			}
-			else if(controlID == buttonChinaID)
+			else if(controlID == buttonEastID)
 			{
 				if(dontAllowTransitions && !campaignSelected)
 				{
 					showLogo = TRUE;
-					showSide = SHOW_CHINA;
+					showSide = SHOW_EAST;
 				}
 				if(campaignSelected || dontAllowTransitions)
 					break;
 				//TheTransitionHandler->remove("MainMenuSinglePlayerMenu");
-				TheTransitionHandler->setGroup("MainMenuFactionChina");
+				TheTransitionHandler->setGroup("MainMenuFactionEast");
 //				showLogo = TRUE;
 //				showFrames = 0;
-//				showSide = SHOW_CHINA;
+//				showSide = SHOW_EAST;
 			}
 			
 		break;
@@ -1262,7 +1262,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				TheTransitionHandler->reverse("MainMenuFactionSkirmish");
 				//showSelectiveButtons(SHOW_NONE);
 			}
-			else if(controlID == buttonUSAID)
+			else if(controlID == buttonWestID)
 			{
 				if(dontAllowTransitions && !campaignSelected && showLogo)
 				{
@@ -1275,7 +1275,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				
 				//showSelectiveButtons(SHOW_NONE);
 			}
-			else if(controlID == buttonGLAID)
+			else if(controlID == buttonResistanceID)
 			{
 				if(dontAllowTransitions && !campaignSelected && showLogo)
 				{
@@ -1284,10 +1284,10 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				}
 				if(campaignSelected || dontAllowTransitions)
 					break;
-				TheTransitionHandler->reverse("MainMenuFactionGLA");
+				TheTransitionHandler->reverse("MainMenuFactionResistance");
 				//showSelectiveButtons(SHOW_NONE);
 			}
-			else if(controlID == buttonChinaID)
+			else if(controlID == buttonEastID)
 			{
 				if(dontAllowTransitions && !campaignSelected && showLogo)
 				{
@@ -1296,7 +1296,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				}
 				if(campaignSelected || dontAllowTransitions)
 					break;
-				TheTransitionHandler->reverse("MainMenuFactionChina");
+				TheTransitionHandler->reverse("MainMenuFactionEast");
 				//showSelectiveButtons(SHOW_NONE);
 			}	
 		break;
@@ -1459,7 +1459,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				TheTransitionHandler->setGroup("MainMenuDifficultyMenuUS");
 				logoIsShown = FALSE;
 				showLogo = FALSE;
-				showSide = SHOW_USA;
+				showSide = SHOW_WEST;
 */
 				checkCDBeforeCampaign(DIFFICULTY_NORMAL);
 				break;
@@ -1583,13 +1583,13 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 
 //				setupGameStart(TheCampaignManager->getCurrentMap());
 			}
-*/			else if(controlID == buttonUSAID)
+*/			else if(controlID == buttonWestID)
 			{
 				if(campaignSelected || dontAllowTransitions)
 					break;
-				TheCampaignManager->setCampaign( "USA" );
+				TheCampaignManager->setCampaign( "West" );
 #ifdef _CAMPEA_DEMO
-				TheCampaignManager->setCampaign( "MD_USA_1_DEMO" );
+				TheCampaignManager->setCampaign( "MD_WEST_1_DEMO" );
 #endif
 				TheTransitionHandler->setGroup("MainMenuFactionUS");
 				TheTransitionHandler->remove("MainMenuFactionUS", TRUE);
@@ -1601,7 +1601,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				campaignSelected = TRUE;
 				logoIsShown = FALSE;
 				showLogo = FALSE;
-				showSide = SHOW_USA;
+				showSide = SHOW_WEST;
 //				launchChallengeMenu = FALSE;
 //				WindowLayout *layout = NULL;
 //				layout = TheWindowManager->winCreateLayout( AsciiString( "Menus/DifficultySelect.wnd" ) );
@@ -1611,25 +1611,25 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 
 //				setupGameStart(TheCampaignManager->getCurrentMap());
 			}
-			else if(controlID == buttonGLAID)
+			else if(controlID == buttonResistanceID)
 			{
 				if(campaignSelected || dontAllowTransitions)
 					break;
-				TheCampaignManager->setCampaign( "GLA" );
+				TheCampaignManager->setCampaign( "Resistance" );
 #ifdef _CAMPEA_DEMO
-				TheCampaignManager->setCampaign( "MD_USA_2_DEMO" );
+				TheCampaignManager->setCampaign( "MD_WEST_2_DEMO" );
 #endif
-				TheTransitionHandler->setGroup("MainMenuFactionGLA");
-				TheTransitionHandler->remove("MainMenuFactionGLA", TRUE);
-				GameWindow *win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionGLA"));
+				TheTransitionHandler->setGroup("MainMenuFactionResistance");
+				TheTransitionHandler->remove("MainMenuFactionResistance", TRUE);
+				GameWindow *win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionResistance"));
 				if(win)
 					win->winHide(TRUE);				
-				TheTransitionHandler->reverse("MainMenuSinglePlayerMenuBackGLA");
-				TheTransitionHandler->setGroup("MainMenuDifficultyMenuGLA");
+				TheTransitionHandler->reverse("MainMenuSinglePlayerMenuBackResistance");
+				TheTransitionHandler->setGroup("MainMenuDifficultyMenuResistance");
 				campaignSelected = TRUE;
 				logoIsShown = FALSE;
 				showLogo = FALSE;
-				showSide = SHOW_GLA;
+				showSide = SHOW_RESISTANCE;
 //				launchChallengeMenu = FALSE;
 //				WindowLayout *layout = NULL;
 //				layout = TheWindowManager->winCreateLayout( AsciiString( "Menus/DifficultySelect.wnd" ) );
@@ -1639,25 +1639,25 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 
 //				setupGameStart(TheCampaignManager->getCurrentMap());
 			}
-			else if(controlID == buttonChinaID)
+			else if(controlID == buttonEastID)
 			{
 				if(campaignSelected || dontAllowTransitions)
 					break;
-				TheCampaignManager->setCampaign( "China" );
+				TheCampaignManager->setCampaign( "East" );
 #ifdef _CAMPEA_DEMO
-				TheCampaignManager->setCampaign( "MD_GLA_3_DEMO" );
+				TheCampaignManager->setCampaign( "MD_RESISTANCE_3_DEMO" );
 #endif
-				TheTransitionHandler->setGroup("MainMenuFactionChina");
-				TheTransitionHandler->remove("MainMenuFactionChina", TRUE);
-				GameWindow *win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionChina"));
+				TheTransitionHandler->setGroup("MainMenuFactionEast");
+				TheTransitionHandler->remove("MainMenuFactionEast", TRUE);
+				GameWindow *win = TheWindowManager->winGetWindowFromId(parentMainMenu, TheNameKeyGenerator->nameToKey("MainMenu.wnd:WinFactionEast"));
 				if(win)
 					win->winHide(TRUE);				
-				TheTransitionHandler->reverse("MainMenuSinglePlayerMenuBackChina");
-				TheTransitionHandler->setGroup("MainMenuDifficultyMenuChina");
+				TheTransitionHandler->reverse("MainMenuSinglePlayerMenuBackEast");
+				TheTransitionHandler->setGroup("MainMenuDifficultyMenuEast");
 				campaignSelected = TRUE;
 				logoIsShown = FALSE;
 				showLogo = FALSE;
-				showSide = SHOW_CHINA;
+				showSide = SHOW_EAST;
 //				launchChallengeMenu = FALSE;
 //				WindowLayout *layout = NULL;
 //				layout = TheWindowManager->winCreateLayout( AsciiString( "Menus/DifficultySelect.wnd" ) );
@@ -1720,17 +1720,17 @@ void diffReverseSide( void )
 		TheTransitionHandler->reverse("MainMenuDifficultyMenuTrainingBack");
 		TheTransitionHandler->setGroup("MainMenuSinglePlayerTrainingMenuFromDiff");
 		break;
-	case SHOW_USA:
+	case SHOW_WEST:
 		TheTransitionHandler->reverse("MainMenuDifficultyMenuUSBack");
-		TheTransitionHandler->setGroup("MainMenuSinglePlayerUSAMenuFromDiff");
+		TheTransitionHandler->setGroup("MainMenuSinglePlayerWestMenuFromDiff");
 		break;
-	case SHOW_GLA:
-		TheTransitionHandler->reverse("MainMenuDifficultyMenuGLABack");
-		TheTransitionHandler->setGroup("MainMenuSinglePlayerGLAMenuFromDiff");
+	case SHOW_RESISTANCE:
+		TheTransitionHandler->reverse("MainMenuDifficultyMenuResistanceBack");
+		TheTransitionHandler->setGroup("MainMenuSinglePlayerResistanceMenuFromDiff");
 		break;
-	case SHOW_CHINA:
-		TheTransitionHandler->reverse("MainMenuDifficultyMenuChinaBack");
-		TheTransitionHandler->setGroup("MainMenuSinglePlayerChinaMenuFromDiff");
+	case SHOW_EAST:
+		TheTransitionHandler->reverse("MainMenuDifficultyMenuEastBack");
+		TheTransitionHandler->setGroup("MainMenuSinglePlayerEastMenuFromDiff");
 
 		break;
 	}

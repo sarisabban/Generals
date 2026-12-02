@@ -123,22 +123,6 @@ VideoBuffer::VideoBuffer( Type format)
 // VideoBuffer::Rect
 //============================================================================
 
-RectClass VideoBuffer::Rect( Real x1, Real y1, Real x2, Real y2 )
-{
-	RectClass rect(0,0,0,0);
-
-	if ( valid() )
-	{
-		rect.Set( 
-						((Real)m_width/(Real)m_textureWidth)*x1, ((Real)m_height/(Real)m_textureHeight)*y1, 
-						((Real)m_width/(Real)m_textureWidth)*x2, ((Real)m_height/(Real)m_textureHeight)*y2
-					);
-	}
-
-	return rect;
-
-}
-
 //============================================================================
 // VideoBuffer::free
 //============================================================================

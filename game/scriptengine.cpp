@@ -5642,64 +5642,6 @@ void ScriptEngine::update( void )
 }  // end update
 
 //-------------------------------------------------------------------------------------------------
-/** getStats */
-//-------------------------------------------------------------------------------------------------
-AsciiString ScriptEngine::getStats(Real *curTimePtr, Real *script1Time, Real *script2Time)
-{
-	*curTimePtr = 0;
-	*script1Time = 0;
-	*script2Time = 0;
-	AsciiString msg = "Script Engine Profiling disabled.";
-#ifdef SPECIAL_SCRIPT_PROFILING
-#ifdef DEBUG_LOGGING
-	msg = "#1-";
-	*curTimePtr = (Real)m_curUpdateTime;
-	Int numToDump;
-	Int i;
-	if (TheSidesList) {
-		for (numToDump=0; numToDump<2; numToDump++) {
-			Real maxTime = 0;
-			Script *maxScript = NULL;
-			/* Run through scripts & set condition team names. */
-			for (i=0; i<TheSidesList->getNumSides(); i++) {
-				ScriptList *pSL = TheSidesList->getSideInfo(i)->getScriptList();
-				if (!pSL) continue;
-				if (pSL == NULL) continue;
-				Script *pScr;
-				for (pScr = pSL->getScript(); pScr; pScr=pScr->getNext()) {
-					if (pScr->getCurTime()>maxTime) {
-						maxTime = pScr->getCurTime();
-						maxScript = pScr;
-					}
-				}
-				ScriptGroup *pGroup;
-				for (pGroup = pSL->getScriptGroup(); pGroup; pGroup=pGroup->getNext()) {
-					for (pScr = pGroup->getScript(); pScr; pScr=pScr->getNext()) {
-						if (pScr->getCurTime()>maxTime) {
-							maxTime = pScr->getCurTime();
-							maxScript = pScr;
-						}
-					}
-				}
-			}
-			if (maxScript) {
-				if (numToDump == 0) {
-					*script1Time = maxTime;
-				}	else {
-					*script2Time = maxTime;
-					msg.concat(", #2-");
-				}
-				msg.concat(maxScript->getName());
-				maxScript->setCurTime(0); // reset to 0.
-			}
-		}
-	}
-#endif
-#endif
-	return msg;
-}  // end getStats
-
-//-------------------------------------------------------------------------------------------------
 /** startQuickEndGameTimer */
 //-------------------------------------------------------------------------------------------------
 void ScriptEngine::startQuickEndGameTimer( void )
@@ -5787,14 +5729,14 @@ void ScriptEngine::clearFlag(const AsciiString &name)
 //-------------------------------------------------------------------------------------------------
 void ScriptEngine::clearTeamFlags(void)
 {
-	clearFlag("USA Team is Building");
-	clearFlag("USA Air Team Is Building");
-	clearFlag("USA Inf Team Is Building");
-	clearFlag("China Team is Building");
-	clearFlag("China Air Team Is Building");
-	clearFlag("China Inf Team Is Building");
-	clearFlag("GLA Team is Building");
-	clearFlag("GLA Inf Team is Building");
+	clearFlag("West Team is Building");
+	clearFlag("West Air Team Is Building");
+	clearFlag("West Inf Team Is Building");
+	clearFlag("East Team is Building");
+	clearFlag("East Air Team Is Building");
+	clearFlag("East Inf Team Is Building");
+	clearFlag("Resistance Team is Building");
+	clearFlag("Resistance Inf Team is Building");
 
 }  // end clearTeamFlags
 
@@ -7149,7 +7091,7 @@ void ScriptEngine::removeObjectFromCache( Object* pDeadObject )
 //-------------------------------------------------------------------------------------------------
 /** Kris:
 		Looks for existing cached object with same name and replaces that object point with the supplied one. 
-		This is an important feature for units that change into something else. Good examples include terrorists
+		This is an important feature for units that change into something else. Good examples include resistance
 		entering a vehicle to convert it to a carbomb, pilots adding veterancy to vehicles, hijackers stealing
 		vehicles, and infantry taking over disabled vehicles.
 */
@@ -7774,11 +7716,6 @@ void ScriptEngine::appendSequentialScript(const SequentialScript *scriptToSequen
 	// do not delete either of these here. 
 }
 
-void ScriptEngine::removeSequentialScript(SequentialScript *scriptToRemove)
-{
-	
-}
-
 void ScriptEngine::removeAllSequentialScripts(Object *obj)
 {
 	if (!obj) {
@@ -8094,18 +8031,6 @@ ScriptEngine::VecSequentialScriptPtrIt ScriptEngine::cleanupSequentialScript(Vec
 	}
 
 	return it;
-}
-
-Bool ScriptEngine::hasUnitCompletedSequentialScript( Object *object, const AsciiString& sequentialScriptName )
-{
-
-	return FALSE;
-}
-
-Bool ScriptEngine::hasTeamCompletedSequentialScript( Team *team, const AsciiString& sequentialScriptName )
-{
-
-	return FALSE;
 }
 
 Bool ScriptEngine::getEnableVTune() const
@@ -8516,11 +8441,6 @@ void ScriptEngine::AppendDebugMessage(const AsciiString& strToAdd, Bool forcePau
 	msg.format("%d ", TheGameLogic->getFrame());
 	msg.concat(strToAdd);
 	((funcptr)proc)(msg.str());
-}
-
-void ScriptEngine::AdjustDebugVariableData(const AsciiString& variableName, Int value, Bool forcePause)
-{
-	_adjustVariable(variableName, value, (forcePause != 0));
 }
 
 // ------------------------------------------------------------------------------------------------

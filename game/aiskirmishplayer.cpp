@@ -141,7 +141,7 @@ void AISkirmishPlayer::processBaseBuilding( void )
 					priorID = info->getObjectID();
 					info->setObjectID(INVALID_ID);
 					info->setObjectTimestamp(TheGameLogic->getFrame()+1);
-					// Scan for a GLA hole.	KINDOF_REBUILD_HOLE
+					// Scan for a Resistance hole.	KINDOF_REBUILD_HOLE
 					Object *obj;
 					for( obj = TheGameLogic->getFirstObject(); obj; obj = obj->getNextObject() ) { 
 						if (!obj->isKindOf(KINDOF_REBUILD_HOLE)) continue;
@@ -770,13 +770,12 @@ Bool AISkirmishPlayer::checkBridges(Object *unit, Waypoint *way)
 	Build a specific team.  If priorityBuild, put at front of queue with priority set.
 	*/
 Bool AISavingForBase(Player *p);	// (aiplayer.cpp)
-AsciiString AIGeneralVariantName(const Player *player, const AsciiString &name);	// (aiplayer.cpp)
 // (port) after 8 minutes with its tech building up, every other minute it builds only teams with its dear late units
 // (1300 and more) and saves for them, else its cheap teams spend all it has and the late units never come
 static Bool savingForLateUnits(Player *p, TeamPrototype *proto)
 {
 	const UnsignedInt now = TheGameLogic->getFrame();
-	const UnsignedInt from = p->getSide().compare("Terrorists") == 0 ? 300 : 480;	// (port: the Terrorists' late units need two tech buildings; they start saving sooner)
+	const UnsignedInt from = p->getSide().compare("Resistance") == 0 ? 300 : 480;	// (port: the Resistance's late units need two tech buildings; they start saving sooner)
 	if (now < (UnsignedInt)(LOGICFRAMES_PER_SECOND * from) || (now / (LOGICFRAMES_PER_SECOND * 60)) % 2 == 0) return FALSE;
 	Bool tech = FALSE;
 	for (Object *o = TheGameLogic->getFirstObject(); o && !tech; o = o->getNextObject())
@@ -786,7 +785,7 @@ static Bool savingForLateUnits(Player *p, TeamPrototype *proto)
 	Int dearest = 0;
 	const TCreateUnitsInfo *ui = &proto->getTemplateInfo()->m_unitsInfo[0];
 	for (Int i = 0; i < proto->getTemplateInfo()->m_numUnitsInfo; ++i)
-		if (const ThingTemplate *t = TheThingFactory->findTemplate(AIGeneralVariantName(p, ui[i].unitThingName)))
+		if (const ThingTemplate *t = TheThingFactory->findTemplate(ui[i].unitThingName))
 			if (p->canBuild(t)) dearest = std::max(dearest, t->calcCostToBuild(p));
 	return dearest < 1300;
 }
@@ -1220,7 +1219,6 @@ void AISkirmishPlayer::adjustBuildList(BuildListInfo *list)
 {
 	Bool foundStart = false;
 	Coord3D startPos;
-	AsciiString startName;	// (port: the starting headquarters' kind: a sub-general's own)
 	
 	// Find our command center location.
 	Object *obj;
@@ -1233,7 +1231,6 @@ void AISkirmishPlayer::adjustBuildList(BuildListInfo *list)
 			if (obj->isKindOf(KINDOF_COMMANDCENTER)) {
 				foundStart = true;
 				startPos = *obj->getPosition();
-				startName = obj->getTemplate()->getName();
 				m_player->onStructureUndone(obj);
 				TheAI->pathfinder()->removeObjectFromPathfindMap(obj);
 				TheGameLogic->destroyObject(obj);
@@ -1255,9 +1252,7 @@ void AISkirmishPlayer::adjustBuildList(BuildListInfo *list)
 			foundInBuildList = true;
 			buildPos = *cur->getLocation();
 			cur->setInitiallyBuilt(true);
-			if (startName.isNotEmpty()) cur->setTemplateName(startName);	// (port: rebuild the same one)
 		}
-		else cur->setTemplateName(AIGeneralVariantName(m_player, cur->getTemplateName()));	// (port: a sub-general's own kind, if it has one)
 		cur = cur->getNext();
 	}
 	Region3D bounds;
@@ -1396,7 +1391,7 @@ Bool AISkirmishPlayer::computeSuperweaponTarget(const SpecialPowerTemplate *powe
 	Region2D bounds;
 	getPlayerStructureBounds(&bounds, playerNdx);
 
-	if( power->getSpecialPowerType() == SPECIAL_CLUSTER_MINES || power->getSpecialPowerType() == NUKE_SPECIAL_CLUSTER_MINES )
+	if( power->getSpecialPowerType() == SPECIAL_CLUSTER_MINES )
 	{
 		// hackus brutus - mine the entrances to our base.
 		AsciiString pathLabel;

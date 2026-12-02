@@ -59,7 +59,6 @@ bool open();
 // Gives the terminal back exactly as it was. Safe to call more than once and from
 // signal/crash handlers.
 void close();
-bool isScripted();
 
 // Once per game frame: reads the terminal size and the pending input. Returns false
 // after the scripted PORT_EXIT_FRAME.

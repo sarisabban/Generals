@@ -126,89 +126,6 @@ void Quaternion::Normalize()
 }
 
 /*********************************************************************************************** 
- * Q::Make_Closest -- Use nearest representation to the given quaternion.                      * 
- *                                                                                             * 
- * INPUT:                                                                                      * 
- *                                                                                             * 
- * OUTPUT:                                                                                     * 
- *                                                                                             * 
- * WARNINGS:                                                                                   * 
- *                                                                                             * 
- * HISTORY:                                                                                    * 
- *   02/28/1997 GH  : Created.                                                                 * 
- *=============================================================================================*/
-Quaternion & Quaternion::Make_Closest(const Quaternion & qto)
-{
-	float cos_t = qto.X * X + qto.Y * Y + qto.Z * Z + qto.W * W;
-
-	// if we are on opposite hemisphere from qto, negate ourselves
-	if (cos_t < 0.0) {
-		X = -X;
-		Y = -Y;
-		Z = -Z;
-		W = -W;
-	}
-	
-	return *this;
-}
-
-/*********************************************************************************************** 
- * Trackball -- Computes a "trackball" quaternion given 2D mouse coordinates                   * 
- *                                                                                             * 
- * INPUT:                                                                                      * 
- * x0,y0 - x1,y1 - "normalized" mouse coordinates for the mouse movement                       * 
- * sphsize - size of the trackball sphere                                                      * 
- *                                                                                             * 
- * OUTPUT:                                                                                     * 
- * a quaternion representing the rotation of a trackball                                       * 
- *                                                                                             * 
- * WARNINGS:                                                                                   * 
- *                                                                                             * 
- * HISTORY:                                                                                    * 
- *   02/28/1997 GH  : Created.                                                                 * 
- *=============================================================================================*/
-Quaternion Trackball(float x0, float y0, float x1, float y1, float sphsize)
-{
-	Vector3	a;
-	Vector3	p1;
-	Vector3	p2;
-	Vector3	d;	
-
-	float phi,t;
-
-	if ((x0 == x1) && (y0 == y1)) {
-		return Quaternion(0.0f, 0.0f, 0.0f, 1.0f);	// Zero rotation
-	}
-
-
-	// Compute z coordinates for projection of p1 and p2 to
-	// deformed sphere
-	p1[0] = x0;
-	p1[1] = y0;
-	p1[2] = project_to_sphere(sphsize, x0, y0);
-
-	p2[0] = x1;
-	p2[1] = y1;
-	p2[2] = project_to_sphere(sphsize, x1, y1);
-
-
-	// Find their cross product
-	Vector3::Cross_Product(p2,p1,&a);
-
-	// Compute how much to rotate
-	d = p1 - p2;
-	t = d.Length() / (2.0f * sphsize);
-
-	// Avoid problems with out of control values
-	if (t >  1.0f) t =  1.0f;
-	if (t < -1.0f) t = -1.0f;
-	phi = 2.0f * WWMath::Asin(t);
-
-	return Axis_To_Quat(a, phi);
-}
-
-
-/*********************************************************************************************** 
  * Axis_To_Quat -- Creates a quaternion given an axis and angle of rotation                    * 
  *                                                                                             * 
  * INPUT:                                                                                      * 
@@ -532,50 +449,6 @@ void Slerp(Quaternion& res, const Quaternion & p,const Quaternion & q,float alph
 }
 
 /***********************************************************************************************
- * Slerp_Setup -- Get ready to call "Cached_Slerp"                                             *
- *                                                                                             *
- * INPUT:                                                                                      *
- *                                                                                             *
- * OUTPUT:                                                                                     *
- *                                                                                             *
- * WARNINGS:                                                                                   *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   2/27/98    GTH : Created.                                                                 *
- *=============================================================================================*/
-void Slerp_Setup(const Quaternion & p,const Quaternion & q,SlerpInfoStruct * slerpinfo)
-{
-	float cos_t;
-	
-	assert(slerpinfo != NULL);
-
-	// cos theta = dot product of p and q
-	cos_t = p.X * q.X + p.Y * q.Y + p.Z * q.Z + p.W * q.W;
-
-	// if q is on opposite hemisphere from A, use -B instead
-	if (cos_t < 0.0f) {
-		cos_t = -cos_t;
-		slerpinfo->Flip = true;
-	} else {
-		slerpinfo->Flip = false;
-	}
-
-	if (1.0f - cos_t < SLERP_EPSILON) {
-
-		slerpinfo->Linear = true;
-		slerpinfo->Theta = 0.0f;
-		slerpinfo->SinT = 0.0f;
-
-	} else {
-
-		slerpinfo->Linear = false;
-		slerpinfo->Theta = WWMath::Acos(cos_t);
-		slerpinfo->SinT = WWMath::Sin(slerpinfo->Theta);
-	
-	}
-}
-
-/***********************************************************************************************
  * Cached_Slerp -- Quaternion slerping, optimized with cached values                           *
  *                                                                                             *
  * INPUT:                                                                                      *
@@ -791,63 +664,6 @@ Quaternion Build_Quaternion(const Matrix4x4 & mat)
 }
 
 
-/*********************************************************************************************** 
- * Build_Matrix -- Creates a Matrix from a Quaternion                                          * 
- *                                                                                             * 
- * INPUT:                                                                                      * 
- *                                                                                             * 
- * OUTPUT:                                                                                     * 
- *                                                                                             * 
- * WARNINGS:                                                                                   * 
- *                                                                                             * 
- * HISTORY:                                                                                    * 
- *   02/28/1997 GH  : Created.                                                                 * 
- *=============================================================================================*/
-Matrix3x3 Build_Matrix3(const Quaternion & q)
-{
-	Matrix3x3 m;
-
-	m[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
-	m[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
-	m[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
-
-	m[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
-	m[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
-	m[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
-
-	m[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
-	m[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
-	m[2][2] =(float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
-
-	return m;
-}
-
-Matrix4x4 Build_Matrix4(const Quaternion & q)
-{
-	Matrix4x4 m;
-
-	// initialize the rotation sub-matrix
-	m[0][0] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]));
-	m[0][1] = (float)(2.0 * (q[0] * q[1] - q[2] * q[3]));
-	m[0][2] = (float)(2.0 * (q[2] * q[0] + q[1] * q[3]));
-
-	m[1][0] = (float)(2.0 * (q[0] * q[1] + q[2] * q[3]));
-	m[1][1] = (float)(1.0 - 2.0f * (q[2] * q[2] + q[0] * q[0]));
-	m[1][2] = (float)(2.0 * (q[1] * q[2] - q[0] * q[3]));
-
-	m[2][0] = (float)(2.0 * (q[2] * q[0] - q[1] * q[3]));
-	m[2][1] = (float)(2.0 * (q[1] * q[2] + q[0] * q[3]));
-	m[2][2] = (float)(1.0 - 2.0 * (q[1] * q[1] + q[0] * q[0]));
-
-	// no translation
-	m[0][3] = m[1][3] = m[2][3] = 0.0f;
-
-	// last row
-	m[3][0] = m[3][1] = m[3][2] = 0.0f;
-	m[3][3] = 1.0f;
-	return m;
-}
-  
 void Quaternion::Rotate_X(float theta)
 {
 	// TODO: optimize this 
@@ -881,16 +697,4 @@ float project_to_sphere(float r, float x, float y)
 
 	return z;
 }
-
-
-void Quaternion::Randomize(void)
-{
-	X = ((float) (rand() & 0xFFFF)) / 65536.0f;
-	Y = ((float) (rand() & 0xFFFF)) / 65536.0f;
-	Z = ((float) (rand() & 0xFFFF)) / 65536.0f;
-	W = ((float) (rand() & 0xFFFF)) / 65536.0f;
-	
-	Normalize();
-}
-
 

@@ -199,33 +199,6 @@ GameFont *HeaderTemplateManager::getFontFromTemplate( AsciiString name )
 	return ht->m_font;
 }
 
-HeaderTemplate *HeaderTemplateManager::getFirstHeader( void )
-{
-	HeaderTemplateListIt it = m_headerTemplateList.begin();
-	if( it == m_headerTemplateList.end())
-		return NULL;
-
-	return *it;
-}
-
-HeaderTemplate *HeaderTemplateManager::getNextHeader( HeaderTemplate *ht )
-{
-	HeaderTemplateListIt it = m_headerTemplateList.begin();
-	while(it != m_headerTemplateList.end())
-	{
-		if(*it == ht)
-		{
-			++it;
-			if( it == m_headerTemplateList.end())
-				return NULL;
-			return *it;
-		}
-		++it;
-	}
-	return NULL;
-
-}
-
 void HeaderTemplateManager::headerNotifyResolutionChange( void )
 {
 	populateGameFonts();

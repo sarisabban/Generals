@@ -435,11 +435,11 @@ Bool Eva::shouldPlayLowPower( Player *localPlayer )
 
 	// @todo make eva sensitive to whether player can do anything about it...
 	// "Low power, Low power, Low power, yadda yadda yadda..."
-	//const ThingTemplate *chinaReactorTemplate = findTemplate(;
-	//const ThingTemplate *americanReactorTemplate;
-	//if ( chinaReactorTemplate && americanReactorTemplate )
+	//const ThingTemplate *eastReactorTemplate = findTemplate(;
+	//const ThingTemplate *westReactorTemplate;
+	//if ( eastReactorTemplate && westReactorTemplate )
 	//{
-	//	if ( ! (localPlayer->canBuild(chinaReactorTemplate) || localPlayer->canBuild(americanReactorTemplate)) )
+	//	if ( ! (localPlayer->canBuild(eastReactorTemplate) || localPlayer->canBuild(westReactorTemplate)) )
 	//		return FALSE
 	//}
 

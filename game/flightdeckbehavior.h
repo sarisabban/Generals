@@ -160,7 +160,6 @@ private:
 	Bool isAbleToGiveUpParkingSpace( Object *jet );
 	Bool isAbleToMoveForward( const Object &jet ) const;
 	Bool isInPositionToTakeoff( const Object &jet ) const;
-	void validateAssignments();
 	void propagateOrdersToPlanes();
 	void propagateOrderToSpecificPlane( Object *jet );
 	Bool hasTakeoffOrders();

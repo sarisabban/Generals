@@ -85,7 +85,7 @@ enum KindOfType : int
 	KINDOF_CASH_GENERATOR,					///< used to check if the unit generates cash... checked by cash hackers and whatever else comes up
 	KINDOF_DRAWABLE_ONLY,						///< template is used only to create drawables (not Objects)
 	KINDOF_MP_COUNT_FOR_VICTORY,		///< If a player loses all his buildings that have this kindof in a multiplayer game, he loses.
-	KINDOF_REBUILD_HOLE,						///< a GLA rebuild hole
+	KINDOF_REBUILD_HOLE,						///< a Resistance rebuild hole
 	KINDOF_SCORE,										///< Object counts for Multiplayer scores, and short-game calculations (for buildings)
 	KINDOF_SCORE_CREATE,						///< Object only counts for multiplayer score for creation.
 	KINDOF_SCORE_DESTROY,						///< Object only counts for multiplayer score for destruction.
@@ -96,8 +96,8 @@ enum KindOfType : int
 	KINDOF_CAN_SURRENDER,						///< object that can surrender
 #endif
 	KINDOF_CAN_BE_REPULSED,					///< object that runs away from a repulsor object.
-	KINDOF_MOB_NEXUS,					      ///< object that cooyrdinates the members of a mob (i.e. GLAInfantryAngryMob)
-	KINDOF_IGNORED_IN_GUI,					///< object that is the members of a mob (i.e. GLAInfantryAngryMob)
+	KINDOF_MOB_NEXUS,					      ///< object that cooyrdinates the members of a mob (i.e. ResistanceInfantryAngryMob)
+	KINDOF_IGNORED_IN_GUI,					///< object that is the members of a mob (i.e. ResistanceInfantryAngryMob)
 	KINDOF_CRATE,										///< a bonus crate
 	KINDOF_CAPTURABLE,							///< is "capturable" even if not an enemy (should generally be used only for structures, eg, Tech bldgs)
 	KINDOF_CLEARED_BY_BUILD,				///< is auto-cleared from the map when built over via construction

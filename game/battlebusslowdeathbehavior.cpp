@@ -257,7 +257,7 @@ UpdateSleepTime BattleBusSlowDeathBehavior::update( void )
 			else if( TheGameLogic->getFrame() > m_penaltyDeathFrame )
 			{
 				// No salvation, see if the timer is up to be killed.  Penalty prevents effects, Extra 4 prevents this die module from recalling.
-				// Can't use Suicided death because a Terrorist actually inflicts Suicide deaths on others.
+				// Can't use Suicided death because a Resistance actually inflicts Suicide deaths on others.
 				me->kill(DAMAGE_PENALTY, DEATH_EXTRA_4);
 				return UPDATE_SLEEP_FOREVER;// Forever, since we are dead and some other death module is in charge
 			}

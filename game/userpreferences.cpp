@@ -321,13 +321,6 @@ Int QuickMatchPreferences::getMaxDisconnects( void )
 	return atoi(it->second.str());
 }
 
-void QuickMatchPreferences::setMaxPoints(Int val)
-{
-	AsciiString strVal;
-	strVal.format("%d", val);
-	(*this)["MaxPoints"] = strVal;
-}
-
 Int QuickMatchPreferences::getMaxPoints( void )
 {
 	QuickMatchPreferences::const_iterator it = find("MaxPoints");
@@ -338,33 +331,9 @@ Int QuickMatchPreferences::getMaxPoints( void )
 	return atoi(it->second.str());
 }
 
-void QuickMatchPreferences::setMinPoints(Int val)
-{
-	AsciiString strVal;
-	strVal.format("%d", val);
-	(*this)["MinPoints"] = strVal;
-}
-
 Int QuickMatchPreferences::getMinPoints( void )
 {
 	QuickMatchPreferences::const_iterator it = find("MinPoints");
-	if (it == end())
-	{
-		return 0;
-	}
-	return atoi(it->second.str());
-}
-
-void QuickMatchPreferences::setWaitTime(Int val)
-{
-	AsciiString strVal;
-	strVal.format("%d", val);
-	(*this)["WaitTime"] = strVal;
-}
-
-Int QuickMatchPreferences::getWaitTime( void )
-{
-	QuickMatchPreferences::const_iterator it = find("WaitTime");
 	if (it == end())
 	{
 		return 0;
@@ -491,29 +460,6 @@ void CustomMatchPreferences::setPreferredColor(Int val)
 	AsciiString s;
 	s.format("%d", val);
 	(*this)["Color"] = s;
-}
-
-Int CustomMatchPreferences::getChatSizeSlider(void)
-{
-	Int ret;
-	CustomMatchPreferences::const_iterator it = find("ChatSlider");
-	if (it == end())
-	{
-		return 45;
-	}
-
-	ret = atoi(it->second.str());
-	if (ret < 0 || ret > 100)
-		ret = 45;
-
-	return ret;
-}
-
-void CustomMatchPreferences::setChatSizeSlider(Int val)
-{
-	AsciiString s;
-	s.format("%d", val);
-	(*this)["ChatSlider"] = s;
 }
 
 Int CustomMatchPreferences::getPreferredFaction(void)
@@ -739,7 +685,7 @@ void CustomMatchPreferences::setStartingCash( const Money & startingCash )
 
 static const char limitFactionsKey[] = "LimitArmies";
 
-// Prefers to only use the original 3 sides, not USA Air Force General, GLA Toxin General, et al
+// Prefers to only use the 3 main sides
 Bool CustomMatchPreferences::getFactionsLimited(void) const
 {
   const_iterator it = find(limitFactionsKey);

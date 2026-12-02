@@ -183,31 +183,6 @@ PersistFactoryClass * SaveLoadSystemClass::Find_Persist_Factory(uint32 chunk_id)
 	return fact;
 }
 
-bool SaveLoadSystemClass::Is_Post_Load_Callback_Registered(PostLoadableClass * obj)
-{
-	// obsolete!
-	bool retval = false;
-
-	SLNode<PostLoadableClass> *list_node = NULL;
-	for (	list_node = PostLoadList.Head();
-			retval == false && list_node != NULL;
-			list_node = list_node->Next())
-	{
-		retval = (list_node->Data() == obj);
-	}
-
-	return retval;
-}
-
-void SaveLoadSystemClass::Register_Post_Load_Callback(PostLoadableClass * obj)
-{
-	WWASSERT(obj != NULL);
-	if (!obj->Is_Post_Load_Registered()) {
-		obj->Set_Post_Load_Registered(true);
-		PostLoadList.Add_Head(obj);
-	}
-}
-
 void SaveLoadSystemClass::Register_Pointer (void *old_pointer, void *new_pointer)
 {
 	PointerRemapper.Register_Pointer(old_pointer,new_pointer);
@@ -299,10 +274,4 @@ void SaveLoadSystemClass::Unlink_Factory(PersistFactoryClass * fact)
 	}
 
 	fact->NextFactory = NULL;
-}
-
-void Force_Link_WWSaveLoad (void)
-{
-	FORCE_LINK( Twiddler );
-	return ;
 }

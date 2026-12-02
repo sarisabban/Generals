@@ -60,7 +60,7 @@ template<> const char* SpecialPowerMaskType::s_bitNameList[] =
 
 	//Superweapons
 	"SPECIAL_DAISY_CUTTER", 
-	"SPECIAL_PARADROP_AMERICA", 
+	"SPECIAL_PARADROP_WEST", 
 	"SPECIAL_CARPET_BOMB", 
 	"SPECIAL_CLUSTER_MINES", 
 	"SPECIAL_EMP_PULSE", 
@@ -69,7 +69,7 @@ template<> const char* SpecialPowerMaskType::s_bitNameList[] =
 	"SPECIAL_NEUTRON_MISSILE", 
 	"SPECIAL_SPY_SATELLITE", 
 	"SPECIAL_DEFECTOR",
-	"SPECIAL_TERROR_CELL", 
+	"SPECIAL_RESISTANCE_CELL", 
 	"SPECIAL_AMBUSH", 
 	"SPECIAL_BLACK_MARKET_NUKE",
 	"SPECIAL_ANTHRAX_BOMB",
@@ -111,26 +111,14 @@ template<> const char* SpecialPowerMaskType::s_bitNameList[] =
 	"SPECIAL_FRENZY",
 	"SPECIAL_SNEAK_ATTACK",
 
-	"SPECIAL_CHINA_CARPET_BOMB",
-	"EARLY_SPECIAL_CHINA_CARPET_BOMB",
+	"SPECIAL_EAST_CARPET_BOMB",
+	"EARLY_SPECIAL_EAST_CARPET_BOMB",
 	"SPECIAL_LEAFLET_DROP",
 	"EARLY_SPECIAL_LEAFLET_DROP",
 	"EARLY_SPECIAL_FRENZY",
 	"SPECIAL_COMMUNICATIONS_DOWNLOAD",
 	"EARLY_SPECIAL_REPAIR_VEHICLES",
-	"SPECIAL_TANK_PARADROP",
-	"SUPW_SPECIAL_PARTICLE_UPLINK_CANNON",
-	"AIRF_SPECIAL_DAISY_CUTTER",
-	"NUKE_SPECIAL_CLUSTER_MINES",
-	"NUKE_SPECIAL_NEUTRON_MISSILE",
-	"AIRF_SPECIAL_A10_THUNDERBOLT_STRIKE",
-	"AIRF_SPECIAL_SPECTRE_GUNSHIP",
-	"INFA_SPECIAL_PARADROP_AMERICA",
-	"SLTH_SPECIAL_GPS_SCRAMBLER",
-	"AIRF_SPECIAL_CARPET_BOMB",
-	"SUPR_SPECIAL_CRUISE_MISSILE",
-	"LAZR_SPECIAL_PARTICLE_UPLINK_CANNON",
-	"SUPW_SPECIAL_NEUTRON_MISSILE",
+	"SPECIAL_UNIT_DROP",
 	
 	"SPECIAL_BATTLESHIP_BOMBARDMENT",
 
@@ -295,29 +283,6 @@ const SpecialPowerTemplate *SpecialPowerStore::findSpecialPowerTemplateByID( Uns
 	return NULL;  // not found
 
 }
-
-//-------------------------------------------------------------------------------------------------
-/** Find a special power template given index (WB) */
-//-------------------------------------------------------------------------------------------------
-const SpecialPowerTemplate *SpecialPowerStore::getSpecialPowerTemplateByIndex( UnsignedInt index )
-{
-
-	if (index >= 0 && index < m_specialPowerTemplates.size())
-		return m_specialPowerTemplates[ index ];
-
-	return NULL;  // not found
-
-}  // end getSpecialPowerTemplateByIndex
-
-//-------------------------------------------------------------------------------------------------
-/** Return the size of the store (WB) */
-//-------------------------------------------------------------------------------------------------
-Int SpecialPowerStore::getNumSpecialPowers( void )
-{
-
-	return m_specialPowerTemplates.size();
-
-}  // end getNumSpecialPowers
 
 //-------------------------------------------------------------------------------------------------
 /** does the object (and therefore the player) meet all the requirements to use this power */

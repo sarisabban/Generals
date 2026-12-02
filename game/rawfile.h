@@ -122,12 +122,6 @@ class RawFileClass : public FileClass
 
 	protected:
 
-		/*
-		**	This function returns the largest size a low level DOS read or write may
-		**	perform. Larger file transfers are performed in chunks of this size or less.
-		*/
-		int Transfer_Block_Size(void);
-
 		int Raw_Seek(int pos, int dir=SEEK_CUR);
 		void Reset(void);
 

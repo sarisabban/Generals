@@ -68,7 +68,6 @@ public:
 	virtual HRESULT OnStatusUpdate( Int status );
 
 	virtual HRESULT downloadFile( AsciiString server, AsciiString username, AsciiString password, AsciiString file, AsciiString localfile, AsciiString regkey, Bool tryResume );
-	AsciiString getLastLocalFile( void );
 
 	Bool isDone( void ) { return m_sawEnd || m_wasError; }
 	Bool isOk( void ) { return m_sawEnd; }

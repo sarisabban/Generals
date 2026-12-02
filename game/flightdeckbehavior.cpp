@@ -509,31 +509,6 @@ Bool FlightDeckBehavior::reserveSpace(ObjectID id, Real parkingOffset, ParkingPl
 }
 
 //-------------------------------------------------------------------------------------------------
-void FlightDeckBehavior::validateAssignments()
-{
-	Int index = 0, index2 = 0;
-	for( std::vector<FlightDeckInfo>::const_iterator it = m_spaces.begin(); it != m_spaces.end(); it++, index++ )
-	{
-		ObjectID id = it->m_objectInSpace;
-		if( id != INVALID_ID )
-		{
-			for( std::vector<FlightDeckInfo>::const_iterator it2 = it; it2 != m_spaces.end(); it2++, index2++ )
-			{
-				if( it == it2 )
-				{
-					continue;
-				}
-				ObjectID id2 = it2->m_objectInSpace;
-				if( id == id2 )
-				{
-					DEBUG_CRASH( ("Aircraft %d assigned to multiple spaces %d and %d", id, index, index2 ) );
-				}
-			}
-		}
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
 void FlightDeckBehavior::calcPPInfo( ObjectID id, PPInfo *info )
 {
 	FlightDeckInfo *ppi = findPPI( id );

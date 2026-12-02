@@ -628,8 +628,6 @@ public:
 
 	Bool clientSafeQuickDoesPathExist( const LocomotorSet& locomotorSet, const Coord3D *from, const Coord3D *to );  ///< Can we build any path at all between the locations	(terrain & buildings check - fast)
 	Bool clientSafeQuickDoesPathExistForUI( const LocomotorSet& locomotorSet, const Coord3D *from, const Coord3D *to );  ///< Can we build any path at all between the locations	(terrain onlyk - fast)
-	Bool slowDoesPathExist( Object *obj, const Coord3D *from, 
-		const Coord3D *to, ObjectID ignoreObject=INVALID_ID );  ///< Can we build any path at all between the locations	(terrain, buildings & units check - slower)
 
 	Bool queueForPath(ObjectID id);	 ///< The object wants to request a pathfind, so put it on the list to process.
 	void processPathfindQueue(void); ///< Process some or all of the queued pathfinds.
@@ -765,9 +763,6 @@ protected:
 										const LocomotorSet& locomotorSet, Bool isHumanPlayer, 
 										Bool centerInCell, Int radius, const ICoord2D &startCellNdx,
 										const Object *obj, Int attackDistance);
-
- 	Bool pathDestination( Object *obj, const LocomotorSet& locomotorSet, Coord3D *dest, 
-		PathfindLayerEnum layer, const Coord3D *groupDest);	///< Checks cost between given locations
 
 	Int checkPathCost(Object *obj, const LocomotorSet& locomotorSet, const Coord3D *from, 
 		const Coord3D *to);

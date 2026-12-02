@@ -131,8 +131,6 @@ protected:
 	Bool checkKeyRepeat( void );  ///< check for repeating keys
 	UnsignedByte getKeyStatusData( UnsignedByte key );  ///< get key status
 	Bool getKeyStateBit( UnsignedByte key, Int bit );  ///< get key state bit
-	UnsignedInt getKeySequenceData( UnsignedByte key );  ///< get key sequence
-	void setKeyStateData( UnsignedByte key, UnsignedByte data );  ///< get key state
 
 	UnsignedShort m_modifiers;
 	// internal keyboard data members

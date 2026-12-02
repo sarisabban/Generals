@@ -137,9 +137,6 @@ public:
 	// sub_directory may be a semicolon seperated search path.  New files will always
 	//   go in the last dir in the path.
 	void						Get_Sub_Directory( StringClass& new_dir ) const;
-	void						Set_Sub_Directory( const char * sub_directory );
-	void						Prepend_Sub_Directory( const char * sub_directory );
-	void						Append_Sub_Directory( const char * sub_directory );
 	bool						Get_Strip_Path( void ) const								{ return IsStripPath; }
 	void						Set_Strip_Path( bool set )									{ IsStripPath = set; }
 	void						Reset_Sub_Directory( void )								{ SubDirectory = ""; }

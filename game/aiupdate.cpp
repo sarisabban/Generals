@@ -4751,7 +4751,7 @@ void AIUpdateInterface::evaluateMoraleBonus( void )
 			us->setWeaponBonusCondition( WEAPONBONUSCONDITION_NATIONALISM );
       // fanaticism
       if ( fanaticism )
-        us->setWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );// FOR THE NEW GC INFANTRY GENERAL
+        us->setWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
       else 
         us->clearWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
     }

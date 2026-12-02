@@ -123,15 +123,6 @@ void GameGetColorComponents( Color color,
 //	
 //}  // end GameGetColorComponents
 
-void GameGetColorComponentsReal( Color color, Real *red, Real *green, Real *blue, Real *alpha )
-{
-	*alpha	= ((color & 0xFF000000) >> 24) / 255.0f;
-	*red		= ((color & 0x00FF0000) >> 16) / 255.0f;
-	*green	= ((color & 0x0000FF00) >> 8) / 255.0f;
-	*blue		= (color & 0x000000FF) / 255.0f;
-}
-															
-
 Color GameDarkenColor( Color color, Int percent )
 {
 	// if they try to go to dark, just return their old color

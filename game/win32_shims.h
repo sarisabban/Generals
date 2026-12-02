@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	win32_shims.h: portable implementations of the small, pervasive Win32
@@ -49,7 +49,6 @@ inline DWORD GetLastError() { return (DWORD)errno; }
 inline void OutputDebugStringA(const char *s) { fputs(s, stderr); }
 inline void OutputDebugString(const char *s) { fputs(s, stderr); }
 inline void OutputDebugStringW(const char16_t *s) { fwprintf(stderr, u"%s", s); }
-bool IsDebuggerPresent();
 
 // --------------------------------------------------------------- text conversion
 // All narrow text is treated as UTF-8 (the original used the ANSI code page).
@@ -104,12 +103,8 @@ DWORD GetModuleFileName(HMODULE module, char *buf, DWORD size);
 #	include <sys/stat.h>
 #else
 void _splitpath(const char *path, char *drive, char *dir, char *fname, char *ext);
-void _makepath(char *path, const char *drive, const char *dir, const char *fname, const char *ext);
 char *_getcwd(char *buf, int size);
-int _chdir(const char *path);
 int _mkdir(const char *path);
-int _rmdir(const char *path);
-int _unlink(const char *path);
 #endif
 
 // --------------------------------------------------------------- <io.h> low-level I/O
@@ -134,8 +129,6 @@ int _close(int fd);
 int _read(int fd, void *buf, unsigned int count);
 int _write(int fd, const void *buf, unsigned int count);
 long _lseek(int fd, long offset, int origin);
-long _tell(int fd);
-long _filelength(int fd);
 int _access(const char *path, int mode);
 // fopen with Windows-style path resolution ('\\' separators, any letter case);
 // the engine builds user-data paths with backslashes and opens them with fopen.
@@ -152,7 +145,6 @@ BOOL FreeLibrary(HMODULE module);
 /// PORT: called after LoadLibrary loaded a module and before FreeLibrary unloads it
 /// (the game hosts tool modules' windows through this, see Port/D3D8/toolhost.h).
 typedef void (*Port_ModuleHook)(HMODULE module, BOOL loaded);
-void Port_SetModuleHook(Port_ModuleHook hook);
 
 // --------------------------------------------------------------- message boxes / windows
 #define MB_OK                0x00000000u
@@ -220,7 +212,6 @@ void *GlobalAlloc(UINT flags, size_t bytes);
 size_t GlobalSize(void *p);
 void *GlobalFree(void *p);
 void GetLocalTime(SYSTEMTIME *t);
-void GetSystemTime(SYSTEMTIME *t);
 
 // --------------------------------------------------------------- critical sections
 // Same lifecycle as Win32: storage only; InitializeCriticalSection constructs a
@@ -281,8 +272,6 @@ inline BOOL TryEnterCriticalSection(CRITICAL_SECTION *c) { return Port_CS(c).try
 #define VK_NUMLOCK 0x90
 #define VK_SCROLL  0x91
 /// Implemented by the platform keyboard backend (bit 0 = toggled, bit 15 = down).
-SHORT GetKeyState(int virtualKey);
-SHORT GetAsyncKeyState(int virtualKey);
 UINT GetDoubleClickTime();
 typedef struct PortHKL__ *HKL;
 HKL GetKeyboardLayout(DWORD thread);	///< low word = Windows LANGID of the user's language
@@ -366,13 +355,7 @@ typedef DWORD (WINAPI *LPTHREAD_START_ROUTINE)(void *param);
 HANDLE CreateThread(void *security, size_t stackSize, LPTHREAD_START_ROUTINE start, void *param, DWORD flags, unsigned long *threadId);
 /// Cannot forcibly stop a thread portably: the thread is abandoned (detached).
 BOOL TerminateThread(HANDLE thread, DWORD exitCode);
-BOOL GetExitCodeThread(HANDLE thread, DWORD *exitCode);
-BOOL SetThreadPriority(HANDLE thread, int priority);
-int GetThreadPriority(HANDLE thread);
 HANDLE GetCurrentThread();
-HANDLE CreateEvent(void *security, BOOL manualReset, BOOL initialState, const char *name);
-BOOL SetEvent(HANDLE event);
-BOOL ResetEvent(HANDLE event);
 DWORD WaitForSingleObject(HANDLE handle, DWORD milliseconds);
 BOOL CloseHandle(HANDLE handle);
 
@@ -392,7 +375,6 @@ BOOL CloseHandle(HANDLE handle);
 typedef HKEY *PHKEY;
 LONG RegOpenKeyEx(HKEY root, const char *subKey, DWORD options, DWORD access, PHKEY result);
 LONG RegCreateKeyEx(HKEY root, const char *subKey, DWORD reserved, const char *cls, DWORD options, DWORD access, void *security, PHKEY result, DWORD *disposition);
-LONG RegCreateKey(HKEY root, const char *subKey, PHKEY result);
 LONG RegQueryValueEx(HKEY key, const char *name, DWORD *reserved, DWORD *type, BYTE *data, DWORD *size);
 LONG RegSetValueEx(HKEY key, const char *name, DWORD reserved, DWORD type, const BYTE *data, DWORD size);
 LONG RegCloseKey(HKEY key);
@@ -400,7 +382,6 @@ LONG RegCloseKey(HKEY key);
 int _chmod(const char *path, int mode);
 #endif
 /// Minimised state of the game window (Platform::Window).
-BOOL IsIconic(HWND window);
 #define SEM_FAILCRITICALERRORS 0x0001
 #define SEM_NOOPENFILEERRORBOX 0x8000
 inline UINT SetErrorMode(UINT) { return 0; }
@@ -433,15 +414,12 @@ int GetDateFormat(DWORD locale, DWORD flags, const SYSTEMTIME *date, const char 
 #define GWL_EXSTYLE (-20)
 /// Client area of the game window (the platform window has no Win32 frame).
 BOOL GetClientRect(HWND window, RECT *rect);
-BOOL GetWindowRect(HWND window, RECT *rect);
 #ifndef PORT_WIN32UI	// tools: Port/Win32UI implements the real window tree
 inline LONG GetWindowLong(HWND, int) { return 0; }
 inline LONG SetWindowLong(HWND, int, LONG) { return 0; }
 inline BOOL AdjustWindowRect(RECT *, DWORD, BOOL) { return TRUE; }
 inline HWND GetDesktopWindow() { return (HWND)0; }
 #endif
-BOOL ClientToScreen(HWND window, POINT *point);
-BOOL ScreenToClient(HWND window, POINT *point);
 
 // --------------------------------------------------------------- BMP file structures
 #pragma pack(push, 2)
@@ -473,7 +451,6 @@ typedef UINT MMRESULT;
 #define SIZE_MINIMIZED 1
 #define SIZE_MAXIMIZED 2
 /// Posts a Quit event to Platform::Window.
-void PostQuitMessage(int exitCode);
 #ifndef PORT_WIN32UI	// tools: Port/Win32UI implements the real window tree
 inline LRESULT DefWindowProc(HWND, UINT, WPARAM, LPARAM) { return 0; }
 #endif
@@ -554,14 +531,8 @@ inline LRESULT DefWindowProc(HWND, UINT, WPARAM, LPARAM) { return 0; }
 #define GET_WHEEL_DELTA_WPARAM(wp) ((short)HIWORD(wp))
 
 // --------------------------------------------------------------- cursors (Port/Platform/pwindow.h)
-HCURSOR LoadCursorFromFile(const char *path);
-HCURSOR SetCursor(HCURSOR cursor);
-BOOL GetCursorPos(POINT *point);	///< client coordinates of the game window
 /// Set by Port/Win32UI: its desktop's cursor (real or injected) answers GetCursorPos.
 extern BOOL (*Port_GetCursorPosHook)(POINT *);
-BOOL SetCursorPos(int x, int y);
-BOOL ClipCursor(const RECT *rect);	///< non-null confines the cursor to the window
-int ShowCursor(BOOL show);
 
 // --------------------------------------------------------------- heaps
 #define HEAP_ZERO_MEMORY 0x00000008
@@ -598,9 +569,6 @@ struct _finddata_t {
 	unsigned long size;
 	char name[260];
 };
-intptr_t _findfirst(const char *pattern, struct _finddata_t *data);
-int _findnext(intptr_t handle, struct _finddata_t *data);
-int _findclose(intptr_t handle);
 #endif
 
 #endif

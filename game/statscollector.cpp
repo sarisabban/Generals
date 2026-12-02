@@ -201,20 +201,11 @@ void StatsCollector::update( void )
 	
 }
 
-void StatsCollector::incrementScrollMoveCount( void )
-{
-	++m_scrollMapCommands;
-}
-
 void StatsCollector::incrementAttackCount( void )
 {
 	++m_attackCommands;
 }
 
-void StatsCollector::incrementBuildCount( void )
-{
-	++m_buildCommands;
-}
 void StatsCollector::incrementMoveCount( void )
 {
 	++m_moveCommands;

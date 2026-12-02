@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	wire.h: the open lobby protocol (see PROTOCOL.md) shared by the client
@@ -124,7 +124,6 @@ private:
 /// else the "LobbyServer" setting, else localhost:28910.
 void ServerAddress(std::string &host, uint16_t &port);
 /// Overrides the address for this process (tests, command line).
-void SetServerAddress(const std::string &host, uint16_t port);
 const uint16_t kDefaultPort = 28910;
 
 // ------------------------------------------------------------------ hashing

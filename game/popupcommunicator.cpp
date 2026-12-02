@@ -84,14 +84,6 @@ void PopupCommunicatorShutdown( WindowLayout *layout, void *userData )
 }  // end PopupCommunicatorShutdown
 
 //-------------------------------------------------------------------------------------------------
-/** Popup Communicator update method */
-//-------------------------------------------------------------------------------------------------
-void PopupcommunicatorUpdate( WindowLayout *layout, void *userData )
-{
-
-}  // end PopupCommunicatorUpdate 
-
-//-------------------------------------------------------------------------------------------------
 /** Popup Communicator input callback */
 //-------------------------------------------------------------------------------------------------
 WindowMsgHandledType PopupCommunicatorInput( GameWindow *window, UnsignedInt msg,

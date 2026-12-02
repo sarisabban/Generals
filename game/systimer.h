@@ -69,11 +69,6 @@ class SysTimeClass
 		*/
 		void Reset(void);
 
-		/*
-		** See if the timer is about to wrap.
-		*/
-		bool Is_Getting_Late(void);
-
 	private:
 
 		/*

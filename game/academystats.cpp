@@ -118,7 +118,7 @@ void AcademyStats::init( const Player *player )
 	if( !plyrTemplate ||
 			plyrTemplate->getBaseSide().compareNoCase( "West" ) &&
 			plyrTemplate->getBaseSide().compareNoCase( "East" ) &&
-			plyrTemplate->getBaseSide().compareNoCase( "Terrorists" ) )
+			plyrTemplate->getBaseSide().compareNoCase( "Resistance" ) )
 	{
 		//Admittedly, this is a massive violation of data driven design. Shame on me!
 		//Unknown side... don't provide ANY advice. Simplicity reasons.
@@ -234,7 +234,7 @@ void AcademyStats::init( const Player *player )
 	//19) Cleared out garrisoned buildings?
 	m_clearedGarrisonedBuildings = 0;
 
-	//20) Did the Player pick up salvage (as GLA)?
+	//20) Did the Player pick up salvage (as Resistance)?
 	m_salvageCollected = 0;
 	
 	//21) Did the player ever use the "Guard" ability?
@@ -815,8 +815,8 @@ void AcademyStats::evaluateTier2Advice( AcademyAdviceInfo *info, Int numAvailabl
 		numAvailableTips--;
 	}
 
-	//20) Did the Player pick up salvage (as GLA)?
-	if( m_player->getPlayerTemplate() && !m_player->getPlayerTemplate()->getBaseSide().compareNoCase( "Terrorists" ) )
+	//20) Did the Player pick up salvage (as Resistance)?
+	if( m_player->getPlayerTemplate() && !m_player->getPlayerTemplate()->getBaseSide().compareNoCase( "Resistance" ) )
 	{
 		if( !m_salvageCollected )
 		{
@@ -1203,7 +1203,7 @@ void AcademyStats::xfer( Xfer *xfer )
 	//19) Cleared out garrisoned buildings?
 	xfer->xferUnsignedInt( &m_clearedGarrisonedBuildings );
 
-	//20) Did the Player pick up salvage (as GLA)?
+	//20) Did the Player pick up salvage (as Resistance)?
 	xfer->xferUnsignedInt( &m_salvageCollected );
 
 	//21) Did the player ever use the "Guard" ability?

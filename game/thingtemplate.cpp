@@ -574,7 +574,7 @@ void ThingTemplate::parseModuleName(INI* ini, void *instance, void* store, const
 	else
 	{
 
-//    if (self->getName().compare("GLAVehicleQuadCannon"))
+//    if (self->getName().compare("ResistanceVehicleQuadCannon"))
 //      DEBUG_ASSERTCRASH( FALSE, ("WE ARE CLEARING DEFAULT MODULES FROM A QUAD CANNON.") );
 
 		self->m_behaviorModuleInfo.clearCopiedFromDefaultEntries(interfaceMask, tokenStr, self );

@@ -1,6 +1,6 @@
 #include "compat.h"
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **	See lzhl.h: API only, no codec (the format is never produced by the game).
 */

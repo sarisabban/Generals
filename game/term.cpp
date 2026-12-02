@@ -287,7 +287,6 @@ void close()
 #endif
 }
 
-bool isScripted() { return s_scripted; }
 unsigned frame() { return s_frame; }
 int width() { return s_w; }
 int height() { return s_h; }

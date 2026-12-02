@@ -1287,39 +1287,6 @@ Image *getMapPreviewImage( AsciiString mapName )
 	return NULL;
 }
 
-Bool parseMapPreviewChunk(DataChunkInput &file, DataChunkInfo *info, void *userData)
-{
-/*
-	ICoord2D size;
-	
-	SurfaceClass *surface;
-	size.x = file.readInt();
-	size.y = file.readInt();
-
-
-	surface = (TextureClass *)mapPreviewImage->getRawTextureData()->Get_Surface_Level();
-	//texture->Get_Surface_Level();
-	
-	DEBUG_LOG(("BeginMapPreviewInfo\n"));
-	UnsignedInt *buffer = new UnsignedInt[size.x * size.y];
-	Int x,y;
-	for (y=0; y<size.y; y++) {
-		for(x = 0; x< size.x; x++)
-		{
-			surface->DrawPixel( x, y, file.readInt() );
-			buffer[y + x] = file.readInt();
-			DEBUG_LOG(("x:%d, y:%d, %X\n", x, y, buffer[y + x]));
-		}
-	}
-	mapPreviewImage->setRawTextureData(buffer);
-	DEBUG_ASSERTCRASH(file.atEndOfChunk(), ("Unexpected data left over."));
-	DEBUG_LOG(("EndMapPreviewInfo\n"));
-	REF_PTR_RELEASE(surface);
-	return true;
-*/
-	return FALSE;
-}
-
 void findDrawPositions( Int startX, Int startY, Int width, Int height, Region3D extent,
 															 ICoord2D *ul, ICoord2D *lr )
 {

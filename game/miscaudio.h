@@ -59,9 +59,9 @@ struct MiscAudio
 	AudioEventRTS m_vehicleDisabled;											///< Vehicle has been disabled via EMP or hacker attack.
 	AudioEventRTS m_vehicleReenabled;											///< Vehicle has recovered from being disabled.
 	AudioEventRTS m_splatterVehiclePilotsBrain;						///< Pilot has been sniped by Jarmen Kell.
-	AudioEventRTS m_terroristInCarMoveVoice;							///< Terrorist issues a move order while in a car.
-	AudioEventRTS m_terroristInCarAttackVoice;						///< Terrorist issues attack order while in a car.
-	AudioEventRTS m_terroristInCarSelectVoice;						///< Terrorist is selected while in a car.
+	AudioEventRTS m_resistanceInCarMoveVoice;							///< Resistance issues a move order while in a car.
+	AudioEventRTS m_resistanceInCarAttackVoice;						///< Resistance issues attack order while in a car.
+	AudioEventRTS m_resistanceInCarSelectVoice;						///< Resistance is selected while in a car.
 	AudioEventRTS m_crateHeal;														///< When heal crate is picked up.
 	AudioEventRTS m_crateShroud;													///< When shroud crate is picked up.
 	AudioEventRTS m_crateSalvage;													///< When salvage crate is picked up.

@@ -274,12 +274,6 @@ public:
 	/// Difficulty level for this player.
 	GameDifficulty getPlayerDifficulty(void) const;
 
-	/** return the player's command center. (must be one of his "normal" ones,
-			not a captured one.)
-			if he has none, return null. 
-			if he has multiple, return one arbitrarily. */
-	Object* findNaturalCommandCenter();
-	
 	Object* findAnyExistingObjectWithThingTemplate( const ThingTemplate *thing );
 
 	// Finds a short-cut firing special power of specified type returning the first ready power or 
@@ -287,7 +281,6 @@ public:
 	Object* findMostReadyShortcutSpecialPowerOfType( SpecialPowerType spType );
 	
 	//Find specified thing template's most ready weapon.
-	Object* findMostReadyShortcutWeaponForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage );
 	Object* findMostReadyShortcutSpecialPowerForThing( const ThingTemplate *thing, UnsignedInt &mostReadyPercentage );
 
 	// Finds a short-cut firing special power of any type arbitrarily.
@@ -541,7 +534,6 @@ public:
 
 	/// set the relationship between this->that. (note that this doesn't affect the that->this relationship.)
 	void setPlayerRelationship(const Player *that, Relationship r);
-	Bool removePlayerRelationship(const Player *that);
 	void setTeamRelationship(const Team *that, Relationship r);
 	Bool removeTeamRelationship(const Team *that);
 
@@ -742,7 +734,7 @@ private:
 	NameKeyType									m_playerNameKey;							///< This player's internal name (for matching map objects)
 	PlayerIndex									m_playerIndex;								///< player unique index.
 	AsciiString									m_side;												///< the "side" this player is on
-	AsciiString									m_baseSide;											///< the base side, GLA, USA, or China
+	AsciiString									m_baseSide;											///< the base side, Resistance, West, or East
 	PlayerType									m_playerType;									///< human/computer control
 	Money												m_money;											///< Player's current wealth
 	Upgrade*										m_upgradeList;								///< list of all upgrades this player has

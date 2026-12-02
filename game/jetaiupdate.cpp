@@ -2516,12 +2516,6 @@ void JetAIUpdate::friend_enableAfterburners(Bool v)
 }
 
 //-------------------------------------------------------------------------------------------------
-void JetAIUpdate::friend_addWaypointToGoalPath( const Coord3D &bestPos )
-{
-	privateFollowPathAppend( &bestPos, CMD_FROM_AI );
-}
-
-//-------------------------------------------------------------------------------------------------
 AICommandType JetAIUpdate::friend_getPendingCommandType() const 
 { 
 	if( getFlag( HAS_PENDING_COMMAND ) )

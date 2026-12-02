@@ -79,12 +79,6 @@ const AsciiString& ObjectTypes::getListName() const
 }
 
 //-------------------------------------------------------------------------------------------------
-void ObjectTypes::setListName(const AsciiString& listName)
-{
-	m_listName = listName;
-}
-
-//-------------------------------------------------------------------------------------------------
 Bool ObjectTypes::isInSet(const AsciiString& objectType) const
 {
 	return (std::find(m_objectTypes.begin(), m_objectTypes.end(), objectType) != m_objectTypes.end());

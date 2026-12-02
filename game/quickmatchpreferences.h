@@ -57,14 +57,9 @@ public:
 	void setMaxDisconnects(Int val);
 	Int getMaxDisconnects( void );
 
-	void setMaxPoints(Int val);
 	Int getMaxPoints( void );
 
-	void setMinPoints(Int val);
 	Int getMinPoints( void );
-
-	void setWaitTime(Int val);
-	Int getWaitTime( void );
 
 	void setNumPlayers(Int val);
 	Int getNumPlayers( void );

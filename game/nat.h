@@ -107,8 +107,6 @@ protected:
 	void probed(Int nodeNumber);
 	void gotMangledPort(Int nodeNumber, UnsignedShort mangledPort);
 	void gotInternalAddress(Int nodeNumber, UnsignedInt address);
-	void connectionComplete(Int slotIndex);
-	void connectionFailed(Int slotIndex);
 
 	Transport *m_transport;
 	GameSlot **m_slotList;

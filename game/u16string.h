@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	u16string.h: the game's wide characters are UTF-16 code units on every
@@ -56,15 +56,12 @@ long     wcstol(const char16_t *s, char16_t **end, int base);
 double   wcstod(const char16_t *s, char16_t **end);
 int      _wtoi(const char16_t *s);
 char16_t *_itow(int value, char16_t *buf, int radix);
-char16_t *_wcsupr(char16_t *s);
-char16_t *_wcslwr(char16_t *s);
 char16_t towupper16(char16_t c);
 char16_t towlower16(char16_t c);
 
 // MSVC-semantics formatted output into UTF-16. Returns the number of code
 // units written (excluding the terminator), or -1 if truncated (like _vsnwprintf).
 int _vsnwprintf(char16_t *buf, size_t count, const char16_t *fmt, va_list ap);
-int _snwprintf(char16_t *buf, size_t count, const char16_t *fmt, ...);
 // swprintf/vswprintf with an explicit count (ISO form) and MSVC's legacy
 // unbounded form. Unbounded callers are assumed to have large enough buffers.
 int vswprintf(char16_t *buf, size_t count, const char16_t *fmt, va_list ap);

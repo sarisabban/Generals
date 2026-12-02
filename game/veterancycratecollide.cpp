@@ -160,7 +160,7 @@ Bool VeterancyCrateCollide::executeCrateBehavior( Object *other )
 		}
 	}
 	
-	//In order to make things easier for the designers, we are going to transfer the terrorist name
+	//In order to make things easier for the designers, we are going to transfer the resistance name
 	//to the car... so the designer can control the car with their scripts.
 	if( md->m_isPilot )
 	{

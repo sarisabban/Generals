@@ -69,7 +69,6 @@ public:
 	Dict* getDict() { return &m_dict; }
 	void addToBuildList(BuildListInfo *pBuildList, Int position);
 	Int removeFromBuildList(BuildListInfo *pBuildList);
-	void reorderInBuildList(BuildListInfo *pBuildList, Int newPosition);
 	BuildListInfo* getBuildList(void) {return m_pBuildList;} ///< Gets the build list.
 	void releaseBuildList(void)  {m_pBuildList=NULL;} ///< Used when the build list is passed to class Player.
 	ScriptList *getScriptList(void) {return(m_scripts);};
@@ -147,8 +146,6 @@ public:
 
 	/// Reads sides (including build list info && player dicts.)
 	static Bool ParseSidesDataChunk(DataChunkInput &file, DataChunkInfo *info, void *userData);
-	/// Writes sides (including build list info.)
-	static void WriteSidesDataChunk(DataChunkOutput &chunkWriter);
 
 	Int getNumSides() { return m_numSides; }
 	void emptySides();
@@ -174,8 +171,6 @@ public:
 
 	TeamsInfo *findTeamInfo(AsciiString name, Int* index = NULL);
 	
-	Bool isPlayerDefaultTeam(TeamsInfo *t);
-
 	void clear();
 	Bool validateSides(void);
 

@@ -883,8 +883,6 @@ public:
 	void loadPostProcess( void );
 
 	void groupMoveToPosition( const Coord3D *pos, Bool addWaypoint, CommandSourceType cmdSource );
-	void groupMoveToAndEvacuate( const Coord3D *pos, CommandSourceType cmdSource );			///< move to given position(s)
-	void groupMoveToAndEvacuateAndExit( const Coord3D *pos, CommandSourceType cmdSource );			///< move to given position & unload transport.
 	void groupIdle(CommandSourceType cmdSource);						///< Enter idle state.
 	void groupScatter(CommandSourceType cmdSource);						///< Enter idle state.
 	void groupCreateFormation(CommandSourceType cmdSource); ///< Make the current selection a user formation.
@@ -893,7 +891,6 @@ public:
 	void groupFollowWaypointPathAsTeam( const Waypoint *way, CommandSourceType cmdSource );///< start following the path from the given point
 	void groupFollowWaypointPathExact( const Waypoint *way, CommandSourceType cmdSource );///< start following the path from the given point
 	void groupFollowWaypointPathAsTeamExact( const Waypoint *way, CommandSourceType cmdSource );///< start following the path from the given point
-	void groupFollowPath( const std::vector<Coord3D>* path, Object *ignoreObject, CommandSourceType cmdSource );///< follow the path defined by the given array of points
 	void groupAttackObject( Object *victim, Int maxShotsToFire, CommandSourceType cmdSource )
 	{
 		groupAttackObjectPrivate(false, victim, maxShotsToFire, cmdSource);
@@ -912,10 +909,8 @@ public:
 	void groupGetRepaired( Object *repairDepot, CommandSourceType cmdSource );///< go get repaired at the repair depot
 	void groupEnter( Object *obj, CommandSourceType cmdSource );							///< enter the given object
 	void groupDock( Object *obj, CommandSourceType cmdSource );							///< get near given object and wait for enter clearance
-	void groupExit( Object *objectToExit, CommandSourceType cmdSource );			///< get out of this Object
 	void groupEvacuate( CommandSourceType cmdSource );												///< empty its contents
 	void groupExecuteRailedTransport( CommandSourceType cmdSource );					///< execute railed transport events
-	void groupGoProne( const DamageInfo *damageInfo, CommandSourceType cmdSource );												///< life altering state change, if this AI can do it
 	void groupGuardPosition( const Coord3D *pos, GuardMode guardMode, CommandSourceType cmdSource );						///< guard the given spot
 	void groupGuardObject( Object *objToGuard, GuardMode guardMode, CommandSourceType cmdSource );			///< guard an object
 	void groupGuardArea( const PolygonTrigger *areaToGuard, GuardMode guardMode, CommandSourceType cmdSource ); ///< guard an area
@@ -937,7 +932,6 @@ public:
 	void groupCombatDrop( Object *target, const Coord3D& pos, CommandSourceType cmdSource );
 	void groupDoCommandButton( const CommandButton *commandButton, CommandSourceType cmdSource );
 	void groupDoCommandButtonAtPosition( const CommandButton *commandButton, const Coord3D *pos, CommandSourceType cmdSource );
-	void groupDoCommandButtonUsingWaypoints( const CommandButton *commandButton, const Waypoint *way, CommandSourceType cmdSource );
 	void groupDoCommandButtonAtObject( const CommandButton *commandButton, Object *obj, CommandSourceType cmdSource );
 	void groupSetEmoticon( const AsciiString &name, Int duration );
 	void groupOverrideSpecialPowerDestination( SpecialPowerType spType, const Coord3D *loc, CommandSourceType cmdSource );
@@ -956,9 +950,6 @@ public:
 	// Returns an object that has a command button for the GUI command type.
 	Object *getCommandButtonSourceObject( GUICommandType type );
 
-	// Group methods --------------------------------------------------------------------------------
-	Bool isMember( Object *obj );						///< return true if object is in this group
-
 	Real getSpeed( void );									///< return the speed of the group's slowest member
 	Bool getCenter( Coord3D *center );				///< compute centroid of group
 	Bool getMinMaxAndCenter( Coord2D *min, Coord2D *max, Coord3D *center );
@@ -973,9 +964,6 @@ public:
 	// returns true if remove destroyed the group for us.
 	Bool remove( Object *obj);
 	
-	// If the group contains any objects not owned by ownerPlayer, return TRUE.
-	Bool containsAnyObjectsNotOwnedByPlayer( const Player *ownerPlayer );
-
 	// Remove any objects that aren't owned by the player, and return true if the group was destroyed due to emptiness
 	Bool removeAnyObjectsNotOwnedByPlayer( const Player *ownerPlayer );
 	

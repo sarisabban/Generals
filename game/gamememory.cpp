@@ -1757,41 +1757,6 @@ void MemoryPool::freeBlock(void* pBlockPtr)
 }
 
 //-----------------------------------------------------------------------------
-Int MemoryPool::countBlobsInPool()
-{
-	Int blobs = 0;
-	for (MemoryPoolBlob* blob = m_firstBlob; blob;) 
-	{
-		++blobs;
-		blob = blob->getNextInList();
-	}
-	return blobs;
-}
-
-//-----------------------------------------------------------------------------
-/**
-	if the pool has any blobs that are completely unused, they are released back to the
-	operating system. this will rarely, if ever, be called, but may be useful
-	in odd situations.
-*/
-Int MemoryPool::releaseEmpties()
-{
-	ScopedCriticalSection scopedCriticalSection(TheMemoryPoolCriticalSection);
-
-	Int released = 0;
-
-	for (MemoryPoolBlob* blob = m_firstBlob; blob;) 
-	{
-		MemoryPoolBlob* pNext = blob->getNextInList();
-		if (blob->getUsedBlockCount() == 0) 
-			released += freeBlob(blob);
-		blob = pNext;
-	}
-	return released;
-}
-
-
-//-----------------------------------------------------------------------------
 /**
 	throw away everything in the pool, but keep the pool itself valid.
 */
@@ -2965,101 +2930,6 @@ void MemoryPoolFactory::debugResetCheckpoints()
 #endif
 
 //-----------------------------------------------------------------------------
-void MemoryPoolFactory::memoryPoolUsageReport( const char* filename, FILE *appendToFileInstead )
-{
-#ifdef MEMORYPOOL_DEBUG
-	//USE_PERF_TIMER(MemoryPoolDebugging) skip end-of-run reporting stuff
-
-	FILE* perfStatsFile = NULL;
-	Int totalNamedPoolPeak = 0;
-
-	if( !appendToFileInstead )
-	{
-		char tmp[256];
-		strcpy(tmp,filename);
-		strcat(tmp,".csv");
-		perfStatsFile = fopen(tmp, "w");
-	}
-	else
-	{
-		perfStatsFile = appendToFileInstead;
-	}
-
-	if (perfStatsFile == NULL)
-	{
-		DEBUG_CRASH(("could not open/create perf file %s -- is it open in another app?",filename));
-		return;
-	}
-
-	Int lineIdx = 0;
-	MemoryPool *pool = m_firstPoolInFactory;
-#ifdef INTENSE_DMA_BOOKKEEPING
-	UsedNPeakMap::const_iterator it = TheUsedNPeakMap.begin();
-#endif
-	for (;;)
-	{
-		Bool keepGoing = false;
-		if (pool)
-		{
-			if (lineIdx == 0)
-			{
-				fprintf(perfStatsFile, "%s,%d","Unpooled Large Blocks (>1024 bytes)",thePeakLargeBlocks/1024);
-			}
-			else
-			{
-				Int sz = pool->getAllocationSize();
-				Int initial = pool->getInitialBlockCount()*sz;
-				Int peak = pool->getPeakBlockCount()*sz;
-				Int waste = initial - peak;
-				if (waste < 0) waste = 0;
-				fprintf(perfStatsFile, "%s,%d,%d",pool->getPoolName(),peak/1024,waste/1024);
-				totalNamedPoolPeak += peak;
-				pool = pool->getNextPoolInList();
-			}
-			keepGoing = true;
-		}
-		else
-		{
-			fprintf(perfStatsFile, ",,");
-		}
-
-#ifdef INTENSE_DMA_BOOKKEEPING
-		if (it != TheUsedNPeakMap.end())
-		{
-			Int wastepct = (it->second.peakwaste * 100) / (it->second.peak + it->second.peakwaste);
-			fprintf(perfStatsFile, ",,,,%s,%d,%d,%d",it->first,it->second.peak/1024,it->second.peakwaste/1024,wastepct);
-			++it;
-			keepGoing = true;
-		}
-		else
-		{
-			fprintf(perfStatsFile, ",,,,,,,");
-		}
-#endif
-		
-		if (lineIdx < MAX_SPECIAL_USED && s_specialPrefixes[lineIdx] != NULL)
-		{
-			fprintf(perfStatsFile, ",,,%s,%d",s_specialPrefixes[lineIdx],m_usedBytesSpecialPeak[lineIdx]/1024);
-			keepGoing = true;
-		}
-
-		fprintf(perfStatsFile, "\n");
-		++lineIdx;
-
-		if (!keepGoing)
-			break;
-	}
-
-	fflush(perfStatsFile);
-
-	if( !appendToFileInstead )
-	{
-		fclose(perfStatsFile);
-	}
-#endif
-}
-
-//-----------------------------------------------------------------------------
 #ifdef MEMORYPOOL_DEBUG
 /**
 	send a memory reports (based on the flags/checkpoints) to the debug log.
@@ -3264,15 +3134,6 @@ void* STLSpecialAlloc::allocate(size_t __n)
 	preMainInitMemoryManager();
 	DEBUG_ASSERTCRASH(TheDynamicMemoryAllocator != NULL, ("must init memory manager before calling global operator new"));
 	return TheDynamicMemoryAllocator->allocateBytes(__n, "STL_"); 
-}
-
-//-----------------------------------------------------------------------------
-void STLSpecialAlloc::deallocate(void* __p, size_t) 
-{ 
-	++theLinkTester;
-	preMainInitMemoryManager();
-	DEBUG_ASSERTCRASH(TheDynamicMemoryAllocator != NULL, ("must init memory manager before calling global operator new"));
-	TheDynamicMemoryAllocator->freeBytes(__p); 
 }
 
 //-----------------------------------------------------------------------------

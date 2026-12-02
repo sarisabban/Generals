@@ -566,30 +566,6 @@ void FirewallHelperClass::flagNeedToRefresh(Bool flag)
 
 
 /***********************************************************************************************
- * FirewallHelperClass::Read_Firewall_Behavior -- Read in old firewall settings                *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Nothing                                                                           *
- *                                                                                             *
- * OUTPUT:   Nothing                                                                           *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   3/22/01 10:25PM ST : Created                                                              *
- *=============================================================================================*/
-void FirewallHelperClass::readFirewallBehavior(void)
-{
-#if (0)
-	m_lastBehavior = (FirewallBehaviorType) ConfigINI.Get_Int("MultiPlayer", "FirewallSettings", FIREWALL_UNKNOWN);
-	m_lastSourcePortAllocationDelta = ConfigINI.Get_Int("MultiPlayer", "FirewallDelta", 1);
-#endif //(0)
-}
-
-
-
-/***********************************************************************************************
  * FHC::detectFirewallBehavior -- What is that wacky firewall doing to our packet headers?   *
  *                                                                                             *
  *                                                                                             *
@@ -1425,108 +1401,6 @@ Int FirewallHelperClass::getNATPortAllocationScheme(Int numPorts, UnsignedShort 
 
 
 
-
-/***********************************************************************************************
- * FHC::Get_Firewall_Hardness -- How hard is it to connect to this firewall                    *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Firewall behavior                                                                 *
- *                                                                                             *
- * OUTPUT:   Hardness                                                                          *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   3/16/01 11:43AM ST : Created                                                              *
- *=============================================================================================*/
-Int FirewallHelperClass::getFirewallHardness(FirewallBehaviorType behavior)
-{
-
-	Int hardness = 0;
-
-
-	UnsignedInt fw = (UnsignedInt) behavior;
-
-	if (((UnsignedInt)FIREWALL_TYPE_SIMPLE & fw) != 0) {
-		hardness++;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_DUMB_MANGLING & fw) != 0) {
-		hardness += 2;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_SMART_MANGLING & fw) != 0) {
-		hardness += 3;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_NETGEAR_BUG & fw) != 0) {
-		hardness += 10;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_SIMPLE_PORT_ALLOCATION & fw) != 0) {
-		hardness += 1;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_RELATIVE_PORT_ALLOCATION & fw) != 0) {
-		hardness += 2;
-	}
-
-	return(hardness);
-}
-
-
-
-
-
-/***********************************************************************************************
- * FHC::Get_Firewall_Retries -- How many retries is it likely to take before we connect?       *
- *                                                                                             *
- *                                                                                             *
- *                                                                                             *
- * INPUT:    Firewall behavior                                                                 *
- *                                                                                             *
- * OUTPUT:   Hardness                                                                          *
- *                                                                                             *
- * WARNINGS: None                                                                              *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   3/16/01 11:43AM ST : Created                                                              *
- *=============================================================================================*/
-Int FirewallHelperClass::getFirewallRetries(FirewallBehaviorType behavior)
-{
-
-	Int retries = 2;
-
-
-	UnsignedInt fw = (UnsignedInt) behavior;
-
-	if (((UnsignedInt)FIREWALL_TYPE_SIMPLE & fw) != 0) {
-		retries++;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_DUMB_MANGLING & fw) != 0) {
-		retries += 1;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_SMART_MANGLING & fw) != 0) {
-		retries += 1;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_NETGEAR_BUG & fw) != 0) {
-		//retries += 10;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_SIMPLE_PORT_ALLOCATION & fw) != 0) {
-		//retries += 1;
-	}
-
-	if (((UnsignedInt)FIREWALL_TYPE_RELATIVE_PORT_ALLOCATION & fw) != 0) {
-		retries += 5;
-	}
-
-	return(retries);
-}
 
 
 

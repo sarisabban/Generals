@@ -636,7 +636,7 @@ Object *AI::findClosestEnemy( const Object *me, Real range, UnsignedInt qualifie
 	// arrange them such that the most-coarse (ie, the ones that will usually REJECT
 	// the most objects) should come first.
 	//
-	// srj sez: I actually did profiling on USA04 (enabling FILTER_PROFILING in partition mgr)
+	// srj sez: I actually did profiling on WEST04 (enabling FILTER_PROFILING in partition mgr)
 	// to determine the order of these. some observations:
 	//
 	// -- filterTeam is BY FAR the best to put first (since most things near you tend to be nonenemies).

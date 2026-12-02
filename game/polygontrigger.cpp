@@ -232,43 +232,6 @@ Bool PolygonTrigger::ParsePolygonTriggersDataChunk(DataChunkInput &file, DataChu
 }
 
 /**
-* PolygonTrigger::WritePolygonTriggersDataChunk - Writes a Polygon triggers chunk.
-* Format is the newer CHUNKY format.
-*	See PolygonTrigger::ParsePolygonTriggersDataChunk for the reader.
-*	Input: DataChunkInput 
-*		
-*/
-void PolygonTrigger::WritePolygonTriggersDataChunk(DataChunkOutput &chunkWriter)
-{
-	chunkWriter.openDataChunk("PolygonTriggers", 	K_TRIGGERS_VERSION_4);
-		
-		PolygonTrigger *pTrig;
-		Int count = 0;
-		for (pTrig=PolygonTrigger::getFirstPolygonTrigger(); pTrig; pTrig = pTrig->getNext()) {
-			count++;
-		}
-		chunkWriter.writeInt(count); 
-		for (pTrig=PolygonTrigger::getFirstPolygonTrigger(); pTrig; pTrig = pTrig->getNext()) {
-			chunkWriter.writeAsciiString(pTrig->getTriggerName());	
-			chunkWriter.writeAsciiString(pTrig->getLayerName());	
-			chunkWriter.writeInt(pTrig->getID()); 
-			chunkWriter.writeByte(pTrig->isWaterArea());
-			chunkWriter.writeByte(pTrig->isRiver());
-			chunkWriter.writeInt(pTrig->getRiverStart());
-			chunkWriter.writeInt(pTrig->getNumPoints()); 
-			Int i;
-			for (i=0; i<pTrig->getNumPoints(); i++) {
-				ICoord3D loc = *pTrig->getPoint(i);
-				chunkWriter.writeInt( loc.x);
-				chunkWriter.writeInt( loc.y);
-				chunkWriter.writeInt( loc.z);
-			}
-		}
-
-	chunkWriter.closeDataChunk();
-}
-
-/**
  PolygonTrigger::updateBounds - Updates the bounds.
 */
 void PolygonTrigger::updateBounds(void)	const
@@ -303,31 +266,6 @@ void PolygonTrigger::addPolygonTrigger(PolygonTrigger *pTrigger)
 	}
 	pTrigger->m_nextPolygonTrigger = ThePolygonTriggerListPtr;
 	ThePolygonTriggerListPtr = pTrigger;
-}
-
-/**
- PolygonTrigger::removePolygonTrigger removes a trigger to the list of 
-	triggers.  note - does NOT delete pTrigger.
-*/
-void PolygonTrigger::removePolygonTrigger(PolygonTrigger *pTrigger)
-{	
-	PolygonTrigger *pPrev = NULL;
-	PolygonTrigger * pTrig; // PORT: MSVC6 for-scope
-	for (pTrig=getFirstPolygonTrigger(); pTrig; pTrig = pTrig->getNext()) {
-		if (pTrig==pTrigger) break;
-		pPrev = pTrig;
-	}
-	DEBUG_ASSERTCRASH(pTrig, ("Attempting to remove a polygon not in the list."));
-	if (pTrig) {
-		if (pPrev) {
-			DEBUG_ASSERTCRASH(pTrigger==pPrev->m_nextPolygonTrigger, ("Logic errror.  jba."));
-			pPrev->m_nextPolygonTrigger = pTrig->m_nextPolygonTrigger;
-		} else {
-			DEBUG_ASSERTCRASH(pTrigger==ThePolygonTriggerListPtr, ("Logic errror.  jba."));
-			ThePolygonTriggerListPtr = pTrig->m_nextPolygonTrigger;
-		}
-	}
-	pTrigger->m_nextPolygonTrigger = NULL;
 }
 
 /**
@@ -374,48 +312,6 @@ void PolygonTrigger::setPoint(const ICoord3D &point, Int ndx)
 		return;
 	}
 	m_points[ndx] = point;
-	m_boundsNeedsUpdate = true;
-}
-
-/**
- PolygonTrigger::insertPoint .
- NOTE: It is expected that this will only get called in the editor, as in the game
- the poly triggers don't change.
-*/
-void PolygonTrigger::insertPoint(const ICoord3D &point, Int ndx)
-{	
-	DEBUG_ASSERTCRASH(ndx>=0 && ndx <= m_numPoints, ("Invalid ndx."));
-	if (ndx<0) return;
-	if (ndx == m_numPoints) {	// we are setting first available unused point
-		addPoint(point);
-		return;
-	}
-	if (m_numPoints == m_sizePoints) {
-		reallocate();
-	}
-	Int i;
-	for (i=m_numPoints; i>ndx; i--) {
-		m_points[i] = m_points[i-1];
-	}
-	m_points[ndx] = point;
-	m_numPoints++;
-	m_boundsNeedsUpdate = true;
-}
-
-/**
- PolygonTrigger::deletePoint .
- NOTE: It is expected that this will only get called in the editor, as in the game
- the poly triggers don't change.
-*/
-void PolygonTrigger::deletePoint(Int ndx)
-{	
-	DEBUG_ASSERTCRASH(ndx>=0 && ndx < m_numPoints, ("Invalid ndx."));
-	if (ndx<0 || ndx>=m_numPoints) return;
-	Int i;
-	for (i=ndx; i<m_numPoints-1; i++) {
-		m_points[i] = m_points[i+1];
-	}
-	m_numPoints--;
 	m_boundsNeedsUpdate = true;
 }
 

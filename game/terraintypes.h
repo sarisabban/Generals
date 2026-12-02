@@ -85,7 +85,7 @@ typedef enum
 	TERRAIN_FIELD, 
 	TERRAIN_ASPHALT,
 	TERRAIN_CONCRETE,
-	TERRAIN_CHINA,
+	TERRAIN_EAST,
 	TERRAIN_ACCENT_ROCK,
 	TERRAIN_URBAN,
 
@@ -137,7 +137,7 @@ static char *terrainTypeNames[] =
 	"FIELD", 
 	"ASPHALT",
 	"CONCRETE",
-	"CHINA",
+	"EAST",
 	"ROCK_ACCENT",
 	"URBAN",
 

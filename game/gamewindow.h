@@ -246,7 +246,6 @@ public:
 	Int winGetWindowId( void );  ///< return window id for this window
 	Int winSetSize( Int width, Int height );  ///< set size
 	Int winGetSize( Int *width, Int *height );  ///< return size
-	Int winActivate( void );  ///< pop window to top of list and activate
 	Int winBringToTop( void );  ///< bring this window to the top of the win list
 	Int winEnable( Bool enable );  /**< enable/disable a window, a disbled
 																 window can be seen but accepts no input */
@@ -262,8 +261,6 @@ public:
 	Int winSetPosition( Int x, Int y );  ///< set window position                                 
 	Int winGetPosition( Int *x, Int *y );  ///< get window position
 	Int winGetScreenPosition( Int *x, Int *y );  ///< get screen coordinates
-	Int winGetRegion( IRegion2D *region );  ///< get window region
-	Int winSetCursorPosition( Int x, Int y );  ///< set window cursor position                                 
 	Int winGetCursorPosition( Int *x, Int *y );  ///< get window cursor position
 
 	// --------------------------------------------------------------------------
@@ -291,10 +288,6 @@ public:
 
 	// --------------------------------------------------------------------------
 	// draw methods and data
-	Int winDrawWindow( void );  ///< draws the default background
-	void winSetDrawOffset( Int x, Int y );  ///< set offset for drawing background image data
-	void winGetDrawOffset( Int *x, Int *y );  ///< get draw offset
-	void winSetHiliteState( Bool state );  ///< set hilite state
 	void winSetTooltip( UnicodeString tip );  ///< set tooltip text
   Int  getTooltipDelay() { return m_instData.m_tooltipDelay; } ///< get tooltip delay
   void setTooltipDelay(Int delay) { m_instData.m_tooltipDelay = delay; } ///< set tooltip delay
@@ -302,7 +295,6 @@ public:
 	//-----------------------------------------------------------------------------
 	// text methods
 	virtual Int winSetText( UnicodeString newText );  ///< set text string
-	UnicodeString winGetText( void );  ///< get text string
 	Int winGetTextLength(); ///< get number of chars in text string
 	GameFont *winGetFont( void );  ///< get the font being used by this window
 	virtual void winSetFont( GameFont *font );  ///< set font for window
@@ -314,8 +306,6 @@ public:
 	Color winGetEnabledTextBorderColor( void );
 	Color winGetDisabledTextColor( void );
 	Color winGetDisabledTextBorderColor( void );
-	Color winGetIMECompositeTextColor( void );
-	Color winGetIMECompositeBorderColor( void );
 	Color winGetHiliteTextColor( void );
 	Color winGetHiliteTextBorderColor( void );
 
@@ -326,14 +316,11 @@ public:
 	void winSetUserData( void *userData );  ///< set the user data
 
 	// heirarchy methods
-	Int winSetParent( GameWindow *parent );  ///< set parent
 	GameWindow *winGetParent( void );  ///< get parent
 	Bool winIsChild( GameWindow *child );  ///< verifies parent
 	GameWindow *winGetChild( void );  ///< get the child window
 	Int winSetOwner( GameWindow *owner );  ///< set owner
 	GameWindow *winGetOwner( void );  ///< get window's owner
-	void winSetNext( GameWindow *next );  ///< set next pointer
-	void winSetPrev( GameWindow *prev );  ///< set prev pointer
 	GameWindow *winGetNext( void );  ///< get next window in window list
 	GameWindow *winGetPrev( void );  ///< get previous window in window list
 
@@ -350,9 +337,6 @@ public:
 	Int winSetInputFunc( GameWinInputFunc input );  ///< set input
 	Int winSetDrawFunc( GameWinDrawFunc draw );  ///< set draw
 	Int winSetTooltipFunc( GameWinTooltipFunc tooltip );  ///< set tooltip
-	Int winSetCallbacks( GameWinInputFunc input,
-											 GameWinDrawFunc draw,
-											 GameWinTooltipFunc tooltip );  ///< set draw, input, tooltip
 
 	// pick correlation ---------------------------------------------------------
 	Bool winPointInWindow( Int x, Int y );  /**is point inside this window?
@@ -368,12 +352,9 @@ public:
 
   // get the callbacks for a window -------------------------------------------
 	GameWinInputFunc		winGetInputFunc( void );
-	GameWinSystemFunc		winGetSystemFunc( void );
-	GameWinDrawFunc			winGetDrawFunc( void );
 	GameWinTooltipFunc	winGetTooltipFunc( void );
 
 	// editor access only -------------------------------------------------------
-	void winSetEditData( GameWindowEditData *editData );
 	GameWindowEditData *winGetEditData( void );
 
 protected:
@@ -386,8 +367,6 @@ protected:
 
 	GameWindow *findFirstLeaf( void );  ///< return first leaf of branch
 	GameWindow *findLastLeaf( void );  ///< return last leaf of branch
-	GameWindow *findPrevLeaf( void );  ///< return prev leav in tree
-	GameWindow *findNextLeaf( void );  ///< return next leaf in tree
 
 	// **************************************************************************
 

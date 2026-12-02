@@ -209,14 +209,6 @@ Int UDP::Bind(UnsignedInt IP,UnsignedShort Port)
   return(OK);
 }
 
-Int UDP::getLocalAddr(UnsignedInt &ip, UnsignedShort &port)
-{
-  ip=myIP;
-  port=myPort;
-  return(OK);
-}
-
-
 // private function
 Int UDP::SetBlocking(Int block)
 {
@@ -465,54 +457,9 @@ int UDP::Wait(Int sec,Int usec,fd_set &givenSet,fd_set &returnSet)
 //  (which is the default). If you try and set the size to
 //  greater than the default it just sets it to 32767.
 
-Int UDP::SetInputBuffer(UnsignedInt bytes)
-{
-   int retval,arg=bytes;
-
-   retval=setsockopt(fd,SOL_SOCKET,SO_RCVBUF,
-     (char *)&arg,sizeof(int));
-   if (retval==0)
-     return(TRUE);
-   else
-     return(FALSE);
-}
-
 // Same note goes for the output buffer
 
-Int UDP::SetOutputBuffer(UnsignedInt bytes)
-{
-   int retval,arg=bytes;
-
-   retval=setsockopt(fd,SOL_SOCKET,SO_SNDBUF,
-     (char *)&arg,sizeof(int));
-   if (retval==0)
-     return(TRUE);
-   else
-     return(FALSE);
-}
-
 // Get the system buffer sizes 
-
-int UDP::GetInputBuffer(void)
-{
-   int retval,arg=0;
-   socklen_t len=sizeof(int);
-
-   retval=getsockopt(fd,SOL_SOCKET,SO_RCVBUF,
-     (char *)&arg,&len);
-   return(arg);
-}
-
-
-int UDP::GetOutputBuffer(void)
-{
-   int retval,arg=0;
-   socklen_t len=sizeof(int);
-
-   retval=getsockopt(fd,SOL_SOCKET,SO_SNDBUF,
-     (char *)&arg,&len);
-   return(arg);
-}
 
 Int UDP::AllowBroadcasts(Bool status)
 {

@@ -228,7 +228,7 @@ CBCommandStatus ControlBar::processCommandUI( GameWindow *control,
 		//cutter drops simply needed the user to click anywhere he desired. 
 		//
 		//Now, we have new commands that will only work when the user clicks on valid targets to interact 
-		//with. For example, the terrorist can jack a car and convert it into a carbomb, but he has to 
+		//with. For example, the resistance can jack a car and convert it into a carbomb, but he has to 
 		//click on a valid car. In this case the doCommandOrHint code will determine if the mode is valid 
 		//or not and the cursor modes will be set appropriately.
 		TheInGameUI->setGUICommand( commandButton );

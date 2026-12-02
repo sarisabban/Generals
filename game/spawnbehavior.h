@@ -187,7 +187,6 @@ public:
 	// **********************************************************************************************
 	// our own methods
 	void stopSpawning();	///< Whoever owns this module may want to turn it off
-	void startSpawning();	///< Whoever owns this module may want to turn it on
 
 	void computeAggregateStates(void);
 //	void notifySelfTasking( Bool isSelfTasking );

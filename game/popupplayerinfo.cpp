@@ -120,11 +120,11 @@ static const Image* lookupRankImage(AsciiString side, Int rank)
 
 	// dirty hack rather than try to get artists to follow a naming convention
 	if (side == "West")
-		side = "_USA";
+		side = "_WEST";
 	else if (side == "East")
-		side = "_China";
-	else if (side == "Terrorists")
-		side = "_GLA";
+		side = "_East";
+	else if (side == "Resistance")
+		side = "_RESISTANCE";
 	else if (side == "Random")
 		side = "Elite";
 
@@ -275,16 +275,16 @@ void SetLookAtPlayer( Int id, AsciiString nick)
 //	BATTLE_HONOR_STREAK_5				= 0x0000004,
 //	BATTLE_HONOR_STREAK_10			= 0x0000008,
 //	BATTLE_HONOR_STREAK_20			= 0x0000010,
-//	BATTLE_HONOR_LOYALTY_USA		= 0x0000020,
-//	BATTLE_HONOR_LOYALTY_CHINA	= 0x0000040,
-//	BATTLE_HONOR_LOYALTY_GLA		= 0x0000060,
+//	BATTLE_HONOR_LOYALTY_WEST		= 0x0000020,
+//	BATTLE_HONOR_LOYALTY_EAST	= 0x0000040,
+//	BATTLE_HONOR_LOYALTY_RESISTANCE		= 0x0000060,
 //	BATTLE_HONOR_BATTLE_TANK		= 0x0000080,
 //	BATTLE_HONOR_AIR_WING				= 0x0000100,
 //	BATTLE_HONOR_SPECIAL_FORCES	= 0x0000200,
 //	BATTLE_HONOR_ENDURANCE			= 0x0000400,
-//	BATTLE_HONOR_CAMPAIGN_USA		= 0x0000800,
-//	BATTLE_HONOR_CAMPAIGN_CHINA	= 0x0001000,
-//	BATTLE_HONOR_CAMPAIGN_GLA  	= 0x0002000,
+//	BATTLE_HONOR_CAMPAIGN_WEST		= 0x0000800,
+//	BATTLE_HONOR_CAMPAIGN_EAST	= 0x0001000,
+//	BATTLE_HONOR_CAMPAIGN_RESISTANCE  	= 0x0002000,
 //	BATTLE_HONOR_BLITZ5					= 0x0004000,
 //	BATTLE_HONOR_BLITZ10				= 0x0008000,
 //	BATTLE_HONOR_DOMINATION			= 0x0010000,
@@ -292,10 +292,10 @@ void SetLookAtPlayer( Int id, AsciiString nick)
 //	BATTLE_HONOR_ULTIMATE				= 0x0040000,
 //	BATTLE_HONOR_GLOBAL_GENERAL	= 0x0080000,
 //	BATTLE_HONOR_DOMINATION_ONLINE = 0x0100000,
-//	BATTLE_HONOR_SOLO_CHINA_G		= 0x0200000,
-//	BATTLE_HONOR_SOLO_GLA_B			= 0x0400000,
-//	BATTLE_HONOR_SOLO_GLA_S			= 0x0800000,
-//	BATTLE_HONOR_SOLO_GLA_G			= 0x1000000,
+//	BATTLE_HONOR_SOLO_EAST_G		= 0x0200000,
+//	BATTLE_HONOR_SOLO_RESISTANCE_B			= 0x0400000,
+//	BATTLE_HONOR_SOLO_RESISTANCE_S			= 0x0800000,
+//	BATTLE_HONOR_SOLO_RESISTANCE_G			= 0x1000000,
 
 void BattleHonorTooltip(GameWindow *window,
 												WinInstanceData *instData,
@@ -324,24 +324,24 @@ void BattleHonorTooltip(GameWindow *window,
 	Real tooltipWidth = 1.5f;
 	if (BitTest(battleHonor, BATTLE_HONOR_NOT_GAINED))
 	{
-		if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_USA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyUSADisabled"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_CHINA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyChinaDisabled"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_GLA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyGLADisabled"), -1, NULL, tooltipWidth );
+		if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_WEST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyWestDisabled"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_EAST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyEastDisabled"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_RESISTANCE))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyResistanceDisabled"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_BATTLE_TANK))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorBattleTankDisabled"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_AIR_WING))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorAirWingDisabled"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_ENDURANCE))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorEnduranceDisabled"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_USA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignUSADisabled"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_CHINA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignChinaDisabled"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_GLA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignGLADisabled"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_WEST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignWestDisabled"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_EAST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignEastDisabled"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_RESISTANCE))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignResistanceDisabled"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_BLITZ10))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorBlitzDisabled"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_FAIR_PLAY))
@@ -367,24 +367,24 @@ void BattleHonorTooltip(GameWindow *window,
 	}
 	else
 	{
-		if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_USA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyUSA"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_CHINA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyChina"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_GLA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyGLA"), -1, NULL, tooltipWidth );
+		if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_WEST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyWest"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_EAST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyEast"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_LOYALTY_RESISTANCE))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorLoyaltyResistance"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_BATTLE_TANK))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorBattleTank"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_AIR_WING))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorAirWing"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_ENDURANCE))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorEndurance"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_USA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignUSA"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_CHINA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignChina"), -1, NULL, tooltipWidth );
-		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_GLA))
-			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignGLA"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_WEST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignWest"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_EAST))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignEast"), -1, NULL, tooltipWidth );
+		else if(BitTest(battleHonor, BATTLE_HONOR_CAMPAIGN_RESISTANCE))
+			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorCampaignResistance"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_BLITZ5))
 			TheMouse->setCursorTooltip( TheGameText->fetch("TOOLTIP:BattleHonorBlitz5"), -1, NULL, tooltipWidth );
 		else if(BitTest(battleHonor, BATTLE_HONOR_BLITZ10))
@@ -655,15 +655,15 @@ static void populateBattleHonors(const PSPlayerStats& stats, Int battleHonors, I
 
 	/*
 	Bool isLoyal;
-	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "america") == 0 && gamesInRow >= 20;
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_USA"), isLoyal,
-		BATTLE_HONOR_LOYALTY_USA, row, column);
-	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "china") == 0 && gamesInRow >= 20;
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_China"), isLoyal,
-		BATTLE_HONOR_LOYALTY_CHINA, row, column);
-	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "gla") == 0 && gamesInRow >= 20;
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_GLA"), isLoyal,
-		BATTLE_HONOR_LOYALTY_GLA, row, column);
+	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "west") == 0 && gamesInRow >= 20;
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_West"), isLoyal,
+		BATTLE_HONOR_LOYALTY_WEST, row, column);
+	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "east") == 0 && gamesInRow >= 20;
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_East"), isLoyal,
+		BATTLE_HONOR_LOYALTY_EAST, row, column);
+	isLoyal = ThePlayerTemplateStore->getNthPlayerTemplate(lastGen)->getSide().compareNoCase( "resistance") == 0 && gamesInRow >= 20;
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Loyalty_Resistance"), isLoyal,
+		BATTLE_HONOR_LOYALTY_RESISTANCE, row, column);
 		*/
 
 
@@ -671,12 +671,12 @@ static void populateBattleHonors(const PSPlayerStats& stats, Int battleHonors, I
 		//BATTLE_HONOR_ENDURANCE, row, column);
 
 	/*
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_USA"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_USA),
-		BATTLE_HONOR_CAMPAIGN_USA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_China"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_CHINA),
-		BATTLE_HONOR_CAMPAIGN_CHINA, row, column);
-	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_GLA"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_GLA),
-		BATTLE_HONOR_CAMPAIGN_GLA, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_West"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_WEST),
+		BATTLE_HONOR_CAMPAIGN_WEST, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_East"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_EAST),
+		BATTLE_HONOR_CAMPAIGN_EAST, row, column);
+	InsertBattleHonor(list, TheMappedImageCollection->findImageByName("Campaign_Resistance"), BitTest(battleHonors, BATTLE_HONOR_CAMPAIGN_RESISTANCE),
+		BATTLE_HONOR_CAMPAIGN_RESISTANCE, row, column);
 	*/
 
 	/*
@@ -789,7 +789,7 @@ Int CalculateRank( const PSPlayerStats& stats )
 	}
 	rankPoints += numGames * TheRankPointValues->m_disconnectMultiplier;
 
-	if(BitTest(stats.battleHonors, BATTLE_HONOR_CAMPAIGN_USA | BATTLE_HONOR_CAMPAIGN_CHINA |BATTLE_HONOR_CAMPAIGN_GLA))
+	if(BitTest(stats.battleHonors, BATTLE_HONOR_CAMPAIGN_WEST | BATTLE_HONOR_CAMPAIGN_EAST |BATTLE_HONOR_CAMPAIGN_RESISTANCE))
 	{
 		rankPoints += 1 * TheRankPointValues->m_completedSoloCampaigns;
 	}
@@ -1042,7 +1042,7 @@ void PopulatePlayerInfoWindows( AsciiString parentWindowName )
 		rank.format("GUI:GSRank%d", currentRank);
 		rankStr = TheGameText->fetch(rank);
 
-//		//favorite side  (ex: Toxin, Tank, Stealth, etc.)
+//		//favorite side
 //		AsciiString side;
 //		if( mostGames > 0  &&  pPlayerTemplate != NULL )
 //		{
@@ -1052,12 +1052,12 @@ void PopulatePlayerInfoWindows( AsciiString parentWindowName )
 //				side.format("SIDE:%s", pPlayerTemplate->getSide().str());
 //		}
 //
-//		//combined text (Ex: Toxin Corporal)
+//		//combined text (side and rank)
 //		sideStr = TheGameText->fetch(side);
 //		sideRankStr.format(u"%s - %s", sideStr.str(), rankStr.str() );
 	}
 
-	//rank image;  based on rank and primary faction (USA, China, GLA)
+	//rank image;  based on rank and primary faction (West, East, Resistance)
 	win = findWindow(NULL, parentWindowName, "WinRank");
 	if(win && TheRankPointValues)
 	{
@@ -1068,12 +1068,12 @@ void PopulatePlayerInfoWindows( AsciiString parentWindowName )
 //x		win->setTooltipText(rankStr);  //ex: Corporal
 	}
 
-	//sub-faction overlay icon  (ex: Tank General, Toxin General, etc.)
+	//side overlay icon
 	win = findWindow(NULL, parentWindowName, "FactionImage");
 	if(win && pPlayerTemplate && TheRankPointValues && rankPoints)
 	{
 		win->winSetEnabledImage(0, pPlayerTemplate->getGeneralImage());
-//x		win->setTooltipText( sideStr );  //ex: Toxin General
+//x		win->setTooltipText( sideStr );
 	}
 
 	//favorite side and rank text (Ex: Tank Corporal)
@@ -1081,7 +1081,7 @@ void PopulatePlayerInfoWindows( AsciiString parentWindowName )
 	if(win)
 	{
 		GadgetStaticTextSetText(win, rankStr);  //just rank
-//x		win->setTooltipText(sideRankStr);  //ex: Toxin General - Corporal
+//x		win->setTooltipText(sideRankStr);
 	}
 
 	win = findWindow(NULL, parentWindowName, "StaticTextInProgress");

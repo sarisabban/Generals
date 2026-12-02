@@ -248,12 +248,6 @@ public:
 	*/
 	Bool remove(NameKeyType key);
 
-	/**
-		copy the pair with the given key from 'that', replacing any such pair in 'this'.
-		if no such pair exists in 'that', any pair with that key will be removed from 'this'.
-	*/
-	void copyPairFrom(const Dict& that, NameKeyType key);
-
 private:
 	
 	struct DictPair;

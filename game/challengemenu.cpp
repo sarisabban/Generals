@@ -230,51 +230,6 @@ void setGeneralBio( Int buttonIndex )
 }
 
 //-------------------------------------------------------------------------------------------------
-// update the intro button sequence UNFINISHED
-//-------------------------------------------------------------------------------------------------
-void updateButtonSequence(Int stepsPerUpdate)
-{
-	const static Int cleanupStates = 2;
-	if (buttonSequenceStep > NUM_GENERALS + cleanupStates)
-		return;
-
-	const GeneralPersona* generals = TheChallengeGenerals->getChallengeGenerals();
-
-	for (Int i = 0; i < stepsPerUpdate; i++)
-	{
-		// selected look
-		Int pos = buttonSequenceStep;
-		if (pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionSelected() ) );
-		}
-
-		// mouseover look
-		if (--pos > 0 && pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionHilite() ) );
-		}
-		
-		// regular look
-		if (--pos > 0 && pos < NUM_GENERALS && !buttonGeneralPosition[pos]->winIsHidden())
-		{
-			Int templateNum = ThePlayerTemplateStore->getTemplateNumByName(generals[pos].getPlayerTemplateName());
-			const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
-			if (playerTemplate)
-				GadgetCheckBoxSetEnabledImage( buttonGeneralPosition[pos], TheMappedImageCollection->findImageByName( playerTemplate->getMedallionNormal() ) );
-		}
-
-		buttonSequenceStep++;
-	}
-}
-
-//-------------------------------------------------------------------------------------------------
 // update the general's bio, teletype style, call this as often as you want frames advanced
 // NOTE: static text windows must be initialized to empty before calling
 // accepts the number of frames to advance

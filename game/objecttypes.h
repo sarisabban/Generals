@@ -68,7 +68,6 @@ public:
 	
 	// Which list is this again?
 	const AsciiString& getListName() const;
-	void setListName(const AsciiString& listName);
 
 	// Equivalence testing
 	Bool isInSet(const AsciiString& objectType) const;

@@ -1314,7 +1314,7 @@ CanMakeType BuildAssistant::canMakeUnit( Object *builder, const ThingTemplate *w
 	ProductionUpdateInterface* pu = builder->getProductionUpdateInterface();
 
 	//If our builder is actually constructing an object via a special power, then allow it if the templates match.
-	//It's possible they won't match because a GLA command center could be in "place sneak attack" mode, and queue
+	//It's possible they won't match because a Resistance command center could be in "place sneak attack" mode, and queue
 	//up a worker in the meantime.
 	if( pu && pu->getSpecialPowerConstructionCommandButton() && pu->getSpecialPowerConstructionCommandButton()->getThingTemplate() == whatToBuild )
 	{

@@ -284,17 +284,6 @@ public:
 	WWINLINE void	In_Place_Pre_Rotate_Y(float s,float c);
 	WWINLINE void	In_Place_Pre_Rotate_Z(float s,float c);
 
-	// Points the negative Z axis at the target t.  Assumes that
-	// the "world" uses x-y as the ground and z as altitude.
-	// Used for pointing cameras at targets.
-	void	Look_At(const Vector3 &p,const Vector3 &t,float roll);
-	
-	// Previous look_at function follows the camera coordinate convention.
-	// This one follows the object convention used in Commando and G.  I
-	// special cased this convention since it is used so much by us rather
-	// than supporting every one of the 24(?) possible conventions...
-	void	Obj_Look_At(const Vector3 &p,const Vector3 &t,float roll);
-
 	// Create a matrix given a position and a direction (x axis will point in direction)
 	void buildTransformMatrix( const Vector3 &pos, const Vector3 &dir );
 
@@ -318,9 +307,6 @@ public:
 	void Get_Inverse(Matrix3D & set_inverse) const;
 	void Get_Orthogonal_Inverse(Matrix3D & set_inverse) const;
 	
-	// used for importing SurRender matrices
-	void Copy_3x3_Matrix(float matrix[3][3]);
-
 	// Optimized Axis-Aligned Box transforms.  One for each of the common forms of
 	// axis aligned box: min,max vectors and center,extent vectors.
 	void Transform_Min_Max_AABox(const Vector3 & min,const Vector3 & max,Vector3 * set_min,Vector3 * set_max) const;
@@ -336,10 +322,6 @@ public:
 	// will not give correct results)
 	static WWINLINE void	Inverse_Transform_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
 	static WWINLINE void	Inverse_Rotate_Vector(const Matrix3D & tm,const Vector3 & in,Vector3 * out);
-
-	// Solve a linear system of 3 equations and 3 unknowns.  The result of this function is
-	// that the 3x3 portion of the matrix is inverted and the final column is your answer...
-	static bool Solve_Linear_System(Matrix3D & system);
 
 	// Check whether a matrix is orthogonal or FORCE it to be :-)
 	int	Is_Orthogonal(void) const; 

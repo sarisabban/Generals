@@ -475,21 +475,6 @@ UnsignedShort OptionPreferences::getFirewallPortOverride()
 	return override;
 }
 
-Bool OptionPreferences::getFirewallNeedToRefresh()
-{
-	OptionPreferences::const_iterator it = find("FirewallNeedToRefresh");
-	if (it == end()) {
-		return FALSE;
-	}
-
-	Bool retval = FALSE;
-	AsciiString str = it->second;
-	if (str.compareNoCase("TRUE") == 0) {
-		retval = TRUE;
-	}
-	return retval;
-}
-
 AsciiString OptionPreferences::getPreferred3DProvider(void)
 {
 	OptionPreferences::const_iterator it = find("3DAudioProvider");

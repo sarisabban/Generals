@@ -50,12 +50,10 @@ public:
 
 	void showPlayerControls(Int slot);
 	void hidePlayerControls(Int slot);
-	void showPacketRouterTimeout();
 	void hidePacketRouterTimeout();
 
 	void setPlayerName(Int playerNum, UnicodeString name);
 	void setPlayerTimeoutTime(Int playerNum, time_t newTime);
-	void setPacketRouterTimeoutTime(time_t newTime);
 
 	void sendChat(UnicodeString text);
 	void showChat(UnicodeString text);

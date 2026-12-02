@@ -530,22 +530,3 @@ Bool Dict::remove(NameKeyType key)
 	DEBUG_CRASH(("dict key missing in remove\n"));
 	return false;
 }
-
-// -----------------------------------------------------
-void Dict::copyPairFrom(const Dict& that, NameKeyType key)
-{
-	this->validate();
-	DictPair* thatPair = that.findPairByKey(key);
-	if (thatPair)
-	{
-		DictPair* thisPair = this->setPrep(key, thatPair->getType());
-		thisPair->copyFrom(thatPair);
-		this->sortPairs();
-	}
-	else
-	{
-		if (this->findPairByKey(key))
-			this->remove(key);
-	}
-	this->validate();
-}

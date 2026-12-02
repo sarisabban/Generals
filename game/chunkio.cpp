@@ -527,23 +527,6 @@ int ChunkLoadClass::Cur_Chunk_Depth()
 
 
 /***********************************************************************************************
- * ChunkLoadClass::Contains_Chunks -- Test whether the current chunk contains chunks (or data) *
- *                                                                                             *
- * INPUT:                                                                                      *
- *                                                                                             *
- * OUTPUT:                                                                                     *
- *                                                                                             *
- * WARNINGS:                                                                                   *
- *                                                                                             *
- * HISTORY:                                                                                    *
- *   9/24/99    GTH : Created.                                                                 *
- *=============================================================================================*/
-int ChunkLoadClass::Contains_Chunks()
-{
-	return HeaderStack[StackIndex-1].Get_Sub_Chunk_Flag();
-}
-
-/***********************************************************************************************
  * ChunkLoadClass::Open_Micro_Chunk -- reads in a micro-chunk header                           *
  *                                                                                             *
  * INPUT:                                                                                      *

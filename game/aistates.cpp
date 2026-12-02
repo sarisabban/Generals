@@ -1078,26 +1078,6 @@ void AIStateMachine::setGoalTeam( const Team *team )
 }
 
 //----------------------------------------------------------------------------------------------------------
-void AIStateMachine::setGoalSquad( const Squad *squad )
-{
-	if (m_goalSquad == NULL) {
-		m_goalSquad = newInstance( Squad );
-	}
-
-	(*m_goalSquad) = (*squad);
-}
-
-//----------------------------------------------------------------------------------------------------------
-void AIStateMachine::setGoalAIGroup( const AIGroup *group )
-{
-	if (m_goalSquad == NULL) {
-		m_goalSquad = newInstance( Squad );
-	}
-
-	m_goalSquad->squadFromAIGroup(group, true);
-}
-
-//----------------------------------------------------------------------------------------------------------
 Squad *AIStateMachine::getGoalSquad( void )
 {
 	return m_goalSquad;
@@ -5254,7 +5234,7 @@ StateReturnType AIAttackFireWeaponState::update()
 
 		//Kris: October 21, 2003 - Patch 1.01
 		//Fixes cases where some units couldn't transfer their attack to a different object. One example was Colonel Burton attacking
-		//any GLA structure. When the structure was destroyed becoming a hole, Burton would stop attacking. Even though there is code
+		//any Resistance structure. When the structure was destroyed becoming a hole, Burton would stop attacking. Even though there is code
 		//to transfer attackers (AIUpdateInterface::transferAttack), it is unable to modify our current victim in our attack state
 		//machine. When we move immediately to the aim state in the same frame as the transfer (after this call in fact), the victim
 		//was still pointing to the building and not the hole we transferred to. This code fixes that.
@@ -6369,7 +6349,7 @@ StateReturnType AIEnterState::update()
 	if (code == STATE_SUCCESS) 
 	{
 		// Make sure we entered the container.
-		// srj sez: I don't think we want to restrict this to HELD items. See the intro of GLA02.map
+		// srj sez: I don't think we want to restrict this to HELD items. See the intro of RESISTANCE02.map
 		// for an example of guys-off-the-border-but-not-held who need this check.
 		//if( obj->isDisabledByType( DISABLED_HELD ) )
 		{

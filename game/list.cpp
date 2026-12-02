@@ -154,50 +154,13 @@ void	LList::add( LListNode* new_node )
 // LList::addGDFNode
 //============================================================================
 
-void	LList::addItem( Int pri, void* item )
-{
-	LListNode *node = NEW LListNode();	// poolify
-
-	if ( node )
-	{
-		node->setPriority( pri );
-		node->setItem( item );
-		node->autoDelete();
-		add( node );
-	}
-}
-
 //============================================================================
 // LList::addGDFNodeToHead
 //============================================================================
 
-void	LList::addItemToHead( void *item )
-{
-	LListNode *node = NEW LListNode();
-
-	if ( node )
-	{
-		node->setItem( item );
-		node->autoDelete();
-		addToHead( node );
-	}
-}
-
 //============================================================================
 // LList::addGDFNodeToTail
 //============================================================================
-
-void	LList::addItemToTail( void *item )
-{
-	LListNode *node = NEW LListNode();
-
-	if ( node )
-	{
-		node->setItem( item );
-		node->autoDelete();
-		addToTail( node );
-	}
-}
 
 //============================================================================
 // LList::Clear
@@ -260,31 +223,9 @@ LListNode*	LList::getNode( Int index )
 // LList::merge
 //============================================================================
 
-void LList::merge( LList *list )
-{
-
-	if ( list == NULL || list->isEmpty() )
-	{
-			return;
-	}
-
-	m_head.m_prev->m_next = list->m_head.m_next;
-	list->m_head.m_next->m_prev = m_head.m_prev;
-	list->m_head.m_prev->m_next = &m_head;
-	m_head.m_prev = list->m_head.m_prev;
-	list->m_head.m_next = &list->m_head;
-	list->m_head.m_prev = &list->m_head;
-
-}
-
 //============================================================================
 // LList::hasReference
 //============================================================================
-
-Bool LList::hasItem( void *item )
-{
-	return findItem( item ) != NULL;
-}
 
 //============================================================================
 // LList::findReference
@@ -388,47 +329,9 @@ LListNode*		LListNode::prev( void )
 // LListNode::loopNext 
 //=================================================================
 
-LListNode*		LListNode::loopNext( void )
-{
-	LListNode*	next;
-
-	next = m_next;
-
-	if( next->isHead( ))
-	{
-		// skip head node
-		next = next->m_next;
-		if( next->isHead( ))
-		{
-			return NULL;	// it is an empty list
-		}
-	}
-
-	return next;
-}
-
 //=================================================================
 // LListNode::loopPrev 
 //=================================================================
-
-LListNode*		LListNode::loopPrev( void )
-{
-	LListNode*	prev;
-
-	prev = m_prev;
-
-	if( prev->isHead())
-	{
-		// skip head node
-		prev = prev->m_prev;
-		if( prev->isHead())
-		{
-			return NULL;	// it is an empty list
-		}
-	}
-
-	return prev;
-}
 
 //============================================================================
 // LListNode::destroy
@@ -445,8 +348,3 @@ void	LListNode::destroy( void )
 //============================================================================
 // LList::addToEndOfGroup
 //============================================================================
-
-void	LList::addToEndOfGroup( Bool yes )
-{
-	m_addToEndOfGroup = yes;
-}

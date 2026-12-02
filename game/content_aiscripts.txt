@@ -14,16 +14,10 @@ power SuperPower_WestP21 45 normal
 power SuperPower_WestP21 15 hard
 power SuperPower_WestP22 45 normal
 power SuperPower_WestP22 15 hard
-power SuperPower_WestP23 45 normal
-power SuperPower_WestP23 15 hard
-power SuperPower_WestP24 45 normal
-power SuperPower_WestP24 15 hard
 power SuperPower_WestP26 45 normal
 power SuperPower_WestP26 15 hard
 power SuperPower_WestP27 45 normal
 power SuperPower_WestP27 15 hard
-power SuperPower_WestP28 45 normal
-power SuperPower_WestP28 15 hard
 power SuperWeapon_West 60 easy
 power SuperWeapon_West 30 normal+hard
 upgrade Upgrade_WestSupplyLines 150 normal
@@ -104,8 +98,6 @@ power SuperPower_EastP21 45 normal
 power SuperPower_EastP21 15 hard
 power SuperPower_EastP22 45 normal
 power SuperPower_EastP22 15 hard
-power SuperPower_EastP24 45 normal
-power SuperPower_EastP24 15 hard
 power SuperPower_EastP26 45 normal
 power SuperPower_EastP26 15 hard
 power SuperWeapon_East 60 easy
@@ -157,9 +149,6 @@ build East_Artillery 60 hard
 team East_Bastions EastHeavyTank 1 1 EastTank 2 2
 build East_Bastions 160 normal
 build East_Bastions 100 hard
-team East_Minigunners EastMinigunner 3 4
-build East_Minigunners 70 normal
-build East_Minigunners 45 hard
 team East_Air EastFighter 2 2 EastHelix 0 1
 build East_Air 120 normal
 build East_Air 80 hard
@@ -182,91 +171,87 @@ onteam East_Garrison garrison
 build East_Garrison 240 normal
 build East_Garrison 180 hard
 
-player SkirmishTerrorists
-supplycenter TerrorSupplyStash 3
-power SuperPower_TerrorP3 45 normal
-power SuperPower_TerrorP3 15 hard
-power SuperPower_TerrorP5 45 normal
-power SuperPower_TerrorP5 15 hard
-power SuperPower_TerrorP10 45 normal
-power SuperPower_TerrorP10 15 hard
-power SuperPower_TerrorP11 45 normal
-power SuperPower_TerrorP11 15 hard
-power SuperPower_TerrorP15 45 normal
-power SuperPower_TerrorP15 15 hard
-power SuperPower_TerrorP23 45 normal
-power SuperPower_TerrorP23 15 hard
-power SuperPower_TerrorP24 45 normal
-power SuperPower_TerrorP24 15 hard
-power SuperPower_TerrorP26 45 normal
-power SuperPower_TerrorP26 15 hard
-power SuperWeapon_Terror 60 easy
-power SuperWeapon_Terror 30 normal+hard
-upgrade Upgrade_TerrorWorkerShoes 150 normal
-upgrade Upgrade_TerrorWorkerShoes 60 hard
-upgrade Upgrade_TerrorBoobyTraps 150 normal
-upgrade Upgrade_TerrorBoobyTraps 60 hard
-upgrade Upgrade_TerrorJunkRepair 150 normal
-upgrade Upgrade_TerrorJunkRepair 60 hard
-upgrade Upgrade_TerrorToxinShells 150 normal
-upgrade Upgrade_TerrorToxinShells 60 hard
-upgrade Upgrade_TerrorFortified 150 normal
-upgrade Upgrade_TerrorFortified 60 hard
-upgrade Upgrade_TerrorCamouflage 150 normal
-upgrade Upgrade_TerrorCamouflage 60 hard
-upgrade Upgrade_TerrorAnthraxBeta 150 normal
-upgrade Upgrade_TerrorAnthraxBeta 60 hard
-upgrade Upgrade_TerrorAnthraxGamma 150 normal
-upgrade Upgrade_TerrorAnthraxGamma 60 hard
-upgrade Upgrade_TerrorArmTheMob 150 normal
-upgrade Upgrade_TerrorArmTheMob 60 hard
+player SkirmishResistance
+supplycenter ResistanceSupplyStash 3
+power SuperPower_ResistanceP3 45 normal
+power SuperPower_ResistanceP3 15 hard
+power SuperPower_ResistanceP5 45 normal
+power SuperPower_ResistanceP5 15 hard
+power SuperPower_ResistanceP10 45 normal
+power SuperPower_ResistanceP10 15 hard
+power SuperPower_ResistanceP11 45 normal
+power SuperPower_ResistanceP11 15 hard
+power SuperPower_ResistanceP15 45 normal
+power SuperPower_ResistanceP15 15 hard
+power SuperPower_ResistanceP26 45 normal
+power SuperPower_ResistanceP26 15 hard
+power SuperWeapon_Resistance 60 easy
+power SuperWeapon_Resistance 30 normal+hard
+upgrade Upgrade_ResistanceWorkerShoes 150 normal
+upgrade Upgrade_ResistanceWorkerShoes 60 hard
+upgrade Upgrade_ResistanceBoobyTraps 150 normal
+upgrade Upgrade_ResistanceBoobyTraps 60 hard
+upgrade Upgrade_ResistanceJunkRepair 150 normal
+upgrade Upgrade_ResistanceJunkRepair 60 hard
+upgrade Upgrade_ResistanceToxinShells 150 normal
+upgrade Upgrade_ResistanceToxinShells 60 hard
+upgrade Upgrade_ResistanceFortified 150 normal
+upgrade Upgrade_ResistanceFortified 60 hard
+upgrade Upgrade_ResistanceCamouflage 150 normal
+upgrade Upgrade_ResistanceCamouflage 60 hard
+upgrade Upgrade_ResistanceAnthraxBeta 150 normal
+upgrade Upgrade_ResistanceAnthraxBeta 60 hard
+upgrade Upgrade_ResistanceAnthraxGamma 150 normal
+upgrade Upgrade_ResistanceAnthraxGamma 60 hard
+upgrade Upgrade_ResistanceArmTheMob 150 normal
+upgrade Upgrade_ResistanceArmTheMob 60 hard
 upgrade Upgrade_Fanaticism 150 normal
 upgrade Upgrade_Fanaticism 60 hard
-upgrade Upgrade_TerrorAPRockets 150 normal
-upgrade Upgrade_TerrorAPRockets 60 hard
-upgrade Upgrade_TerrorBuggyAmmo 150 normal
-upgrade Upgrade_TerrorBuggyAmmo 60 hard
-upgrade Upgrade_TerrorRadarScan 150 normal
-upgrade Upgrade_TerrorRadarScan 60 hard
-upgrade Upgrade_TerrorTankRockets 150 normal
-upgrade Upgrade_TerrorTankRockets 60 hard
-upgrade Upgrade_TerrorWeapons 240 easy
-upgrade Upgrade_TerrorWeapons 120 normal
-upgrade Upgrade_TerrorWeapons 50 hard
-upgrade Upgrade_TerrorArmor 240 easy
-upgrade Upgrade_TerrorArmor 120 normal
-upgrade Upgrade_TerrorArmor 50 hard
-team Terrorists_Infantry TerrorRebel 4 6 TerrorRPG 2 3
-build Terrorists_Infantry 55 easy
-build Terrorists_Infantry 28 normal
-build Terrorists_Infantry 18 hard
-team Terrorists_Raiders TerrorTechnical 2 3 TerrorLightTank 1 2 TerrorQuadAA 0 1 TerrorBuggy 0 2
-build Terrorists_Raiders 80 easy
-build Terrorists_Raiders 45 normal
-build Terrorists_Raiders 30 hard
-team Terrorists_Rockets TerrorRocketTruck 1 2 TerrorLightTank 1 2 TerrorLauncher 0 1
-build Terrorists_Rockets 90 normal
-build Terrorists_Rockets 60 hard
-team Terrorists_Mob TerrorMob 1 1
-build Terrorists_Mob 150 normal
-build Terrorists_Mob 90 hard
-team Terrorists_Bikes TerrorBike 2 2 TerrorRPG 2 2
-onteam Terrorists_Bikes load
-build Terrorists_Bikes 150 normal
-build Terrorists_Bikes 100 hard
-team Terrorists_Hijackers TerrorHijacker 1 2
-onteam Terrorists_Hijackers hunt Command_Hijack
-build Terrorists_Hijackers 200 normal
-build Terrorists_Hijackers 140 hard
-team Terrorists_CarBombs TerrorBomber 1 1
-onteam Terrorists_CarBombs hunt Command_MakeCarBomb
-build Terrorists_CarBombs 220 normal
-build Terrorists_CarBombs 150 hard
-team Terrorists_Saboteurs TerrorSaboteur 1 1
-onteam Terrorists_Saboteurs kindof Command_TerrorCapture 69
-build Terrorists_Saboteurs 200 normal
-build Terrorists_Saboteurs 140 hard
-team Terrorists_Garrison TerrorRebel 4 5
-onteam Terrorists_Garrison garrison
-build Terrorists_Garrison 240 normal
-build Terrorists_Garrison 180 hard
+upgrade Upgrade_ResistanceAPRockets 150 normal
+upgrade Upgrade_ResistanceAPRockets 60 hard
+upgrade Upgrade_ResistanceBuggyAmmo 150 normal
+upgrade Upgrade_ResistanceBuggyAmmo 60 hard
+upgrade Upgrade_ResistanceRadarScan 150 normal
+upgrade Upgrade_ResistanceRadarScan 60 hard
+upgrade Upgrade_ResistanceTankRockets 150 normal
+upgrade Upgrade_ResistanceTankRockets 60 hard
+upgrade Upgrade_ResistanceWeapons 240 easy
+upgrade Upgrade_ResistanceWeapons 120 normal
+upgrade Upgrade_ResistanceWeapons 50 hard
+upgrade Upgrade_ResistanceArmor 240 easy
+upgrade Upgrade_ResistanceArmor 120 normal
+upgrade Upgrade_ResistanceArmor 50 hard
+team Resistance_Infantry ResistanceRebel 4 6 ResistanceRPG 2 3
+build Resistance_Infantry 55 easy
+build Resistance_Infantry 28 normal
+build Resistance_Infantry 18 hard
+team Resistance_Raiders ResistanceTechnical 2 3 ResistanceLightTank 1 2 ResistanceQuadAA 0 1 ResistanceBuggy 0 2
+build Resistance_Raiders 80 easy
+build Resistance_Raiders 45 normal
+build Resistance_Raiders 30 hard
+team Resistance_Rockets ResistanceRocketTruck 1 2 ResistanceLightTank 1 2 ResistanceLauncher 0 1
+build Resistance_Rockets 90 normal
+build Resistance_Rockets 60 hard
+team Resistance_Mob ResistanceMob 1 1
+build Resistance_Mob 150 normal
+build Resistance_Mob 90 hard
+team Resistance_Bikes ResistanceBike 2 2 ResistanceRPG 2 2
+onteam Resistance_Bikes load
+build Resistance_Bikes 150 normal
+build Resistance_Bikes 100 hard
+team Resistance_Hijackers ResistanceHijacker 1 2
+onteam Resistance_Hijackers hunt Command_Hijack
+build Resistance_Hijackers 200 normal
+build Resistance_Hijackers 140 hard
+team Resistance_CarBombs ResistanceBomber 1 1
+onteam Resistance_CarBombs hunt Command_MakeCarBomb
+build Resistance_CarBombs 220 normal
+build Resistance_CarBombs 150 hard
+team Resistance_Saboteurs ResistanceSaboteur 1 1
+onteam Resistance_Saboteurs kindof Command_ResistanceCapture 69
+build Resistance_Saboteurs 200 normal
+build Resistance_Saboteurs 140 hard
+team Resistance_Garrison ResistanceRebel 4 5
+onteam Resistance_Garrison garrison
+build Resistance_Garrison 240 normal
+build Resistance_Garrison 180 hard

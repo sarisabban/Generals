@@ -230,7 +230,7 @@ UpdateSleepTime StealthDetectorUpdate::update( void )
 					Bool doFeedback = TRUE;
 
 					//Kris: Aug 18, 2003 -- This whole system is no longer viable with the inclusion of so many
-					//stealth units. It's possible to get spammed hundreds of times in a row in MD_GLA02 because
+					//stealth units. It's possible to get spammed hundreds of times in a row in MD_RESISTANCE02 because
 					//we're blindly creating radar events for each detection (unless they are mines). The best thing
 					//to do is tryEvent for everything...
 					doFeedback = TheRadar->tryEvent( RADAR_EVENT_STEALTH_DISCOVERED, them->getPosition() );

@@ -618,20 +618,6 @@ void INI::parseDynamicGameLODDefinition( INI* ini )
 	}
 }
 
-/**Parse an LOD level*/
-void INI::parseDynamicGameLODLevel( INI* ini, void * , void *store, const void*)
-{
-	const char *tok=ini->getNextToken();
-	for (Int i=0; i<DYNAMIC_GAME_LOD_COUNT; i++)
-		if( stricmp(tok, DynamicGameLODNames[i]) == 0 )
-		{	*(DynamicGameLODLevel*)store = (DynamicGameLODLevel)i;
-			return;
-		}
-
-	DEBUG_CRASH(("invalid GameLODLevel token %s -- expected LOW/MEDIUM/HIGH\n",tok));
-	throw INI_INVALID_DATA;
-}
-
 /**Convert LOD name to an index*/
 Int GameLODManager::getDynamicGameLODIndex(AsciiString name)
 {
@@ -648,19 +634,6 @@ Int GameLODManager::getDynamicGameLODIndex(AsciiString name)
 const char *GameLODManager::getDynamicGameLODLevelName(DynamicGameLODLevel level)
 {
 	return DynamicGameLODNames[level];
-}
-
-/**Given an average fps, return the optimal dynamic LOD level that matches this fps.*/
-DynamicGameLODLevel GameLODManager::findDynamicLODLevel(Real averageFPS)
-{
-	Int ifps=(Int)(averageFPS);	//convert to integer.
-
-	for (Int i=DYNAMIC_GAME_LOD_VERY_HIGH; i>=DYNAMIC_GAME_LOD_LOW; i--)
-	{	//check which of the LOD levels matches our fps
-		if (m_dynamicGameLODInfo[i].m_minFPS < ifps)
-			return (DynamicGameLODLevel)i;
-	}
-	return DYNAMIC_GAME_LOD_LOW;	//none of the low levels were slow enough so pick the lowest.
 }
 
 /**Set all game systems to match the desired LOD level.*/
@@ -698,11 +671,6 @@ Int GameLODManager::getRecommendedTextureReduction(void)
 		return m_staticGameLODInfo[STATIC_GAME_LOD_LOW].m_textureReduction;
 
 	return m_staticGameLODInfo[m_idealDetailLevel].m_textureReduction;
-}
-
-Int GameLODManager::getLevelTextureReduction(StaticGameLODLevel level)
-{
-	return m_staticGameLODInfo[level].m_textureReduction;
 }
 
 Bool GameLODManager::didMemPass( void )

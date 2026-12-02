@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 */
 #include <string>	// (standard headers first: u16string.h renames the wide C functions)
@@ -154,8 +154,6 @@ char16_t *_itow(int value, char16_t *buf, int radix)
 	*o = 0;
 	return buf;
 }
-char16_t *_wcsupr(char16_t *s) { for (char16_t *p = s; *p; ++p) *p = towupper16(*p); return s; }
-char16_t *_wcslwr(char16_t *s) { for (char16_t *p = s; *p; ++p) *p = towlower16(*p); return s; }
 
 // ------------------------------------------------------------------ UTF conversion
 size_t Port_Utf8ToUtf16(const char *in, char16_t *out, size_t outCount)
@@ -359,14 +357,6 @@ int _vsnwprintf(char16_t *buf, size_t count, const char16_t *fmt, va_list ap)
 		return o.len == count ? (int)count : -1;
 	}
 	return (int)o.len;
-}
-
-int _snwprintf(char16_t *buf, size_t count, const char16_t *fmt, ...)
-{
-	va_list ap; va_start(ap, fmt);
-	int r = _vsnwprintf(buf, count, fmt, ap);
-	va_end(ap);
-	return r;
 }
 
 int vswprintf(char16_t *buf, size_t count, const char16_t *fmt, va_list ap)

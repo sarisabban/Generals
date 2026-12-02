@@ -39,7 +39,7 @@
 //	Author:		Kris Morness
 //
 //  Purpose:	Triggers the beginning of the launch for the baikonur launch tower.
-//            This is used only by script to trigger the GLA end game.
+//            This is used only by script to trigger the Resistance end game.
 //-----------------------------------------------------------------------------
 ///////////////////////////////////////////////////////////////////////////////
 

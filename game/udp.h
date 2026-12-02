@@ -90,13 +90,8 @@ class UDP
   //int              Wait(Int sec,Int usec,fd_set &returnSet);
   //int              Wait(Int sec,Int usec,fd_set &givenSet,fd_set &returnSet);
 
-  Int             getLocalAddr(UnsignedInt &ip, UnsignedShort &port);
   Int           getFD(void) { return(fd); }
  
-  Int             SetInputBuffer(UnsignedInt bytes);
-  Int             SetOutputBuffer(UnsignedInt bytes);
-  int              GetInputBuffer(void);
-  int              GetOutputBuffer(void);
 	Int						AllowBroadcasts(Bool status);
 };
 

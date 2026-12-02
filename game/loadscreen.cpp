@@ -220,86 +220,6 @@ SinglePlayerLoadScreen::~SinglePlayerLoadScreen( void )
 	
 }
 
-void SinglePlayerLoadScreen::moveWindows( Int frame )
-{
-	enum{
-		STATE_BEGIN = 250,
-		STATE_SHOW_LOCATION = 251,
-		STATE_BEGIN_BREIFING = 255,
-//		STATE_BEGIN_ANIMATING_TEXT = 250,
-		STATE_SHOW_CAMEO_1 = 434,
-		STATE_BEGIN_ANIMATING_TEXT = 356,
-		STATE_HIDE_CAMEO_1 = 459,
-		STATE_SHOW_CAMEO_2 = 464,
-		STATE_HIDE_CAMEO_2 = 492,
-		STATE_SHOW_CAMEO_3 = 497,
-		STATE_HIDE_CAMEO_3 = 524,
-//		STATE_END_ANIM_HEAD = 450,
-		STATE_END_ANIMATING_TEXT = 730,
-		STATE_END = 730
-	};
-	if(frame < STATE_BEGIN || frame > STATE_END)
-		return;
-	
-	if( frame == STATE_BEGIN_BREIFING)
-	{
-		// add sound support here
-		TheAudio->friend_forcePlayAudioEventRTS(&TheCampaignManager->getCurrentMission()->m_briefingVoice);
-	}
-
-	if( frame == STATE_BEGIN_ANIMATING_TEXT)
-	{
-		m_objectiveWin->winHide(FALSE);
-		// animate the text and stuff
-	}
-	
-	if( frame > STATE_BEGIN_ANIMATING_TEXT && frame <= STATE_END_ANIMATING_TEXT && !m_finishedObjectiveText)
-	{
-		if(m_currentObjectiveLineCharacter >= m_unicodeObjectiveLines[m_currentObjectiveLine].getLength() )
-		{
-			m_currentObjectiveLine++;
-			m_currentObjectiveLineCharacter =0;
-		}
-		if(m_currentObjectiveLine >= MAX_OBJECTIVE_LINES || m_unicodeObjectiveLines[m_currentObjectiveLine].isEmpty())
-		{
-			m_finishedObjectiveText = TRUE;
-		}
-		else
-		{
-			WideChar wChar = m_unicodeObjectiveLines[m_currentObjectiveLine].getCharAt(m_currentObjectiveLineCharacter);
-			UnicodeString text = GadgetStaticTextGetText(m_objectiveLines[m_currentObjectiveLine]);
-			text.concat(wChar);
-			GadgetStaticTextSetText(m_objectiveLines[m_currentObjectiveLine], text);
-
-		}
-		m_currentObjectiveLineCharacter++;
-	}
-	switch (frame) {
-	
-	case STATE_SHOW_LOCATION:
-		m_location->winHide(FALSE);
-		break;
-	case STATE_SHOW_CAMEO_1:
-		m_unitDesc[0]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_1:
-		m_unitDesc[0]->winHide(TRUE);
-		break;
-	case STATE_SHOW_CAMEO_2:
-		m_unitDesc[1]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_2:
-		m_unitDesc[1]->winHide(TRUE);
-		break;
-	case STATE_SHOW_CAMEO_3:
-		m_unitDesc[2]->winHide(FALSE);
-		break;
-	case STATE_HIDE_CAMEO_3:
-		m_unitDesc[2]->winHide(TRUE);
-		break;
-	}
-
-}
 /*
 	static Bool on = FALSE;
 	static ICoord2D startPos, endPos;
@@ -509,23 +429,23 @@ void SinglePlayerLoadScreen::init( GameInfo *game )
 		return;
 	}
 
-	// format the progress bar: USA to blue, GLA to green, China to red
+	// format the progress bar: West to blue, Resistance to green, East to red
 	// and set the background image
 	AsciiString campaignName = TheCampaignManager->getCurrentCampaign()->m_name;
 	GameWindow *backgroundWin = TheWindowManager->winGetWindowFromId( m_loadScreen,TheNameKeyGenerator->nameToKey( AsciiString( "SinglePlayerLoadScreen.wnd:ParentSinglePlayerLoadScreen" ) ));
-	if (campaignName.compareNoCase("USA") == 0)
+	if (campaignName.compareNoCase("West") == 0)
 	{
-		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_USA") );
+		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_West") );
 		m_progressBar->winSetEnabledImage( 6, TheMappedImageCollection->findImageByName("LoadingBar_ProgressCenter2") );
 	}
-	else if (campaignName.compareNoCase("GLA") == 0)
+	else if (campaignName.compareNoCase("Resistance") == 0)
 	{
-		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_GLA") );
+		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_Resistance") );
 		m_progressBar->winSetEnabledImage( 6, TheMappedImageCollection->findImageByName("LoadingBar_ProgressCenter3") );
 	}
 	else if (campaignName.compareNoCase("East") == 0)
 	{
-		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_China") );
+		backgroundWin->winSetEnabledImage( 0, TheMappedImageCollection->findImageByName("MissionLoad_East") );
 		m_progressBar->winSetEnabledImage( 6, TheMappedImageCollection->findImageByName("LoadingBar_ProgressCenter1") );
 	} 
 	// else leave the default background screen
@@ -1358,10 +1278,10 @@ void MultiPlayerLoadScreen::init( GameInfo *game )
 		AsciiString imageName;
 		if (pt->getName() == "FactionWest")
 			portrait = TheMappedImageCollection->findImageByName("SAFactionLogoLg_US");
-		else if (pt->getName() == "FactionTerrorists")
-			portrait = TheMappedImageCollection->findImageByName("SUFactionLogoLg_GLA");
+		else if (pt->getName() == "FactionResistance")
+			portrait = TheMappedImageCollection->findImageByName("SUFactionLogoLg_Resistance");
 		else if (pt->getName() == "FactionEast")
-			portrait = TheMappedImageCollection->findImageByName("SNFactionLogoLg_China");
+			portrait = TheMappedImageCollection->findImageByName("SNFactionLogoLg_East");
 		else
 			DEBUG_ASSERTCRASH(NULL, ("Unexpected player template"));
 
@@ -1632,10 +1552,10 @@ GameSlot *lSlot = game->getSlot(game->getLocalSlotNum());
 		AsciiString imageName;
 		if (pt->getName() == "FactionWest")
 			portrait = TheMappedImageCollection->findImageByName("SAFactionLogo144_US");
-		else if (pt->getName() == "FactionTerrorists")
-			portrait = TheMappedImageCollection->findImageByName("SUFactionLogo144_GLA");
+		else if (pt->getName() == "FactionResistance")
+			portrait = TheMappedImageCollection->findImageByName("SUFactionLogo144_Resistance");
 		else if (pt->getName() == "FactionEast")
-			portrait = TheMappedImageCollection->findImageByName("SNFactionLogo144_China");
+			portrait = TheMappedImageCollection->findImageByName("SNFactionLogo144_East");
 		else
 			DEBUG_ASSERTCRASH(NULL, ("Unexpected player template"));
 

@@ -116,8 +116,6 @@ private:
 	VideoBuffer *m_videoBuffer;
 	VideoStreamInterface *m_videoStream;
 
-	void moveWindows( Int frame );
-
 	AudioEventRTS m_ambientLoop;
 	AudioHandle m_ambientLoopHandle;
 };

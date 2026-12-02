@@ -47,9 +47,7 @@ public:
 	AsciiString getAsciiBuildTime( void );					///< Return a formated date/time string for build time
 	UnicodeString getUnicodeBuildTime( void );			///< Return a formated date/time string for build time
 	AsciiString getAsciiBuildLocation( void );			///< Return a string with the build location
-	UnicodeString getUnicodeBuildLocation( void );	///< Return a string with the build location
 	AsciiString getAsciiBuildUser( void );					///< Return a string with the build user
-	UnicodeString getUnicodeBuildUser( void );			///< Return a string with the build user
 
 	Bool showFullVersion( void ) { return m_showFullVersion; }
 	void setShowFullVersion( Bool val ) { m_showFullVersion = val; }

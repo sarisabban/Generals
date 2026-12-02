@@ -232,7 +232,6 @@ public:
 	virtual void update( void );	///< Update
 
 	void appendSequentialScript(const SequentialScript *scriptToSequence);
-	void removeSequentialScript(SequentialScript *scriptToRemove);
 	void notifyOfTeamDestruction(Team *teamDestroyed);
 	void notifyOfObjectCreationOrDestruction(void);
 	UnsignedInt getFrameObjectCountChanged(void) {return m_frameObjectCountChanged;}
@@ -241,8 +240,6 @@ public:
 	
 	void removeAllSequentialScripts(Object *obj);
 	void removeAllSequentialScripts(Team *team);
-
-	AsciiString getStats(Real *curTime, Real *script1Time, Real *script2Time);
 
 	virtual void newMap(  );	///< reset script engine for new map
 	virtual const ActionTemplate *getActionTemplate( Int ndx); ///< Get the template for a script action.
@@ -322,7 +319,6 @@ public:
 	Bool isTimeFast( void );		///< Ask whether the debug window has requested a fast forward.
 	void forceUnfreezeTime( void );	///< Force that time becomes unfrozen temporarily.
 	void AppendDebugMessage(const AsciiString& strToAdd, Bool forcePause);
-	void AdjustDebugVariableData(const AsciiString& variableName, Int value, Bool forcePause);
 
 	void clearTeamFlags(void); ///< Hack for dustin.
 	void clearFlag(const AsciiString &name); ///< Hack for dustin.
@@ -422,11 +418,6 @@ protected:
 	
 	void evaluateAndProgressAllSequentialScripts( void );
 	VecSequentialScriptPtrIt cleanupSequentialScript(VecSequentialScriptPtrIt it, Bool cleanDanglers);
-
-	Bool hasUnitCompletedSequentialScript( Object *object, const AsciiString& sequentialScriptName );
-	Bool hasTeamCompletedSequentialScript( Team *team, const AsciiString& sequentialScriptName );
-	
-
 
 
 protected:

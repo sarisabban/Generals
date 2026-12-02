@@ -51,10 +51,8 @@ public:
 	Object *findBestSupplyCenter( Object *queryObject );			///< What Center should this truck return to?
 
 	void addSupplyCenter( Object *newCenter );					///< I captured or built a Supply Center, so record it
-	void removeSupplyCenter( Object *oldCenter );				///< Lost a supply center
 
 	void addSupplyWarehouse( Object *newWarehouse );		///< Warehouse created, or this is starrt of game recording
-	void removeSupplyWarehouse( Object *oldWarehouse );	///< Warehouse that doesn't replinish has run out of Supply
 
 protected:
 

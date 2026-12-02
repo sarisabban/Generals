@@ -94,8 +94,6 @@ public:
 	HeaderTemplate *newHeaderTemplate( AsciiString name );
 	
 	GameFont *getFontFromTemplate( AsciiString name );
-	HeaderTemplate *getFirstHeader( void );
-	HeaderTemplate *getNextHeader( HeaderTemplate *ht );
 
 	void headerNotifyResolutionChange(void);
 

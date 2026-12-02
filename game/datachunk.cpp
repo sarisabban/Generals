@@ -350,11 +350,6 @@ void DataChunkOutput::writeByte( Byte b )
 	::fwrite( (const char *)&b, sizeof(Byte) , 1, m_tmp_file ); 
 }
 
-void DataChunkOutput::writeArrayOfBytes(char *ptr, Int len) 
-{ 
-	::fwrite( (const char *)ptr, 1, len , m_tmp_file ); 
-}
-
 void DataChunkOutput::writeAsciiString( const AsciiString& theString ) 
 { 
 	UnsignedShort len = theString.getLength();
@@ -777,19 +772,6 @@ void DataChunkInput::closeDataChunk( void )
 }
 
 
-// return label of current data chunk
-AsciiString DataChunkInput::getChunkLabel( void )
-{
-	if (m_chunkStack == NULL)
-	{
-		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
-		return AsciiString("");
-	}
-
-	return m_contents.getName( m_chunkStack->id );
-}
-
 // return version of current data chunk
 DataChunkVersionType DataChunkInput::getChunkVersion( void )
 {
@@ -816,19 +798,6 @@ UnsignedInt DataChunkInput::getChunkDataSize( void )
 	return m_chunkStack->dataSize;
 }
 
-
-// return size of data left to read in this chunk
-UnsignedInt DataChunkInput::getChunkDataSizeLeft( void )
-{
-	if (m_chunkStack == NULL)
-	{
-		// TODO: Throw exception
-		DEBUG_CRASH(("Bad."));
-		return NULL;
-	}
-
-	return m_chunkStack->dataLeft;
-}
 
 Bool DataChunkInput::atEndOfChunk( void )
 {

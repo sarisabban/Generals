@@ -117,7 +117,6 @@ public:
 	OwnerType getOwnerType() const { return m_ownerType; }
 	
 	void setDrawableID( DrawableID drawID );
-	DrawableID getDrawableID( void );
 
 	void setTimeOfDay( TimeOfDay tod );
 	TimeOfDay getTimeOfDay( void ) const;
@@ -135,7 +134,6 @@ public:
 	Bool isCurrentlyPlaying( void ) const;
 
 	AudioPriority getAudioPriority( void ) const;
-	void setAudioPriority( AudioPriority newPriority );
 
 	Real getVolume( void ) const;
 	void setVolume( Real vol );

@@ -266,7 +266,6 @@ private:
 
 	void pushSleepyUpdate(UpdateModulePtr u);
 	UpdateModulePtr peekSleepyUpdate() const;
-	void popSleepyUpdate();
 	void eraseSleepyUpdate(Int i);
 	void rebalanceSleepyUpdate(Int i);
 	Int rebalanceParentSleepyUpdate(Int i);

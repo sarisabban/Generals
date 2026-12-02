@@ -213,23 +213,6 @@ void DisconnectMenu::hidePlayerControls(Int slot) {
 	}
 }
 
-void DisconnectMenu::showPacketRouterTimeout() {
-	NameKeyType id = TheNameKeyGenerator->nameToKey(m_packetRouterTimeoutLabelControlName);
-	GameWindow *control = TheWindowManager->winGetWindowFromId(NULL, id);
-
-	if (control != NULL) {
-		control->winHide(FALSE);
-	}
-
-	id = TheNameKeyGenerator->nameToKey(m_packetRouterTimeoutControlName);
-	control = TheWindowManager->winGetWindowFromId(NULL, id);
-
-	if (control != NULL) {
-		GadgetStaticTextSetText(control, UnicodeString(u"")); // start it off with a blank string.
-		control->winHide(FALSE);
-	}
-}
-
 void DisconnectMenu::hidePacketRouterTimeout() {
 	NameKeyType id = TheNameKeyGenerator->nameToKey(m_packetRouterTimeoutLabelControlName);
 	GameWindow *control = TheWindowManager->winGetWindowFromId(NULL, id);
@@ -243,21 +226,6 @@ void DisconnectMenu::hidePacketRouterTimeout() {
 
 	if (control != NULL) {
 		control->winHide(TRUE);
-	}
-}
-
-void DisconnectMenu::setPacketRouterTimeoutTime(time_t newTime) {
-	NameKeyType id = TheNameKeyGenerator->nameToKey(m_packetRouterTimeoutControlName);
-	GameWindow *control = TheWindowManager->winGetWindowFromId(NULL, id);
-
-	char str[33]; // itoa uses a max of 33 bytes.
-	itoa(newTime, str, 10);
-	AsciiString asciiNum;
-	asciiNum.set(str);
-	UnicodeString uninum;
-	uninum.translate(asciiNum);
-	if (control != NULL) {
-		GadgetStaticTextSetText(control, uninum);
 	}
 }
 

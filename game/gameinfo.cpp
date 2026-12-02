@@ -401,12 +401,6 @@ void GameInfo::enterGame( void )
 	m_inProgress = false;
 }
 
-void GameInfo::leaveGame( void )
-{
-	DEBUG_ASSERTCRASH(m_inGame && !m_inProgress, ("Leaving game at a bad time!"));
-	reset();
-}
-
 void GameInfo::startGame( Int gameID )
 {
 	DEBUG_ASSERTCRASH(m_inGame && !m_inProgress, ("Starting game at a bad time!"));

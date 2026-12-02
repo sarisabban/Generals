@@ -122,7 +122,6 @@ public:
 
 	void			Erase (int start_index, int char_count);
 	int _cdecl  Format (const TCHAR *format, ...);
-	int _cdecl  Format_Args (const TCHAR *format, va_list arg_list );
 
 	// Trim leading and trailing whitespace characters (values <= 32)
 	void Trim(void);
@@ -132,11 +131,6 @@ public:
 	const TCHAR * Peek_Buffer (void) const;
 
 	bool Copy_Wide (const WCHAR *source);
-
-	////////////////////////////////////////////////////////////
-	//	Static methods
-	////////////////////////////////////////////////////////////
-	void	Release_Resources (void);	//why was this static? -MW
 
 private:
 

@@ -136,11 +136,6 @@ bool LookupTableMgrClass::Add_Table(LookupTableClass * table)
 	return Tables.Add(table);
 }
 
-bool LookupTableMgrClass::Remove_Table(LookupTableClass * table)
-{
-	return Tables.Remove(table);
-}
-
 LookupTableClass * LookupTableMgrClass::Get_Table(const char * name,bool try_to_load)
 {
 	// check if we already have this table loaded...
@@ -173,30 +168,6 @@ LookupTableClass * LookupTableMgrClass::Get_Table(const char * name,bool try_to_
 	}
 	
 	return new_table;  // constructor ref is returned to user.
-}
-
-void LookupTableMgrClass::Save_Table_Desc
-(
-	ChunkSaveClass &	csave,
-	Curve1DClass *		curve,
-	const Vector2 &	min_corner,
-	const Vector2 &	max_corner
-)
-{
-	// save the curve
-	csave.Begin_Chunk(LOOKUPTABLE_CHUNK_CURVE);
-	csave.Begin_Chunk(curve->Get_Factory().Chunk_ID());
-	curve->Get_Factory().Save(csave,curve);
-	csave.End_Chunk();
-	csave.End_Chunk();
-
-	// save the extents
-	csave.Begin_Chunk(LOOKUPTABLE_CHUNK_EXTENTS);
-	csave.Write(&(min_corner.X),sizeof(float));
-	csave.Write(&(min_corner.Y),sizeof(float));
-	csave.Write(&(max_corner.X),sizeof(float));
-	csave.Write(&(max_corner.Y),sizeof(float));
-	csave.End_Chunk();
 }
 
 void LookupTableMgrClass::Load_Table_Desc

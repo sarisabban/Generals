@@ -307,32 +307,6 @@ Int PlayerTemplateStore::getTemplateNumByName(AsciiString name) const
 //-----------------------------------------------------------------------------
 const PlayerTemplate* PlayerTemplateStore::findPlayerTemplate(NameKeyType namekey) const
 {
-// begin ugly, hokey code to quietly load old maps...
-	static NameKeyType a0 = NAMEKEY("FactionWest");
-	static NameKeyType a1 = NAMEKEY("FactionAmericaChooseAGeneral");
-	static NameKeyType a2 = NAMEKEY("FactionAmericaTankCommand");
-	static NameKeyType a3 = NAMEKEY("FactionAmericaSpecialForces");
-	static NameKeyType a4 = NAMEKEY("FactionAmericaAirForce");
-
-	static NameKeyType c0 = NAMEKEY("FactionEast");
-	static NameKeyType c1 = NAMEKEY("FactionChinaChooseAGeneral");
-	static NameKeyType c2 = NAMEKEY("FactionChinaRedArmy");
-	static NameKeyType c3 = NAMEKEY("FactionChinaSpecialWeapons");
-	static NameKeyType c4 = NAMEKEY("FactionChinaSecretPolice");
-
-	static NameKeyType g0 = NAMEKEY("FactionTerrorists");
-	static NameKeyType g1 = NAMEKEY("FactionGLAChooseAGeneral");
-	static NameKeyType g2 = NAMEKEY("FactionGLATerrorCell");
-	static NameKeyType g3 = NAMEKEY("FactionGLABiowarCommand");
-	static NameKeyType g4 = NAMEKEY("FactionGLAWarlordCommand");
-
-	if (namekey == a1 || namekey == a2 || namekey == a3 || namekey == a4)
-		namekey = a0;
-	else if (namekey == c1 || namekey == c2 || namekey == c3 || namekey == c4)
-		namekey = c0;
-	else if (namekey == g1 || namekey == g2 || namekey == g3 || namekey == g4)
-		namekey = g0;
-// end ugly, hokey code to quietly load old maps...
 
 	#ifdef _DEBUG
 	AsciiString nn = KEYNAME(namekey);

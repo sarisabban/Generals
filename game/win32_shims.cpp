@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 */
 #include "compat.h"
@@ -21,25 +21,6 @@ DWORD GetCurrentThreadId()
 	static std::atomic<DWORD> next{ 1 };
 	static thread_local DWORD id = next.fetch_add(1);
 	return id;
-}
-
-bool IsDebuggerPresent()
-{
-#if defined(__APPLE__)
-	int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() };
-	struct kinfo_proc info; memset(&info, 0, sizeof(info));
-	size_t size = sizeof(info);
-	if (sysctl(mib, 4, &info, &size, nullptr, 0) != 0) return false;
-	return (info.kp_proc.p_flag & P_TRACED) != 0;
-#elif defined(__linux__)
-	std::ifstream f("/proc/self/status");
-	std::string line;
-	while (std::getline(f, line))
-		if (line.compare(0, 10, "TracerPid:") == 0) return atoi(line.c_str() + 10) != 0;
-	return false;
-#else
-	return false;
-#endif
 }
 
 int MultiByteToWideChar(UINT, DWORD, const char *in, int inLen, char16_t *out, int outLen)
@@ -234,19 +215,6 @@ void _splitpath(const char *path, char *drive, char *dir, char *fname, char *ext
 	}
 }
 
-void _makepath(char *path, const char *drive, const char *dir, const char *fname, const char *ext)
-{
-	path[0] = 0;
-	if (drive && *drive) { strcat(path, drive); if (drive[1] != ':') strcat(path, ":"); }
-	if (dir && *dir) {
-		strcat(path, dir);
-		char last = dir[strlen(dir) - 1];
-		if (last != '\\' && last != '/') strcat(path, "\\");
-	}
-	if (fname) strcat(path, fname);
-	if (ext && *ext) { if (*ext != '.') strcat(path, "."); strcat(path, ext); }
-}
-
 char *_getcwd(char *buf, int size)
 {
 	std::string d = Platform::GetCurrentDir();
@@ -256,10 +224,7 @@ char *_getcwd(char *buf, int size)
 	return buf;
 }
 
-int _chdir(const char *path) { return Platform::SetCurrentDir(path) ? 0 : -1; }
 int _mkdir(const char *path) { return Platform::CreateDirectory(path) ? 0 : -1; }
-int _rmdir(const char *path) { return Platform::RemoveDirectory(path) ? 0 : -1; }
-int _unlink(const char *path) { return Platform::DeleteFile(path) ? 0 : -1; }
 #endif
 
 // =============================================================== <io.h>
@@ -278,8 +243,6 @@ int _close(int fd) { return ::close(fd); }
 int _read(int fd, void *buf, unsigned int count) { return (int)::read(fd, buf, count); }
 int _write(int fd, const void *buf, unsigned int count) { return (int)::write(fd, buf, count); }
 long _lseek(int fd, long offset, int origin) { return (long)::lseek(fd, offset, origin); }
-long _tell(int fd) { return (long)::lseek(fd, 0, SEEK_CUR); }
-long _filelength(int fd) { struct stat st; return ::fstat(fd, &st) == 0 ? (long)st.st_size : -1L; }
 int _access(const char *path, int mode)
 {
 	std::string p = Platform::ResolvePath(path);
@@ -300,7 +263,6 @@ FILE *Port_fopen(const char *path, const char *mode)
 #include "pdynlib.h"
 
 static Port_ModuleHook g_moduleHook = nullptr;
-void Port_SetModuleHook(Port_ModuleHook hook) { g_moduleHook = hook; }
 HMODULE LoadLibrary(const char *name)
 {
 	HMODULE m = (HMODULE)Platform::LoadDynamicLibrary(name);
@@ -411,7 +373,6 @@ static void Port_Fill_System_Time(SYSTEMTIME *t, bool local)
 }
 
 void GetLocalTime(SYSTEMTIME *t) { Port_Fill_System_Time(t, true); }
-void GetSystemTime(SYSTEMTIME *t) { Port_Fill_System_Time(t, false); }
 
 // =============================================================== system information
 #include "psysinfo.h"
@@ -456,9 +417,6 @@ DWORD FormatMessageW(DWORD, const void *, DWORD id, DWORD, char16_t *buffer, DWO
 	return (DWORD)Port_Utf8ToUtf16(strerror((int)id), buffer, size);
 }
 
-// the terminal game reads its keys itself (term.cpp) and draws no fonts
-SHORT GetKeyState(int) { return 0; }
-SHORT GetAsyncKeyState(int) { return 0; }
 UINT GetDoubleClickTime() { return 500; }
 HKL GetKeyboardLayout(DWORD) { return (HKL)(uintptr_t)0x0409; }
 
@@ -588,46 +546,7 @@ HANDLE CreateThread(void *, size_t, LPTHREAD_START_ROUTINE start, void *param, D
 
 BOOL TerminateThread(HANDLE, DWORD) { return TRUE; }
 
-BOOL GetExitCodeThread(HANDLE th, DWORD *code)
-{
-	PortHandle *h = asHandle(th);
-	if (!h || !code) return FALSE;
-	std::lock_guard<std::mutex> lock(h->m);
-	*code = h->exitCode;
-	return TRUE;
-}
-
-BOOL SetThreadPriority(HANDLE, int) { return TRUE; }
-int GetThreadPriority(HANDLE) { return THREAD_PRIORITY_NORMAL; }
 HANDLE GetCurrentThread() { return (HANDLE)(intptr_t)-2; }
-
-HANDLE CreateEvent(void *, BOOL manualReset, BOOL initialState, const char *)
-{
-	auto *h = new PortHandle;
-	h->kind = PortHandle::Event;
-	h->manualReset = manualReset != FALSE;
-	h->signaled = initialState != FALSE;
-	return (HANDLE)h;
-}
-
-BOOL SetEvent(HANDLE e)
-{
-	PortHandle *h = asHandle(e);
-	if (!h) return FALSE;
-	std::lock_guard<std::mutex> lock(h->m);
-	h->signaled = true;
-	h->cv.notify_all();
-	return TRUE;
-}
-
-BOOL ResetEvent(HANDLE e)
-{
-	PortHandle *h = asHandle(e);
-	if (!h) return FALSE;
-	std::lock_guard<std::mutex> lock(h->m);
-	h->signaled = false;
-	return TRUE;
-}
 
 DWORD WaitForSingleObject(HANDLE handle, DWORD ms)
 {
@@ -742,22 +661,10 @@ int GetDateFormat(DWORD, DWORD flags, const SYSTEMTIME *date, const char *format
 // =============================================================== window geometry
 // GetClientRect / GetWindowRect / ClientToScreen / ScreenToClient: see win32_gamewindow.cpp
 
-// =============================================================== the window (the terminal game has none)
-HCURSOR LoadCursorFromFile(const char *) { return NULL; }
-HCURSOR SetCursor(HCURSOR) { return NULL; }
 BOOL (*Port_GetCursorPosHook)(POINT *) = nullptr;
-BOOL GetCursorPos(POINT *p) { p->x = 0; p->y = 0; return TRUE; }
-BOOL SetCursorPos(int, int) { return TRUE; }
-BOOL ClipCursor(const RECT *) { return TRUE; }
-int ShowCursor(BOOL show) { return show ? 0 : -1; }
 BOOL SetWindowText(HWND, const char *) { return TRUE; }
 BOOL SetWindowTextW(HWND, const char16_t *) { return TRUE; }
 BOOL GetClientRect(HWND, RECT *rect) { rect->left = 0; rect->top = 0; rect->right = 800; rect->bottom = 600; return TRUE; }
-BOOL GetWindowRect(HWND hwnd, RECT *rect) { return GetClientRect(hwnd, rect); }
-BOOL ClientToScreen(HWND, POINT *) { return TRUE; }
-BOOL ScreenToClient(HWND, POINT *) { return TRUE; }
-BOOL IsIconic(HWND) { return FALSE; }
-void PostQuitMessage(int) {}
 
 int Port_Message_Box(const std::string &text, const std::string &caption, UINT type);
 int MessageBoxA(HWND, const char *text, const char *caption, UINT type)
@@ -806,8 +713,6 @@ LONG RegCreateKeyEx(HKEY root, const char *subKey, DWORD, const char *, DWORD, D
 	*result = (HKEY)new PortRegKey{ p };
 	return ERROR_SUCCESS;
 }
-
-LONG RegCreateKey(HKEY root, const char *subKey, PHKEY result) { return RegCreateKeyEx(root, subKey, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, result, nullptr); }
 
 LONG RegQueryValueEx(HKEY key, const char *name, DWORD *, DWORD *type, BYTE *data, DWORD *size)
 {
@@ -884,30 +789,4 @@ bool CrtFillFind(CrtFindState *st, struct _finddata_t *d)
 }
 } // namespace
 
-intptr_t _findfirst(const char *pattern, struct _finddata_t *data)
-{
-	std::string p = pattern ? pattern : "*";
-	for (char &c : p) if (c == '\\') c = '/';
-	size_t slash = p.rfind('/');
-	CrtFindState *st = new CrtFindState;
-	st->dir = slash == std::string::npos ? std::string() : p.substr(0, slash);
-	std::string mask = slash == std::string::npos ? p : p.substr(slash + 1);
-	if (mask == "*.*") mask = "*";
-	st->entries = Platform::ListDirectory(st->dir.empty() ? "." : st->dir.c_str(), mask.c_str());
-	if (!CrtFillFind(st, data)) { delete st; errno = ENOENT; return -1; }
-	return (intptr_t)st;
-}
-
-int _findnext(intptr_t handle, struct _finddata_t *data)
-{
-	if (handle == -1 || !handle) return -1;
-	return CrtFillFind((CrtFindState *)handle, data) ? 0 : -1;
-}
-
-int _findclose(intptr_t handle)
-{
-	if (handle == -1 || !handle) return -1;
-	delete (CrtFindState *)handle;
-	return 0;
-}
 #endif

@@ -1656,15 +1656,6 @@ Real Cos(Real x)
 #endif
 }
 
-Real Tan(Real x)
-{
-#ifdef DEFAULT_TRIG
-	return tanf(x);
-#else
-	return (Real)intTan((Int)((x) * INT_ONE)) / (Real)INT_ONE;
-#endif
-}
-
 Real ACos(Real x)
 {
 #ifdef DEFAULT_TRIG

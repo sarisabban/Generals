@@ -551,7 +551,7 @@ void SpecialPowerModule::aboutToDoSpecialPower( const Coord3D *location )
   // Ian: But now there are different Eva messages depending on who launched
 	//if (localPlayer != getObject()->getControllingPlayer() && localPlayer->getRelationship(getObject()->getTeam()) != ENEMIES) 
   {
-		if( type == SPECIAL_PARTICLE_UPLINK_CANNON || type == SUPW_SPECIAL_PARTICLE_UPLINK_CANNON || type == LAZR_SPECIAL_PARTICLE_UPLINK_CANNON )
+		if( type == SPECIAL_PARTICLE_UPLINK_CANNON )
     {
       if ( localPlayer == getObject()->getControllingPlayer() )
       {
@@ -567,7 +567,7 @@ void SpecialPowerModule::aboutToDoSpecialPower( const Coord3D *location )
         TheEva->setShouldPlay(EVA_SuperweaponLaunched_Enemy_ParticleCannon);
       }
     }
-    else if( type == SPECIAL_NEUTRON_MISSILE || type == NUKE_SPECIAL_NEUTRON_MISSILE || type == SUPW_SPECIAL_NEUTRON_MISSILE )
+    else if( type == SPECIAL_NEUTRON_MISSILE )
     {
       if ( localPlayer == getObject()->getControllingPlayer() )
       {
@@ -599,7 +599,7 @@ void SpecialPowerModule::aboutToDoSpecialPower( const Coord3D *location )
         TheEva->setShouldPlay(EVA_SuperweaponLaunched_Enemy_ScudStorm);
       }
     }
-		else if (type == SPECIAL_GPS_SCRAMBLER || type == SLTH_SPECIAL_GPS_SCRAMBLER )
+		else if (type == SPECIAL_GPS_SCRAMBLER )
     {
 			// This is Ghetto.  Voices should be ini lines in the special power entry.  You shouldn't have to 
 			// add to an enum to get a new voice

@@ -94,7 +94,6 @@ public:
 	Int getFirewallBehavior(void);						// convenience function
 	Short getFirewallPortAllocationDelta(void);	// convenience function
 	UnsignedShort getFirewallPortOverride(void); // convenience function
-	Bool getFirewallNeedToRefresh(void);			// convenience function
 	Bool usesSystemMapDir(void);							// convenience function
 	AsciiString getPreferred3DProvider(void);	// convenience function
 	AsciiString getSpeakerType(void);					// convenience function

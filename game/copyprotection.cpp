@@ -39,9 +39,6 @@
 
 LPVOID CopyProtect::s_protectedData = NULL;
 
-Bool CopyProtect::isLauncherRunning(void) { return TRUE; }
-Bool CopyProtect::notifyLauncher(void) { return TRUE; }
-void CopyProtect::checkForMessage(UINT, LPARAM) {}
 Bool CopyProtect::validate(void) { return TRUE; }
 void CopyProtect::shutdown(void) {}
 

@@ -40,9 +40,6 @@
 class CopyProtect
 	{
 	public:
-		static Bool isLauncherRunning(void);
-		static Bool notifyLauncher(void);
-		static void checkForMessage(UINT message, LPARAM lParam);
 		static Bool validate(void);
 		static void shutdown(void);
 

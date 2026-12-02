@@ -143,7 +143,7 @@ struct Item { std::string text; uint8_t color; };
 static void topBar(const std::string &where, const std::vector<Item> &right)
 {
 	fill(0, 0, width(), 1, U' ', TEXT, BAR);
-	text(2, 0, "C&C GENERALS ZERO HOUR", G1, BAR);
+	text(2, 0, "GENERALS", G1, BAR);
 	if (!where.empty()) text(25, 0, "// " + where, DIM, BAR);
 	int x = width() - 2;
 	for (size_t i = right.size(); i-- > 0;) {
@@ -240,11 +240,9 @@ static void drawLogo(int y)
 // the title block: 9 rows with spacing (7 when tight)
 static int drawTitle(int y, bool tight)
 {
-	centerText(y, "C O M M A N D   A N D   C O N Q U E R", DIM, BG);
 	y += tight ? 1 : 2;
 	drawLogo(y);
 	y += 4;
-	centerText(y, "Z E R O   H O U R", G2, BG);
 	y += tight ? 1 : 2;
 	centerText(y, "─── TERMINAL EDITION ───", DIM, BG);
 	return y + 1;
@@ -464,15 +462,12 @@ static const PlayerColor COLORS[] = {
 static const int NUM_COLORS = 8;
 
 // the armies; 0 = random. (side: the engine's side name, for when the game starts)
-// (tmpl: the player template; the sub-generals share their army's side)
+// (tmpl: the player template)
 struct Army { const char *name; const char *side; const char *tmpl; };
-static const Army ARMIES[] = {{"Random", "", ""}, {"East", "East", "FactionEast"}, {"West", "West", "FactionWest"}, {"Terrorists", "Terrorists", "FactionTerrorists"},
-	{"West Lasers", "West", "FactionWestLaser"}, {"West Air Force", "West", "FactionWestAir"}, {"West Super", "West", "FactionWestSuper"},
-	{"East Tanks", "East", "FactionEastTank"}, {"East Nuclear", "East", "FactionEastNuke"}, {"East Infantry", "East", "FactionEastInfantry"},
-	{"Terror Toxins", "Terrorists", "FactionTerroristsToxin"}, {"Terror Demo", "Terrorists", "FactionTerroristsDemo"}, {"Terror Stealth", "Terrorists", "FactionTerroristsStealth"}};
-static const int NUM_ARMIES = 13;
+static const Army ARMIES[] = {{"Random", "", ""}, {"East", "East", "FactionEast"}, {"West", "West", "FactionWest"}, {"Resistance", "Resistance", "FactionResistance"}};
+static const int NUM_ARMIES = 4;
 
-// starting money, as the original Zero Hour offers it
+// starting money, as the original game offers it
 static const UnsignedInt CASH[] = {5000, 10000, 20000, 50000};
 static const int NUM_CASH = 4, DEFAULT_CASH = 1;
 
@@ -1297,7 +1292,7 @@ static void creditsDraw()
 	const int top = areaBottom - scroll;
 	// the white text: each paragraph (its lines in a row) wrapped to one width, justified, the block's left edge
 	// lined up; the titles (green) centred
-	const int W = std::max(20, std::min(64, width() - 12)), x0 = (width() - W) / 2;
+	const int W = std::max(20, std::min(67, width() - 9)), x0 = (width() - W) / 2;
 	std::vector<CreditLine> lines;
 	for (size_t i = 0; i < s_credits.size();) {
 		if (s_credits[i].style != CREDIT_STYLE_NORMAL) { lines.push_back(s_credits[i++]); continue; }
@@ -1379,7 +1374,7 @@ static uint8_t terrainColor(TerrainClass c, int height)
 			r = 135; g = 105; b = 70; break;
 		case TERRAIN_ROCK: case TERRAIN_CLIFF: case TERRAIN_RUGGED_MOUNTAIN: case TERRAIN_ACCENT_ROCK:
 			r = 120; g = 115; b = 110; break;
-		case TERRAIN_ASPHALT: case TERRAIN_CONCRETE: case TERRAIN_URBAN: case TERRAIN_RESIDENTIAL: case TERRAIN_CHINA:
+		case TERRAIN_ASPHALT: case TERRAIN_CONCRETE: case TERRAIN_URBAN: case TERRAIN_RESIDENTIAL: case TERRAIN_EAST:
 		case TERRAIN_COBBLESTONE_GRASS:
 			r = 95; g = 95; b = 100; break;
 		case TERRAIN_WOOD:

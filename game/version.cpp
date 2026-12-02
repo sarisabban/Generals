@@ -156,29 +156,7 @@ AsciiString Version::getAsciiBuildLocation( void )
 	return AsciiString(m_buildLocation);
 }
 
-UnicodeString Version::getUnicodeBuildLocation( void )
-{
-	UnicodeString build;
-	UnicodeString machine;
-
-	machine.translate(AsciiString(m_buildLocation));
-	build.format(TheGameText->fetch("Version:BuildMachine").str(), machine.str());
-
-	return build;
-}
-
 AsciiString Version::getAsciiBuildUser( void )
 {
 	return AsciiString(m_buildUser);
-}
-
-UnicodeString Version::getUnicodeBuildUser( void )
-{
-	UnicodeString build;
-	UnicodeString user;
-
-	user.translate(AsciiString(m_buildUser));
-	build.format(TheGameText->fetch("Version:BuildUser").str(), user.str());
-
-	return build;
 }

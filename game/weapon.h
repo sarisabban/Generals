@@ -114,7 +114,7 @@ enum WeaponAffectsMaskType
 	WEAPON_AFFECTS_ENEMIES				= 0x04,	// that is, enemies that aren't the primary target
 	WEAPON_AFFECTS_NEUTRALS				= 0x08,	// ditto
 	WEAPON_KILLS_SELF							= 0x10,	// ensures that it's not possible to survive self damage
-	WEAPON_DOESNT_AFFECT_SIMILAR	= 0x20, // Doesn't affect others that are the same as us (like other terrorists for a terrorist bomb to prevent chain reaction)
+	WEAPON_DOESNT_AFFECT_SIMILAR	= 0x20, // Doesn't affect others that are the same as us (like other resistance for a resistance bomb to prevent chain reaction)
 	WEAPON_DOESNT_AFFECT_AIRBORNE	= 0x40, // Radius damage doesn't affect airborne units, unless they are the primary target. (used for poison fields.)
 };
 
@@ -201,7 +201,7 @@ enum WeaponBonusConditionType : int
 	WEAPONBONUSCONDITION_SOLO_AI_NORMAL,
 	WEAPONBONUSCONDITION_SOLO_AI_HARD,
 	WEAPONBONUSCONDITION_TARGET_FAERIE_FIRE,
-  WEAPONBONUSCONDITION_FANATICISM, // FOR THE NEW GC INFANTRY GENERAL... adds to nationalism
+  WEAPONBONUSCONDITION_FANATICISM, // adds to nationalism
 	WEAPONBONUSCONDITION_FRENZY_ONE,
 	WEAPONBONUSCONDITION_FRENZY_TWO,
 	WEAPONBONUSCONDITION_FRENZY_THREE,
@@ -239,7 +239,7 @@ static const char *TheWeaponBonusNames[] =
 	"SOLO_AI_NORMAL",
 	"SOLO_AI_HARD",
 	"TARGET_FAERIE_FIRE",
-  "FANATICISM", // FOR THE NEW GC INFANTRY GENERAL... adds to nationalism
+  "FANATICISM", // adds to nationalism
 	"FRENZY_ONE",
 	"FRENZY_TWO",
 	"FRENZY_THREE",

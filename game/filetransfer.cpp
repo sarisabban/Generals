@@ -160,14 +160,6 @@ AsciiString GetFileFromPath( AsciiString path )
 	return path;
 }
 
-AsciiString GetExtensionFromFile( AsciiString fname )
-{
-	const char *s = fname.reverseFind('.');
-	if (s)
-		return s+1;
-	return fname;
-}
-
 AsciiString GetBaseFileFromFile( AsciiString fname )
 {
 	const char *s = fname.reverseFind('.');

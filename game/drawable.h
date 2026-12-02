@@ -310,8 +310,6 @@ public:
 	void setColorTintEnvelope( TintEnvelope &source ) { if (m_colorTintEnvelope) *m_colorTintEnvelope = source; }
 
   
-  void imitateStealthLook( Drawable& otherDraw );
-
 	void setTerrainDecal(TerrainDecalType type);	///<decal that is to appear under the drawable
 	void setTerrainDecalSize(Real x, Real y);
 	void setTerrainDecalFadeTarget(Real target, Real rate = 0.1f);
@@ -339,8 +337,6 @@ public:
 	void updateDrawableClipStatus( UnsignedInt shotsRemaining, UnsignedInt maxShots, WeaponSlotType slot ); ///< This will do the show/hide work if ProjectileBoneFeedbackEnabled is set.
 	void updateDrawableSupplyStatus( Int maxSupply, Int currentSupply ); ///< This will do visual feedback on Supplies carried
 	
-	void notifyDrawableDependencyCleared();///< If any of your draw modules were waiting for something, it's ready now.
-
 	// Override.
 	void setPosition( const Coord3D *pos );
 	void reactToGeometryChange();
@@ -409,8 +405,6 @@ public:
 	void draw( View *view );													///< render the drawable to the given view
 	void updateDrawable();														///< update the drawable
 
-	void drawIconUI( void );													///< draw "icon"(s) needed on drawable (health bars, veterency, etc)
-
 	void startAmbientSound( Bool onlyIfPermanent = false );
 	void stopAmbientSound( void );
 	void enableAmbientSound( Bool enable );
@@ -459,9 +453,6 @@ public:
 	const TWheelInfo *getWheelInfo(void) const { return m_locoInfo ? &m_locoInfo->m_wheelInfo : NULL; }
 	
 	const DrawableLocoInfo *getLocoInfo() const { return m_locoInfo; }
-
-	// this method must ONLY be called from the client, NEVER From the logic, not even indirectly.
-	Bool clientOnly_getFirstRenderObjInfo(Coord3D* pos, Real* boundingSphereRadius, Matrix3D* transform);
 
 	/**
 		Find the bone(s) with the given name and return their positions and/or transforms in the given arrays.
@@ -756,7 +747,6 @@ private:
 #endif
 	void drawBombed( const IRegion2D* healthBarRegion );						///< draw icons
 	void drawDisabled( const IRegion2D* healthBarRegion );					///< draw icons
-	void drawBattlePlans( const IRegion2D* healthBarRegion );				///< Icons rendering for active battle plan statii
 
 	Bool drawsAnyUIText( void );
 	

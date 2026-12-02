@@ -821,28 +821,28 @@ void finishSinglePlayerInit( void )
 			{
 				GameDifficulty difficulty = TheCampaignManager->getGameDifficulty();
 				SkirmishBattleHonors stats;
-				if (campaign->m_name.compareNoCase("USA") == 0)
+				if (campaign->m_name.compareNoCase("West") == 0)
 				{
-					stats.setUSACampaignComplete(difficulty);
-					stats.setHonors(BATTLE_HONOR_CAMPAIGN_USA);
+					stats.setWestCampaignComplete(difficulty);
+					stats.setHonors(BATTLE_HONOR_CAMPAIGN_WEST);
 				}
 
 				if (campaign->m_name.compareNoCase("East") == 0)
 				{
-					stats.setCHINACampaignComplete(difficulty);
-					stats.setHonors(BATTLE_HONOR_CAMPAIGN_CHINA);
+					stats.setEastCampaignComplete(difficulty);
+					stats.setHonors(BATTLE_HONOR_CAMPAIGN_EAST);
 				}
 
-				if (campaign->m_name.compareNoCase("GLA") == 0)
+				if (campaign->m_name.compareNoCase("Resistance") == 0)
 				{
-					stats.setGLACampaignComplete(difficulty);
-					stats.setHonors(BATTLE_HONOR_CAMPAIGN_GLA);
+					stats.setResistanceCampaignComplete(difficulty);
+					stats.setHonors(BATTLE_HONOR_CAMPAIGN_RESISTANCE);
 				}
 
-				if (campaign->m_name.compareNoCase("GLA") == 0)
+				if (campaign->m_name.compareNoCase("Resistance") == 0)
 				{
-					stats.setGLACampaignComplete(difficulty);
-					stats.setHonors(BATTLE_HONOR_CAMPAIGN_GLA);
+					stats.setResistanceCampaignComplete(difficulty);
+					stats.setHonors(BATTLE_HONOR_CAMPAIGN_RESISTANCE);
 				}
 
 				for (int i = 0; i < MAX_GLOBAL_GENERAL_TYPES; ++i)
@@ -1127,51 +1127,24 @@ static void updateSkirmishBattleHonors(SkirmishBattleHonors& stats)
 		stats.setHonors(BATTLE_HONOR_STREAK);
 
 	// For Apocalypse Honor, see if the player has used each category of super weapon.
-	const ThingTemplate *pTemplate = TheThingFactory->findTemplate("GLAScudStorm");
+	const ThingTemplate *pTemplate = TheThingFactory->findTemplate("ResistanceScudStorm");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltSCUD();
-	pTemplate = TheThingFactory->findTemplate("Boss_GLAScudStorm");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltSCUD();
-	pTemplate = TheThingFactory->findTemplate("Chem_GLAScudStorm");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltSCUD();
-	pTemplate = TheThingFactory->findTemplate("Slth_GLAScudStorm");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltSCUD();
-	pTemplate = TheThingFactory->findTemplate("Demo_GLAScudStorm");
+	pTemplate = TheThingFactory->findTemplate("Boss_ResistanceScudStorm");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltSCUD();
 
-	pTemplate = TheThingFactory->findTemplate("AmericaParticleCannonUplink");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltParticleCannon();
-	pTemplate = TheThingFactory->findTemplate("AirF_AmericaParticleCannonUplink");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltParticleCannon();
-	pTemplate = TheThingFactory->findTemplate("Lazr_AmericaParticleCannonUplink");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltParticleCannon();
-	pTemplate = TheThingFactory->findTemplate("SupW_AmericaParticleCannonUplink");
+	pTemplate = TheThingFactory->findTemplate("WestParticleCannonUplink");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltParticleCannon();
 	pTemplate = TheThingFactory->findTemplate("Boss_ParticleCannonUplink");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltParticleCannon();
 
-	pTemplate = TheThingFactory->findTemplate("ChinaNuclearMissileLauncher");
+	pTemplate = TheThingFactory->findTemplate("EastNuclearMissileLauncher");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltNuke();
 	pTemplate = TheThingFactory->findTemplate("Boss_NuclearMissileLauncher");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltNuke();
-	pTemplate = TheThingFactory->findTemplate("Infa_ChinaNuclearMissileLauncher");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltNuke();
-	pTemplate = TheThingFactory->findTemplate("Nuke_ChinaNuclearMissileLauncher");
-	if (s->getTotalObjectsBuilt(pTemplate) > 0)
-		stats.setBuiltNuke();
-	pTemplate = TheThingFactory->findTemplate("Tank_ChinaNuclearMissileLauncher");
 	if (s->getTotalObjectsBuilt(pTemplate) > 0)
 		stats.setBuiltNuke();
 	if (stats.builtNuke() && stats.builtParticleCannon() && stats.builtSCUD())
@@ -1200,13 +1173,13 @@ static void updateSkirmishBattleHonors(SkirmishBattleHonors& stats)
 	}
 
 	if (stats.getNumGamesLoyal() >= 20 && localPlayer->getSide() == "West")
-		stats.setHonors(BATTLE_HONOR_LOYALTY_USA);
+		stats.setHonors(BATTLE_HONOR_LOYALTY_WEST);
 
 	if (stats.getNumGamesLoyal() >= 20 && 	localPlayer->getSide() == "East")
-		stats.setHonors(BATTLE_HONOR_LOYALTY_CHINA);
+		stats.setHonors(BATTLE_HONOR_LOYALTY_EAST);
 
-	if (stats.getNumGamesLoyal() >= 20 && 	localPlayer->getSide() == "Terrorists")
-		stats.setHonors(BATTLE_HONOR_LOYALTY_GLA);
+	if (stats.getNumGamesLoyal() >= 20 && 	localPlayer->getSide() == "Resistance")
+		stats.setHonors(BATTLE_HONOR_LOYALTY_RESISTANCE);
 
 	// endurance medal(s)
 	Int numEasy = 0;
@@ -1261,17 +1234,17 @@ static void updateMPBattleHonors(Int& honors, PSPlayerStats& stats)
 	if (stats.winsInARow >= 5)
 		honors |= BATTLE_HONOR_STREAK;
 
-	//	BATTLE_HONOR_LOYALTY_USA		= 0x0000020,
+	//	BATTLE_HONOR_LOYALTY_WEST		= 0x0000020,
 	if (stats.gamesInRowWithLastGeneral >= 20 && 	localPlayer->getSide() == "West")
-		honors |= BATTLE_HONOR_LOYALTY_USA;
+		honors |= BATTLE_HONOR_LOYALTY_WEST;
 
-	//	BATTLE_HONOR_LOYALTY_CHINA	= 0x0000040,
+	//	BATTLE_HONOR_LOYALTY_EAST	= 0x0000040,
 	if (stats.gamesInRowWithLastGeneral >= 20 && 	localPlayer->getSide() == "East")
-		honors |= BATTLE_HONOR_LOYALTY_CHINA;
+		honors |= BATTLE_HONOR_LOYALTY_EAST;
 
-	//	BATTLE_HONOR_LOYALTY_GLA		= 0x0000060,
-	if (stats.gamesInRowWithLastGeneral >= 20 && 	localPlayer->getSide() == "Terrorists")
-		honors |= BATTLE_HONOR_LOYALTY_GLA;
+	//	BATTLE_HONOR_LOYALTY_RESISTANCE		= 0x0000060,
+	if (stats.gamesInRowWithLastGeneral >= 20 && 	localPlayer->getSide() == "Resistance")
+		honors |= BATTLE_HONOR_LOYALTY_RESISTANCE;
 
 	//	BATTLE_HONOR_BATTLE_TANK		= 0x0000080,
 	KindOfMaskType validMask, invalidMask;
@@ -1326,9 +1299,9 @@ static void updateMPBattleHonors(Int& honors, PSPlayerStats& stats)
 	//	BATTLE_HONOR_LADDER_CHAMP		= 0x0000001, (IGNORED HERE)
 	//	BATTLE_HONOR_SPECIAL_FORCES	= 0x0000200, (Not Valid)
 	//	BATTLE_HONOR_ENDURANCE			= 0x0000400,
-	//	BATTLE_HONOR_CAMPAIGN_USA		= 0x0000800,
-	//	BATTLE_HONOR_CAMPAIGN_CHINA	= 0x0001000,
-	//	BATTLE_HONOR_CAMPAIGN_GLA  	= 0x0002000,
+	//	BATTLE_HONOR_CAMPAIGN_WEST		= 0x0000800,
+	//	BATTLE_HONOR_CAMPAIGN_EAST	= 0x0001000,
+	//	BATTLE_HONOR_CAMPAIGN_RESISTANCE  	= 0x0002000,
 }
 
 // challenge medals are beating 1-7 Brutal AIs
@@ -1975,18 +1948,9 @@ winName.format("ScoreScreen.wnd:StaticTextScore%d", pos);
 					stats.unitsLost[ptIdx] += s->getTotalUnitsLost();
 
 					DEBUG_LOG(("Before game built scud:%d, cannon:%d, nuke:%d\n", stats.builtSCUD, stats.builtParticleCannon, stats.builtNuke ));
-					stats.builtSCUD += CheckForApocalypse( s, "GLAScudStorm" );
-					stats.builtSCUD += CheckForApocalypse( s, "Chem_GLAScudStorm" );
-					stats.builtSCUD += CheckForApocalypse( s, "Demo_GLAScudStorm" );
-					stats.builtSCUD += CheckForApocalypse( s, "Slth_GLAScudStorm" );
-					stats.builtParticleCannon += CheckForApocalypse( s, "AmericaParticleCannonUplink" );
-					stats.builtParticleCannon += CheckForApocalypse( s, "AirF_AmericaParticleCannonUplink" );
-					stats.builtParticleCannon += CheckForApocalypse( s, "Lazr_AmericaParticleCannonUplink" );
-					stats.builtParticleCannon += CheckForApocalypse( s, "SupW_AmericaParticleCannonUplink" );
-					stats.builtNuke += CheckForApocalypse( s, "ChinaNuclearMissileLauncher" );
-					stats.builtNuke += CheckForApocalypse( s, "Nuke_ChinaNuclearMissileLauncher" );
-					stats.builtNuke += CheckForApocalypse( s, "Infa_ChinaNuclearMissileLauncher" );
-					stats.builtNuke += CheckForApocalypse( s, "Tank_ChinaNuclearMissileLauncher" );
+					stats.builtSCUD += CheckForApocalypse( s, "ResistanceScudStorm" );
+					stats.builtParticleCannon += CheckForApocalypse( s, "WestParticleCannonUplink" );
+					stats.builtNuke += CheckForApocalypse( s, "EastNuclearMissileLauncher" );
 					DEBUG_LOG(("After game built scud:%d, cannon:%d, nuke:%d\n", stats.builtSCUD, stats.builtParticleCannon, stats.builtNuke ));
 
 					if (TheGameSpyGame->getLadderPort() && TheGameSpyGame->getLadderIP().isNotEmpty())
@@ -2094,12 +2058,12 @@ void grabMultiPlayerInfo( void )
 
 enum
 {
-	USA_FRIEND = 0,
-	CHINA_FRIEND,
-	GLA_FRIEND,
-	USA_ENEMY,		// Keep friends with friends, enemys with enemys
-	CHINA_ENEMY,
-	GLA_ENEMY,
+	WEST_FRIEND = 0,
+	EAST_FRIEND,
+	RESISTANCE_FRIEND,
+	WEST_ENEMY,		// Keep friends with friends, enemys with enemys
+	EAST_ENEMY,
+	RESISTANCE_ENEMY,
 	MAX_RELATIONS // keep me last
 };
 /**	Grab the single player info */
@@ -2153,20 +2117,20 @@ void grabSinglePlayerInfo( void )
 		
 		// set the string we'll be compairing to
 		switch (j) {
-		case USA_ENEMY:
+		case WEST_ENEMY:
 			isFriend = FALSE;
-		case USA_FRIEND:
+		case WEST_FRIEND:
 			side.set("West");
 			break;
-		case CHINA_ENEMY:
+		case EAST_ENEMY:
 			isFriend = FALSE;
-		case CHINA_FRIEND:
+		case EAST_FRIEND:
 			side.set("East");
 			break;
-		case GLA_ENEMY:
+		case RESISTANCE_ENEMY:
 			isFriend = FALSE;	
-		case GLA_FRIEND:
-			side.set("Terrorists");
+		case RESISTANCE_FRIEND:
+			side.set("Resistance");
 			break;
 		}
 		ScoreGather sg;

@@ -62,14 +62,6 @@ void RadiusDecalUpdate::createRadiusDecal( const RadiusDecalTemplate& tmpl, Real
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
-void RadiusDecalUpdate::killRadiusDecal()
-{
-	m_deliveryDecal.clear();
-	setWakeFrame(getObject(), UPDATE_SLEEP_FOREVER);
-}
-
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
 UpdateSleepTime RadiusDecalUpdate::update( void )
 {
 	if (m_killWhenNoLongerAttacking && !getObject()->testStatus( OBJECT_STATUS_IS_ATTACKING ))

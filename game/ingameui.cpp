@@ -3584,7 +3584,7 @@ void InGameUI::postDraw( void )
                   
                     Player *localPlayer = ThePlayerList->getLocalPlayer();
                   
-                    if( type == SPECIAL_PARTICLE_UPLINK_CANNON || type == SUPW_SPECIAL_PARTICLE_UPLINK_CANNON || type == LAZR_SPECIAL_PARTICLE_UPLINK_CANNON )
+                    if( type == SPECIAL_PARTICLE_UPLINK_CANNON )
                     {
                       if ( localPlayer == owningObject->getControllingPlayer() )
                       {
@@ -3600,7 +3600,7 @@ void InGameUI::postDraw( void )
                         TheEva->setShouldPlay(EVA_SuperweaponReady_Enemy_ParticleCannon);
                       }
                     }
-                    else if( type == SPECIAL_NEUTRON_MISSILE || type == NUKE_SPECIAL_NEUTRON_MISSILE || type == SUPW_SPECIAL_NEUTRON_MISSILE )
+                    else if( type == SPECIAL_NEUTRON_MISSILE )
                     {
                       if ( localPlayer == owningObject->getControllingPlayer() )
                       {

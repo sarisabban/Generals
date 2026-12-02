@@ -1,6 +1,6 @@
 #include "compat.h"
 /*
-**	Command & Conquer Generals / Zero Hour - portability layer
+**	Generals - portability layer
 **	Licensed under GPL v3 (see LICENSE.md).
 */
 #include "wire.h"
@@ -413,13 +413,6 @@ std::string g_overrideHost;
 uint16_t g_overridePort = 0;
 }
 
-void SetServerAddress(const std::string &host, uint16_t port)
-{
-	std::lock_guard<std::mutex> l(g_addrMutex);
-	g_overrideHost = host;
-	g_overridePort = port;
-}
-
 static void parseHostPort(const std::string &s, std::string &host, uint16_t &port)
 {
 	size_t c = s.rfind(':');
@@ -439,7 +432,7 @@ void ServerAddress(std::string &host, uint16_t &port)
 		if (*env) { parseHostPort(env, host, port); return; }
 	}
 	std::string s;
-	if (Platform::Settings::GetString("SOFTWARE\\Electronic Arts\\EA Games\\Command and Conquer Generals Zero Hour\\Online", "LobbyServer", s) && !s.empty()) {
+	if (Platform::Settings::GetString("SOFTWARE\\Electronic Arts\\EA Games\\Generals\\Online", "LobbyServer", s) && !s.empty()) {
 		parseHostPort(s, host, port);
 		return;
 	}

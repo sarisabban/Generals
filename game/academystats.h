@@ -219,7 +219,7 @@ private:
 	//19) Cleared out garrisoned buildings?
 	UnsignedInt m_clearedGarrisonedBuildings;
 
-	//20) Did the Player pick up salvage (as GLA)?
+	//20) Did the Player pick up salvage (as Resistance)?
 	UnsignedInt m_salvageCollected;
 
 	//21) Did the player ever use the "Guard" ability?

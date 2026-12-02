@@ -285,27 +285,6 @@ Bool PointInsideRect2D(const Coord2D *bl, const Coord2D *tl, const Coord2D *br, 
 	return (uVal > 0.0f && uVal < 1.0f);
 }
 
-// convenience. Just prunes out the Z coordinate for a call to PointInsideRect2D
-Bool PointInsideRect3D(const Coord3D *bl, const Coord3D *tl, const Coord3D *br, const Coord3D *tr,
-											 const Coord3D *inputPoint)
-{
-	Coord2D bl2d, tl2d, br2d, tr2d, pt;
-	bl2d.x = bl->x;
-	bl2d.y = bl->y;
-	tl2d.x = tl->x;
-	tl2d.y = tl->y;
-	br2d.x = br->x;
-	br2d.y = br->y;
-	tr2d.x = tr->x;
-	tr2d.y = tr->y;
-
-	pt.x = inputPoint->x;
-	pt.y = inputPoint->y;
-
-	return PointInsideRect2D(&bl2d, &br2d, &tl2d, &tr2d, &pt);
-}
-
-
 // This function uses even-odd winding to determine whether a point is inside an area.
 Bool PointInsideArea2D(const Coord2D *ptToTest, const Coord2D *area, const Int numPointsInArea)
 {

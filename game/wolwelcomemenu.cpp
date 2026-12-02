@@ -118,14 +118,6 @@ static GameWindow *staticTextHighscoreRank = NULL;
 static GameWindow *staticTextHighscorePoints = NULL;
 
 static UnicodeString gServerName;
-void updateServerDisplay(UnicodeString serverName)
-{
-	if (staticTextServerName)
-	{
-		GadgetStaticTextSetText(staticTextServerName, serverName);
-	}
-	gServerName = serverName;
-}
 
 /*
 void updateLocalPlayerScores(AsciiString name, const WOL::Ladder *ladder, const WOL::Highscore *highscore)
@@ -344,7 +336,7 @@ void HandleOverallStats( const char* szHTTPStats, unsigned len )
 
 	//find win/loss for each side
 	for( int i = 0; i < ThePlayerTemplateStore->getPlayerTemplateCount(); i++)
-	{	//get current side (USA, GLA, etc.)
+	{	//get current side (West, Resistance, etc.)
 		const PlayerTemplate* pTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(i);
 		if( !pTemplate->isPlayableSide()  ||  pTemplate->getSide().compare("Boss") == 0 )
 			continue;  //skip non-players

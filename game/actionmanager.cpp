@@ -628,7 +628,7 @@ Bool ActionManager::canEnterObject( const Object *obj, const Object *objectToEnt
 			//I thought this was a little confusing that it would return TRUE here before
 			//getting to any of the other checks. The key is that it usually doesn't return
 			//TRUE because most things aren't trying to collide with objects. This is different
-			//for terrorist converting carbombs, and pilots entering vehicles. In these cases,
+			//for resistance converting carbombs, and pilots entering vehicles. In these cases,
 			//the vehicles don't have transport capacities, therefore returning true here 
 			//foregoes that checking later on.
 			return TRUE;
@@ -740,7 +740,7 @@ CanAttackResult ActionManager::getCanAttackObject( const Object *obj, const Obje
 	if( result != ATTACKRESULT_NOT_POSSIBLE  )
 	{
 		//Kris: August 5, 2003
-		//Fix a case where the Demo_GLAInfantryWorker is able to attack using his passive bomb upgrade. We don't
+		//Fix a case where a worker with a passive bomb upgrade is able to attack using his passive bomb upgrade. We don't
 		//want him to allow a visible attack cursor for the player. This code never checked for AutoChoosesSources
 		//logic, but now we will but only when the commandSource is FROM_PLAYER.
 		if( commandSource == CMD_FROM_PLAYER )
@@ -795,7 +795,7 @@ CanAttackResult ActionManager::getCanAttackObject( const Object *obj, const Obje
 				}
 			}
 		}
-    else if( result == ATTACKRESULT_NOT_POSSIBLE )// oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the AmericaBuildingFirebase
+    else if( result == ATTACKRESULT_NOT_POSSIBLE )// oh dear me. The wierd case of a garrisoncontainer being a KINDOF_SPAWNS_ARE_THE_WEAPONS... the WestBuildingFirebase
     {
       ContainModuleInterface *contain = obj->getContain();
       if ( contain )
@@ -1378,18 +1378,6 @@ Bool ActionManager::canDisableBuildingViaHacking( const Object *obj, const Objec
 }
 
 // ------------------------------------------------------------------------------------------------
-Bool ActionManager::canBribeUnit( const Object *obj, const Object *objectToBribe, CommandSourceType commandSource )
-{
-	return FALSE;
-}
-
-// ------------------------------------------------------------------------------------------------
-Bool ActionManager::canCutBuildingPower( const Object *obj, const Object *building, CommandSourceType commandSource )
-{
-	return FALSE;
-}
-
-// ------------------------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------------------------
 Bool ActionManager::canSnipeVehicle( const Object *obj, const Object *objectToSnipe, CommandSourceType commandSource )
 {
@@ -1484,10 +1472,9 @@ Bool ActionManager::canDoSpecialPowerAtLocation( const Object *obj, const Coord3
 		// First check terrain type, if it is cared about.  Don't return a true, since there are more checks.
 		switch( spTemplate->getSpecialPowerType() )
 		{
-			case SPECIAL_PARADROP_AMERICA:
-			case INFA_SPECIAL_PARADROP_AMERICA:
+			case SPECIAL_PARADROP_WEST:
 			case SPECIAL_CRATE_DROP:
-			case SPECIAL_TANK_PARADROP:
+			case SPECIAL_UNIT_DROP:
 			{
 				if( TheTerrainLogic->isUnderwater( loc->x, loc->y ) )
 					return FALSE;
@@ -1498,47 +1485,35 @@ Bool ActionManager::canDoSpecialPowerAtLocation( const Object *obj, const Coord3
 		switch( spTemplate->getSpecialPowerType() )
 		{
 			case SPECIAL_DAISY_CUTTER:
-			case AIRF_SPECIAL_DAISY_CUTTER:
-			case SPECIAL_PARADROP_AMERICA:
-			case SPECIAL_TANK_PARADROP:
-			case INFA_SPECIAL_PARADROP_AMERICA:
+			case SPECIAL_PARADROP_WEST:
+			case SPECIAL_UNIT_DROP:
 			case SPECIAL_CARPET_BOMB:
-			case SPECIAL_CHINA_CARPET_BOMB:
+			case SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_LEAFLET_DROP:
 			case EARLY_SPECIAL_LEAFLET_DROP:
-			case EARLY_SPECIAL_CHINA_CARPET_BOMB:
-			case AIRF_SPECIAL_CARPET_BOMB:
-			case SUPR_SPECIAL_CRUISE_MISSILE:
+			case EARLY_SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_CLUSTER_MINES:
-			case NUKE_SPECIAL_CLUSTER_MINES:
 			case SPECIAL_EMP_PULSE:
 			case SPECIAL_CRATE_DROP:
 			case SPECIAL_NAPALM_STRIKE:
 			case SPECIAL_BLACK_MARKET_NUKE:
 			case SPECIAL_ANTHRAX_BOMB:
-			case SPECIAL_TERROR_CELL:
+			case SPECIAL_RESISTANCE_CELL:
 			case SPECIAL_AMBUSH:
 			case SPECIAL_NEUTRON_MISSILE:
-			case NUKE_SPECIAL_NEUTRON_MISSILE:
-			case SUPW_SPECIAL_NEUTRON_MISSILE:
 			case SPECIAL_SCUD_STORM:
 #ifdef ALLOW_DEMORALIZE
 			case SPECIAL_DEMORALIZE:
 #endif
 			case SPECIAL_A10_THUNDERBOLT_STRIKE:
-			case AIRF_SPECIAL_A10_THUNDERBOLT_STRIKE:
 			case SPECIAL_SPECTRE_GUNSHIP:
-			case AIRF_SPECIAL_SPECTRE_GUNSHIP:
 			case SPECIAL_REPAIR_VEHICLES:
 			case EARLY_SPECIAL_REPAIR_VEHICLES:
       case SPECIAL_GPS_SCRAMBLER:  
-			case SLTH_SPECIAL_GPS_SCRAMBLER:
 			case SPECIAL_ARTILLERY_BARRAGE:
 			case SPECIAL_FRENZY:
 			case EARLY_SPECIAL_FRENZY:
 			case SPECIAL_PARTICLE_UPLINK_CANNON:
-			case SUPW_SPECIAL_PARTICLE_UPLINK_CANNON:
-			case LAZR_SPECIAL_PARTICLE_UPLINK_CANNON:
 			case SPECIAL_CLEANUP_AREA:
 			case SPECIAL_SNEAK_ATTACK:
 			case SPECIAL_BATTLESHIP_BOMBARDMENT:
@@ -1739,27 +1714,20 @@ Bool ActionManager::canDoSpecialPowerAtObject( const Object *obj, const Object *
 
 			//These special powers require locations, not objects!
 			case SPECIAL_DAISY_CUTTER:
-			case AIRF_SPECIAL_DAISY_CUTTER:
-			case SPECIAL_PARADROP_AMERICA:
-			case SPECIAL_TANK_PARADROP:
-			case INFA_SPECIAL_PARADROP_AMERICA:
+			case SPECIAL_PARADROP_WEST:
+			case SPECIAL_UNIT_DROP:
 			case SPECIAL_CARPET_BOMB:
-			case SPECIAL_CHINA_CARPET_BOMB:
+			case SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_LEAFLET_DROP:
 			case EARLY_SPECIAL_LEAFLET_DROP:
-			case EARLY_SPECIAL_CHINA_CARPET_BOMB:
-			case AIRF_SPECIAL_CARPET_BOMB:
-			case SUPR_SPECIAL_CRUISE_MISSILE:
+			case EARLY_SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_CLUSTER_MINES:
-			case NUKE_SPECIAL_CLUSTER_MINES:
 			case SPECIAL_EMP_PULSE:
 			case SPECIAL_CRATE_DROP:
 			case SPECIAL_NAPALM_STRIKE:
-			case SPECIAL_TERROR_CELL:
+			case SPECIAL_RESISTANCE_CELL:
 			case SPECIAL_AMBUSH:
 			case SPECIAL_NEUTRON_MISSILE:
-			case NUKE_SPECIAL_NEUTRON_MISSILE:
-			case SUPW_SPECIAL_NEUTRON_MISSILE:
 			case SPECIAL_DETONATE_DIRTY_NUKE:
 			case SPECIAL_BLACK_MARKET_NUKE:
 			case SPECIAL_ANTHRAX_BOMB:
@@ -1768,16 +1736,13 @@ Bool ActionManager::canDoSpecialPowerAtObject( const Object *obj, const Object *
 			case SPECIAL_RADAR_VAN_SCAN:
 			case SPECIAL_SCUD_STORM:
 			case SPECIAL_A10_THUNDERBOLT_STRIKE:
-			case AIRF_SPECIAL_A10_THUNDERBOLT_STRIKE:
       case SPECIAL_SPECTRE_GUNSHIP:
-			case AIRF_SPECIAL_SPECTRE_GUNSHIP:
 			case SPECIAL_ARTILLERY_BARRAGE:
 			case SPECIAL_FRENZY:
 			case EARLY_SPECIAL_FRENZY:
 			case SPECIAL_REPAIR_VEHICLES:
 			case EARLY_SPECIAL_REPAIR_VEHICLES:
       case SPECIAL_GPS_SCRAMBLER:
-			case SLTH_SPECIAL_GPS_SCRAMBLER:
 			case SPECIAL_PARTICLE_UPLINK_CANNON:
 			case SPECIAL_CHANGE_BATTLE_PLANS:
 			case SPECIAL_CLEANUP_AREA:
@@ -1871,24 +1836,17 @@ Bool ActionManager::canDoSpecialPower( const Object *obj, const SpecialPowerTemp
 			case SPECIAL_TANKHUNTER_TNT_ATTACK:
 			case SPECIAL_BOOBY_TRAP:
 			case SPECIAL_DAISY_CUTTER:
-			case AIRF_SPECIAL_DAISY_CUTTER:
-			case SPECIAL_PARADROP_AMERICA:
-			case SPECIAL_TANK_PARADROP:
-			case INFA_SPECIAL_PARADROP_AMERICA:
+			case SPECIAL_PARADROP_WEST:
+			case SPECIAL_UNIT_DROP:
 			case SPECIAL_CARPET_BOMB:
-			case SPECIAL_CHINA_CARPET_BOMB:
+			case SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_LEAFLET_DROP:
 			case EARLY_SPECIAL_LEAFLET_DROP:
-			case EARLY_SPECIAL_CHINA_CARPET_BOMB:
-			case AIRF_SPECIAL_CARPET_BOMB:
-			case SUPR_SPECIAL_CRUISE_MISSILE:
+			case EARLY_SPECIAL_EAST_CARPET_BOMB:
 			case SPECIAL_CLUSTER_MINES:
-			case NUKE_SPECIAL_CLUSTER_MINES:
 			case SPECIAL_NAPALM_STRIKE:
-			case SPECIAL_TERROR_CELL:
+			case SPECIAL_RESISTANCE_CELL:
 			case SPECIAL_NEUTRON_MISSILE:
-			case NUKE_SPECIAL_NEUTRON_MISSILE:
-			case SUPW_SPECIAL_NEUTRON_MISSILE:
 			case SPECIAL_BLACK_MARKET_NUKE:
 			case SPECIAL_ANTHRAX_BOMB:
 			case SPECIAL_SPY_SATELLITE:
@@ -1897,9 +1855,7 @@ Bool ActionManager::canDoSpecialPower( const Object *obj, const SpecialPowerTemp
 			case SPECIAL_TIMED_CHARGES:
 			case SPECIAL_SCUD_STORM:
 			case SPECIAL_A10_THUNDERBOLT_STRIKE:
-			case AIRF_SPECIAL_A10_THUNDERBOLT_STRIKE:
       case SPECIAL_SPECTRE_GUNSHIP:
-			case AIRF_SPECIAL_SPECTRE_GUNSHIP:
 			case SPECIAL_ARTILLERY_BARRAGE:
 			case SPECIAL_FRENZY:
 			case EARLY_SPECIAL_FRENZY:
@@ -1907,7 +1863,6 @@ Bool ActionManager::canDoSpecialPower( const Object *obj, const SpecialPowerTemp
 			case SPECIAL_REPAIR_VEHICLES:
 			case EARLY_SPECIAL_REPAIR_VEHICLES:
       case SPECIAL_GPS_SCRAMBLER:
-			case SLTH_SPECIAL_GPS_SCRAMBLER:
 			case SPECIAL_PARTICLE_UPLINK_CANNON:
 			case SPECIAL_CASH_BOUNTY:
  			case SPECIAL_CLEANUP_AREA:
@@ -2007,44 +1962,6 @@ Bool ActionManager::canFireWeapon( const Object *obj, const WeaponSlotType slot,
 
 	return true;
 	
-}
-
-//------------------------------------------------------------------------------------------------
-Bool ActionManager::canGarrison( const Object *obj, const Object *target, CommandSourceType commandSource )
-{
-	if (!(obj && target))
-		return false;
-
-	// The object was not an infantry, or is disallowed from being allowed to garrison stuff.
-	if (obj->isKindOf(KINDOF_INFANTRY) == false || obj->isKindOf(KINDOF_NO_GARRISON))
-		return false;
-
-	if (target->isKindOf(KINDOF_STRUCTURE) == false)
-		return false;
-
-	ContainModuleInterface *objCMI = obj->getContain();
-	if (!objCMI) 
-		return false;
-
-	ContainModuleInterface *cmi = target->getContain();
-	if (cmi == NULL) 
-		return false;
-
-	if (cmi->isGarrisonable() == false)
-		return false;
-
-	if (obj->getControllingPlayer() == target->getControllingPlayer())
-	{
-		return cmi->isValidContainerFor(obj, true);
-	}
-
-	if (obj->getControllingPlayer()->getRelationship(target->getTeam()) == NEUTRAL)
-	{
-		// needs to be empty if its not already ours.
-		return (cmi->getContainCount() == 0 && cmi->isValidContainerFor(obj, true));
-	}
-
-	return false;
 }
 
 //------------------------------------------------------------------------------------------------

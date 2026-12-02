@@ -129,13 +129,6 @@ HRESULT DownloadManager::downloadNextQueuedFile( void )
 	}
 }
 
-AsciiString DownloadManager::getLastLocalFile( void )
-{
-	char buf[256] = "";
-	m_download->GetLastLocalFile(buf, 256);
-	return buf;
-}
-
 HRESULT DownloadManager::OnError( Int error )
 {
 	m_wasError = true;

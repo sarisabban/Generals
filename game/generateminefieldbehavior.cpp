@@ -466,7 +466,7 @@ UpdateSleepTime GenerateMinefieldBehavior::update()
 	{
 		if (m_generated)
 		{
-			// Upgraded minefield to next level for China Player
+			// Upgraded minefield to next level for East Player
 			const UpgradeTemplate *upgradeTemplate = TheUpgradeCenter->findUpgrade( "Upgrade_EastEMPMines" );
 
 			if (upgradeTemplate)

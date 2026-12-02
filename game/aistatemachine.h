@@ -157,8 +157,6 @@ public:
 
 	// All of these wind up storing a Squad, as it is the only one that can always be safely created.
 	void setGoalTeam( const Team *team );
-	void setGoalSquad( const Squad *squad );
-	void setGoalAIGroup( const AIGroup *group );
 
 	Squad *getGoalSquad(void);
 	

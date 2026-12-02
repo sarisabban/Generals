@@ -157,13 +157,10 @@ public:
 	void setShadowObj(Shadow *pObj)	{m_shadowObj=pObj;}
 	Shadow *getShadowObj(void) const {return m_shadowObj;}
 
-	RenderObjClass* getBridgeRenderObject( BridgeTowerType type );
 	void setBridgeRenderObject( BridgeTowerType type, RenderObjClass* renderObj );
 
 	WaypointID getWaypointID();
 	AsciiString getWaypointName();
-	void setWaypointID(Int i);
-	void setWaypointName(AsciiString n);
 	
 	// calling validate will call verifyValidTeam and verifyValidUniqueID.
 	void validate(void);
@@ -174,10 +171,6 @@ public:
 
 	// verifyValidUniqueID will ensure that this unit isn't sharing a number with another unit.
 	void verifyValidUniqueID(void);
-
-	// The fast version doesn't attempt to verify uniqueness. It goes 
-	static void fastAssignAllUniqueIDs(void);
-	
 
 	static MapObject *getFirstMapObject(void) { return TheMapObjectListPtr; }
 	static Dict* getWorldDict() { return &TheWorldDict; }

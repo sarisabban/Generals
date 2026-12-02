@@ -245,8 +245,6 @@ public:
 	inline Team* getTeam() { return m_team; }
 	inline const Team *getTeam() const { return m_team; }
 
-	void restoreOriginalTeam();
-
 	void setTeam( Team* team );						///< sets the unit's team AND original team
 	void setTemporaryTeam( Team* team );	///< sets the unit's team BUT NOT its original team
 
@@ -396,7 +394,6 @@ public:
 	void reportMissileForCountermeasures( Object *missile );
 	ObjectID calculateCountermeasureToDivertTo( const Object& victim );
 
-	void calcNaturalRallyPoint(Coord2D *pt); ///< calc the "natural" starting rally point
   void setConstructionPercent( Real percent ) { m_constructionPercent = percent; }
 	Real getConstructionPercent() const { return m_constructionPercent; }
 
@@ -812,7 +809,7 @@ private:
 };  // end class Object
 
 #ifdef DEBUG_LOGGING
-// describe an object as an AsciiString: e.g. "Object 102 (KillerBuggy) [GLARocketBuggy, owned by player 2 (GLAIntroPlayer)]"
+// describe an object as an AsciiString: e.g. "Object 102 (KillerBuggy) [ResistanceRocketBuggy, owned by player 2 (ResistanceIntroPlayer)]"
 AsciiString DescribeObject(const Object *obj);
 #endif // DEBUG_LOGGING
 

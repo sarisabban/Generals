@@ -59,14 +59,6 @@ extern Bool Coord3DInsideRect2D( const Coord3D *inputPoint, const Coord2D *tl, c
 ///< Scales a rect by a factor either growing or shrinking it.
 extern void ScaleRect2D( Coord2D *tl, Coord2D *br, Real scaleFactor );
 
-/** PointInsideRect3D will return true iff inputPoint lies iside of the rectangle specified
-by bl, tl, br, tr. It does not actually consider the Z value, it is merely a convenience function
-for calling PointInsideRect2D */
-extern Bool PointInsideRect3D( const Coord3D *bl, const Coord3D *tl,
-															 const Coord3D *br, const Coord3D *tr,
-															 const Coord3D *inputPoint);
-
-
 ///< This function will take the ptToTest and will perform even-odd checking against the area.
 ///< If the area is not closed, it will be closed for this check.
 extern Bool PointInsideArea2D( const Coord2D *ptToTest,

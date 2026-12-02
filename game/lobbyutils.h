@@ -36,7 +36,6 @@ class GameWindow;
 GameWindow *GetGameListBox( void );
 GameWindow *GetGameInfoListBox( void );
 NameKeyType GetGameListBoxID( void );
-NameKeyType GetGameInfoListBoxID( void );
 void GrabWindowInfo( void );
 void ReleaseWindowInfo( void );
 void RefreshGameInfoListBox( GameWindow *mainWin, GameWindow *win );

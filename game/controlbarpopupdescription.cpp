@@ -320,7 +320,7 @@ void ControlBar::populateBuildTooltipLayout( const CommandButton *commandButton,
 			Object *selectedObject = draw ? draw->getObject() : NULL;
 			if( selectedObject )
 			{
-				//Special case: Append status of overcharge on China power plant.
+				//Special case: Append status of overcharge on East power plant.
 				if( commandButton->getCommandType() == GUI_COMMAND_TOGGLE_OVERCHARGE )
 				{
 					{

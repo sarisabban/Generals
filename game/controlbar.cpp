@@ -2176,7 +2176,7 @@ void ControlBar::switchToContext( ControlBarContext context, Drawable *draw )
 				//Get the current thing template.
 				const ThingTemplate *thing = draw->getTemplate();
 
-				//Special case -- if we are a GLA hole, then get the rebuild building template
+				//Special case -- if we are a Resistance hole, then get the rebuild building template
 				Object *obj = draw->getObject();
 				if( obj && obj->isKindOf( KINDOF_REBUILD_HOLE ) )
 				{
@@ -2554,37 +2554,6 @@ void ControlBar::setControlCommand( const AsciiString& buttonWindowName, GameWin
 }  // end setControlCommand
 
 //-------------------------------------------------------------------------------------------------
-/** show/hide the portrait window image */
-//-------------------------------------------------------------------------------------------------
-void ControlBar::setPortraitByImage( const Image *image )
-{
-
-	if( image )
-	{
-		m_rightHUDUnitSelectParent->winHide(FALSE);
-		m_rightHUDCameoWindow->winSetEnabledImage( 0, image );
-		//m_rightHUDWindow->winSetEnabledImage( 0, image );
-		m_rightHUDWindow->winClearStatus( WIN_STATUS_IMAGE );
-		m_rightHUDCameoWindow->winSetStatus( WIN_STATUS_IMAGE );
-		for(Int i = 0; i < MAX_UPGRADE_CAMEO_UPGRADES; ++i)
-			m_rightHUDUpgradeCameos[i]->winHide(TRUE);
-
-	}  // end if
-	else
-	{
-		m_rightHUDWindow->winSetStatus( WIN_STATUS_IMAGE );
-		m_rightHUDCameoWindow->winClearStatus( WIN_STATUS_IMAGE );
-		m_rightHUDUnitSelectParent->winHide(TRUE);
-		for(Int i = 0; i < MAX_UPGRADE_CAMEO_UPGRADES; ++i)
-			m_rightHUDUpgradeCameos[i]->winHide(TRUE);
-		//m_rightHUDWindow->winSetEnabledImage( 0, image );
-		//m_rightHUDWindow->winSetStatus( WIN_STATUS_IMAGE );
-
-	}
-
-}  // end setPortraitByImage
-
-//-------------------------------------------------------------------------------------------------
 /** show/hide the portrait image by object.  We like to use this method as opposed to the
 	* plain image one above so that we can build more intelligence into what portrait to
 	* show for an object given its current state or object type */
@@ -2596,7 +2565,7 @@ void ControlBar::setPortraitByObject( Object *obj )
 	{
 		if( obj->isKindOf( KINDOF_SHOW_PORTRAIT_WHEN_CONTROLLED ) && !obj->isLocallyControlled() )
 		{
-			//Handles civ vehicles without terrorists in them
+			//Handles civ vehicles without resistance in them
 			setPortraitByObject( NULL );
 			return;
 		}
@@ -2611,7 +2580,7 @@ void ControlBar::setPortraitByObject( Object *obj )
 			thing = draw->getTemplate();
 			if( thing->isKindOf( KINDOF_SHOW_PORTRAIT_WHEN_CONTROLLED ) )
 			{
-				//If a bomb truck disguises as a civ vehicle, don't use it's portrait (or else you'll see the terrorist).
+				//If a bomb truck disguises as a civ vehicle, don't use it's portrait (or else you'll see the resistance).
 				setPortraitByObject( NULL );
 				return;
 			}
@@ -2842,14 +2811,6 @@ void ControlBar::setControlBarSchemeByPlayerTemplate( const PlayerTemplate *pt)
 	hidePurchaseScience();
 }
 
-void ControlBar::setControlBarSchemeByName(const AsciiString& name)
-{
-	if(m_controlBarSchemeManager)
-		m_controlBarSchemeManager->setControlBarScheme( name );
-		switchControlBarStage(CONTROL_BAR_STAGE_DEFAULT);
-
-}
-
 void ControlBar::preloadAssets( TimeOfDay timeOfDay )
 {
 	if (m_controlBarSchemeManager)
@@ -2926,20 +2887,6 @@ void ControlBar::hideCommunicator( Bool b )
 	//sanity
 	if( m_communicatorButton != NULL )
 		m_communicatorButton->winHide( b );
-}
-
-// ---------------------------------------------------------------------------------------
-// Outside hook so when the genera's head is pushed, we can switch to the purchase science
-// context
-void ControlBar::updatePurchaseScience( void )
-{
-//	if(m_generalsScreenAnimate && TheGlobalData->m_animateWindows)
-//	{
-//		Bool wasFinished = m_generalsScreenAnimate->isFinished();
-//		m_generalsScreenAnimate->update();
-//		if (m_generalsScreenAnimate->isFinished() && !wasFinished && m_generalsScreenAnimate->isReversed())
-//			m_contextParent[ CP_PURCHASE_SCIENCE ]->winHide(TRUE);
-//	}
 }
 
 void ControlBar::showPurchaseScience( void )
@@ -3041,19 +2988,6 @@ void ControlBar::setDefaultControlBarConfig( void )
 
 }
 
-void ControlBar::setSquishedControlBarConfig( void )
-{
-	if(m_currentControlBarStage == CONTROL_BAR_STAGE_SQUISHED)
-		return;
-	m_currentControlBarStage = CONTROL_BAR_STAGE_SQUISHED;
-	m_contextParent[ CP_MASTER ]->winSetPosition(m_defaultControlBarPosition.x, m_defaultControlBarPosition.y);
-	
-//	m_controlBarResizer->sizeWindowsAlt();
-	repopulateBuildTooltipLayout();	
-	TheTacticalView->setHeight((Int)(TheDisplay->getHeight())); 
-	m_controlBarSchemeManager->setControlBarSchemeByPlayerTemplate(ThePlayerList->getLocalPlayer()->getPlayerTemplate(), TRUE);
-}
-
 void ControlBar::setLowControlBarConfig( void )
 {
 //	if(m_currentControlBarStage == CONTROL_BAR_STAGE_SQUISHED)
@@ -3082,27 +3016,6 @@ void ControlBar::setHiddenControlBar( void )
 //void ControlBar::showCommandMarkers( void )
 //{
 Int i; // PORT: MSVC6 for-scope
-//	for(i =0; i < MAX_COMMANDS_PER_SET; ++i)
-//	{
-//		if(m_commandWindows[i]->winIsHidden())
-//			m_commandMarkers[i]->winHide(FALSE);
-//		else
-//			m_commandMarkers[i]->winHide(TRUE);
-//	}
-//}
-//
-void ControlBar::updateCommandMarkerImage( const Image *image )
-{
-	// removed from multiplayer branch
-
-//	// we don't mind if the image is null, that way we can not draw anything
-	Int i; // PORT: MSVC6 for-scope
-	//	for(i =0; i < MAX_COMMANDS_PER_SET; ++i)
-	//	{
-	//		m_commandMarkers[i]->winSetEnabledImage(0, image);
-	//	}
-	
-}
 void ControlBar::updateSlotExitImage( const Image *image )
 {
 	//Hardcoding values here Not a good thing but there's no other way right now.
@@ -3174,22 +3087,12 @@ void ControlBar::setUpDownImages( void )
 
 }
 
-void ControlBar::getForegroundMarkerPos(Int *x, Int *y)
-{
-	*x = m_controlBarForegroundMarkerPos.x;
-	*y = m_controlBarForegroundMarkerPos.y;
-}
 void ControlBar::getBackgroundMarkerPos(Int *x, Int *y)
 {
 	*x = m_controlBarBackgroundMarkerPos.x;
 	*y = m_controlBarBackgroundMarkerPos.y;
 }
 
-void ControlBar::drawTransitionHandler( void )
-{
-//	if(m_transitionHandler)
-//		m_transitionHandler->draw();
-}
 enum{
 	RADAR_ATTACK_GLOW_FRAMES = 150,
 	RADAR_ATTACK_GLOW_NUM_TIMES = 15  ///< number of times we'll flash

@@ -44,7 +44,7 @@ enum SpecialPowerType : int
 
 	//Superweapons
 	SPECIAL_DAISY_CUTTER,
-	SPECIAL_PARADROP_AMERICA,
+	SPECIAL_PARADROP_WEST,
 	SPECIAL_CARPET_BOMB,
 	SPECIAL_CLUSTER_MINES,
 	SPECIAL_EMP_PULSE,
@@ -53,7 +53,7 @@ enum SpecialPowerType : int
 	SPECIAL_NEUTRON_MISSILE,
 	SPECIAL_SPY_SATELLITE,
 	SPECIAL_DEFECTOR,
-	SPECIAL_TERROR_CELL,
+	SPECIAL_RESISTANCE_CELL,
 	SPECIAL_AMBUSH,
 	SPECIAL_BLACK_MARKET_NUKE,
 	SPECIAL_ANTHRAX_BOMB,
@@ -100,32 +100,16 @@ enum SpecialPowerType : int
 	SPECIAL_FRENZY,
 	SPECIAL_SNEAK_ATTACK,
 
-	//Ack, this is ass. These enums fix a bug where new enums were missing for 
-	//shortcut powers... but the real clincher was that if you were say USA and
-	//captured a Tank China command center, your US paradrop would be assigned
-	//to the china tank drop and when you tried to fire it from the shortcut
-	//it could pick the china one and not fire it because it didn't have
-	//complete connection... ugh!!!
-	SPECIAL_CHINA_CARPET_BOMB,
-	EARLY_SPECIAL_CHINA_CARPET_BOMB,
+	//These enums fix a bug where enums were missing for shortcut powers: a power
+	//from a captured command center could be picked instead of your own one.
+	SPECIAL_EAST_CARPET_BOMB,
+	EARLY_SPECIAL_EAST_CARPET_BOMB,
 	SPECIAL_LEAFLET_DROP,
 	EARLY_SPECIAL_LEAFLET_DROP,
 	EARLY_SPECIAL_FRENZY,
 	SPECIAL_COMMUNICATIONS_DOWNLOAD,
 	EARLY_SPECIAL_REPAIR_VEHICLES,
-	SPECIAL_TANK_PARADROP,
-	SUPW_SPECIAL_PARTICLE_UPLINK_CANNON,
-	AIRF_SPECIAL_DAISY_CUTTER,
-	NUKE_SPECIAL_CLUSTER_MINES,
-	NUKE_SPECIAL_NEUTRON_MISSILE,
-	AIRF_SPECIAL_A10_THUNDERBOLT_STRIKE,
-	AIRF_SPECIAL_SPECTRE_GUNSHIP,
-	INFA_SPECIAL_PARADROP_AMERICA,
-	SLTH_SPECIAL_GPS_SCRAMBLER,
-	AIRF_SPECIAL_CARPET_BOMB,
-	SUPR_SPECIAL_CRUISE_MISSILE,
-	LAZR_SPECIAL_PARTICLE_UPLINK_CANNON,
-	SUPW_SPECIAL_NEUTRON_MISSILE,
+	SPECIAL_UNIT_DROP,
 
 	SPECIAL_BATTLESHIP_BOMBARDMENT,
 		

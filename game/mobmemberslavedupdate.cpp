@@ -356,33 +356,6 @@ UpdateSleepTime MobMemberSlavedUpdate::update( void )
 }
 
 
-//-------------------------------------------------------------------------------------------------
-// We are too far from nexus, so we need to catch-up
-//-------------------------------------------------------------------------------------------------
-void MobMemberSlavedUpdate::doCatchUpLogic( Coord3D *pos )
-{
-	Coord3D nuPos;
-	const MobMemberSlavedUpdateModuleData* data = getMobMemberSlavedUpdateModuleData();
-	// recalc where we want to be if we wander around
-	Real randomDirection = GameLogicRandomValue( 0, 2*PI );
-	Real randomRadius = GameLogicRandomValue( 0, data->m_noNeedToCatchUpRadius );
-	nuPos.set(pos);
-	nuPos.x += randomRadius * Cos( randomDirection );
-	nuPos.y += randomRadius * Sin( randomDirection );
-	nuPos.z = TheTerrainLogic->getGroundHeight( nuPos.x, nuPos.y );
-
-	AIUpdateInterface *ai = getObject()->getAIUpdateInterface();
-	if( ai )
-	{
-		ai->aiMoveToPosition( &nuPos, CMD_FROM_AI );
-	}
-
-	setMobState(MOB_STATE_CATCHING_UP);
-
-}
-
-
-
 
 //-------------------------------------------------------------------------------------------------
 void MobMemberSlavedUpdate::startSlavedEffects( const Object *slaver )
