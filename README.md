@@ -1,12 +1,11 @@
 # Generals - Terminal Edition
 
-The Generals real time strategy game, but played in a terminal window with text graphics and the keyboard. It runs the same on macOS, Linux, and Windows and needs nothing but a C++ compiler: no libraries, no installers, and nothing is written outside this repo's folder.
 
-Played with the keyboard only, so expect a short learning curve: keep the key table below open for your first games.
+**NOT FOR THE FAINT HEARTED**. The Generals real time strategy game, but played in a terminal window with text graphics and the keyboard (**NO MOUSE**). If you want to punish yourself, it has a steep learning curve (but very addictive). It runs the same on macOS, Linux, and Windows and needs nothing but a C++ compiler: no libraries, no installers, no legacy programs, and nothing is written into your computer outside this repo's folder. The game includes online multiplayer (all online users must run this same game to see and play with each other).
 
 Based on the Command & Conquer Generals Zero Hour source code released by [Electronic Arts](https://github.com/electronicarts/CnC_Generals_Zero_Hour).
 
-## 1. Install a C++ compiler (once)
+## 1. Install a C++ compiler (once):
 
 | System  | How                                                                                                                      |
 |---------|--------------------------------------------------------------------------------------------------------------------------|
@@ -14,7 +13,7 @@ Based on the Command & Conquer Generals Zero Hour source code released by [Elect
 | macOS   | In Terminal: `xcode-select --install`                                                                                    |
 | Linux   | Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc`                  |
 
-## 2. Download and Play
+## 2. Download and Play:
 
 Download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
 
@@ -23,13 +22,13 @@ Download this repo (the green **Code** button, then **Download ZIP**, and unzip 
 | Windows       | Double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `) |
 | macOS / Linux | In a terminal, in the folder: `./play.sh`                                       |
 
-The first start builds the game (a few minutes, once), then the game starts. Make the terminal window full screen.
+> Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts. Make the terminal window full screen.
 
-## 3. The Map
+## 3. The Map:
 
 Black radar screen. White line: the map's edge. Green lines: hills. Brown hatching: ridges (infantry and aircraft only). Blue: water (cross on the white bridges). Dotted grey: roads. Gold `$ Stash` and `$ Oil`: money. Buildings are outlined in their owner's colour; units are their kind's symbol with a line showing where they face.
 
-## 4. Keys
+## 4. Keys:
 
 **Menus:** arrows move · Enter chooses · ← → change a setting · Esc goes back
 
@@ -60,7 +59,7 @@ Black radar screen. White line: the map's edge. Green lines: hills. Brown hatchi
 | P                                          | Pause                                                                                                                  |
 | Esc                                        | Cancel · then the menu (resume, surrender, leave)                                                                      |
 
-# Notice
+# Notice:
 
 This is a modified version of the source code released by Electronic Arts Inc.
 under the GNU General Public License v3. Modified December 2026.
