@@ -1,6 +1,6 @@
-# Command and Conquer Generals Zero Hour - Terminal Edition
+# Generals - Terminal Edition
 
-Command and Conquer's Generals game's Zero Hour upgrade, but played in a terminal window with text graphics and the keyboard. It runs the same on macOS, Linux, and Windows and needs nothing but a C++ compiler: no libraries, no installers, and nothing is written outside this repo's folder.
+The Generals real time strategy game, but played in a terminal window with text graphics and the keyboard. It runs the same on macOS, Linux, and Windows and needs nothing but a C++ compiler: no libraries, no installers, and nothing is written outside this repo's folder.
 
 Played with the keyboard only, so expect a short learning curve: keep the key table below open for your first games.
 
@@ -59,3 +59,15 @@ Black radar screen. White line: the map's edge. Green lines: hills. Brown hatchi
 | Backspace                                  | Cancel the last thing being trained                                                                                    |
 | P                                          | Pause                                                                                                                  |
 | Esc                                        | Cancel · then the menu (resume, surrender, leave)                                                                      |
+
+# Notice
+
+This is a modified version of the source code released by Electronic Arts Inc.
+under the GNU General Public License v3. Modified December 2026.
+
+This modified version is released under the GNU General Public License v3 with
+Electronic Arts' additional terms under GPL section 7. The full license and those
+terms are in [LICENSE.md](LICENSE.md).
+
+This version is not the original program and is not affiliated with, associated
+with, or endorsed by Electronic Arts Inc.
