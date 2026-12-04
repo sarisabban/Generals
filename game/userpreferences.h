@@ -80,20 +80,10 @@ class OptionPreferences : public UserPreferences
 public:
 	OptionPreferences(  );
 	virtual ~OptionPreferences();
-	UnsignedInt getLANIPAddress(void);				// convenience function
-	UnsignedInt getOnlineIPAddress(void);			// convenience function
-	void setLANIPAddress(AsciiString IP);			// convenience function
-	void setOnlineIPAddress(AsciiString IP);	// convenience function
-	void setLANIPAddress(UnsignedInt IP);			// convenience function
-	void setOnlineIPAddress(UnsignedInt IP);	// convenience function
 	Bool getAlternateMouseModeEnabled(void);	// convenience function
 	Bool getRetaliationModeEnabled();					// convenience function
 	Bool getDoubleClickAttackMoveEnabled(void);	// convenience function
 	Real getScrollFactor(void);								// convenience function
-	Bool getSendDelay(void);									// convenience function
-	Int getFirewallBehavior(void);						// convenience function
-	Short getFirewallPortAllocationDelta(void);	// convenience function
-	UnsignedShort getFirewallPortOverride(void); // convenience function
 	Bool usesSystemMapDir(void);							// convenience function
 	AsciiString getPreferred3DProvider(void);	// convenience function
 	AsciiString getSpeakerType(void);					// convenience function
@@ -124,28 +114,6 @@ public:
 
 	Int	 getCampaignDifficulty(void);
 	void setCampaignDifficulty( Int diff );
-};
-
-//-----------------------------------------------------------------------------
-// LANPreferences class 
-//-----------------------------------------------------------------------------
-class LANPreferences : public UserPreferences
-{
-public:
-	LANPreferences();
-	virtual ~LANPreferences();
-	UnicodeString getUserName(void);		// convenience function
-	Int getPreferredFaction(void);			// convenience function
-	Int getPreferredColor(void);				// convenience function
-	AsciiString getPreferredMap(void);	// convenience function
-	Bool usesSystemMapDir(void);		// convenience function
-	Int getNumRemoteIPs(void);					// convenience function
-	UnicodeString getRemoteIPEntry(Int i);	// convenience function
-
-  Bool getSuperweaponRestricted(void) const;
-  Money getStartingCash(void) const;
-  void setSuperweaponRestricted( Bool superweaponRestricted);
-  void setStartingCash( const Money & startingCash );
 };
 
 #endif // __USERPREFERENCES_H__

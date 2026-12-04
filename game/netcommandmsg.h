@@ -32,6 +32,7 @@
 #define __NETCOMMANDMSG_H
 
 #include "basetype.h"
+#include <cstdint>
 #include "networkdefs.h"
 #include "unicodestring.h"
 
@@ -67,6 +68,12 @@ protected:
 
 	NetCommandType m_commandType;
 	Int m_referenceCount;
+public:
+	// PORT: online play (p2pengine.cpp): the signature of the player who made this command, and
+	// their sequence number, kept so the host passes others' commands on unchanged
+	Bool m_p2pSigned;
+	uint64_t m_p2pSeq;
+	UnsignedByte m_p2pSig[64];
 };
 
 
@@ -370,116 +377,6 @@ public:
 	void setPercentage( UnsignedByte percent );
 protected:
 	UnsignedByte m_percent;
-};
-
-//-----------------------------------------------------------------------------
-class NetWrapperCommandMsg : public NetCommandMsg
-{
-	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(NetWrapperCommandMsg, "NetWrapperCommandMsg")		
-public:
-	NetWrapperCommandMsg( void );
-	//virtual ~NetWrapperCommandMsg();
-
-	UnsignedByte * getData();
-	void setData(UnsignedByte *data, UnsignedInt dataLength);
-	
-	UnsignedInt getChunkNumber();
-	void setChunkNumber(UnsignedInt chunkNumber);
-
-	UnsignedInt getNumChunks();
-	void setNumChunks(UnsignedInt numChunks);
-
-	UnsignedInt getDataLength();
-
-	UnsignedInt getTotalDataLength();
-	void setTotalDataLength(UnsignedInt totalDataLength);
-
-	UnsignedInt getDataOffset();
-	void setDataOffset(UnsignedInt offset);
-
-	UnsignedShort getWrappedCommandID();
-	void setWrappedCommandID(UnsignedShort wrappedCommandID);
-
-private:
-	UnsignedByte *m_data;
-	// using UnsignedInt's so we can send around files of effectively unlimited size easily
-	UnsignedInt m_dataLength;
-	UnsignedInt m_dataOffset;
-	UnsignedInt m_totalDataLength;
-	UnsignedInt m_chunkNumber;
-	UnsignedInt m_numChunks;
-	UnsignedShort m_wrappedCommandID;
-};
-
-//-----------------------------------------------------------------------------
-class NetFileCommandMsg : public NetCommandMsg
-{
-	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(NetFileCommandMsg, "NetFileCommandMsg")		
-public:
-	NetFileCommandMsg();
-	//virtual ~NetFileCommandMsg();
-
-	AsciiString getRealFilename();
-	void setRealFilename(AsciiString filename);
-
-	AsciiString getPortableFilename() { return m_portableFilename; }
-	void setPortableFilename(AsciiString filename) { m_portableFilename = filename; }
-
-	UnsignedInt getFileLength();
-
-	UnsignedByte * getFileData();
-	void setFileData(UnsignedByte *data, UnsignedInt dataLength);
-
-protected:
-	AsciiString m_portableFilename;
-
-	UnsignedByte *m_data;
-	UnsignedInt m_dataLength;
-};
-
-//-----------------------------------------------------------------------------
-class NetFileAnnounceCommandMsg : public NetCommandMsg
-{
-	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(NetFileAnnounceCommandMsg, "NetFileAnnounceCommandMsg")		
-public:
-	NetFileAnnounceCommandMsg();
-	//virtual ~NetFileAnnounceCommandMsg();
-
-	AsciiString getRealFilename();
-	void setRealFilename(AsciiString filename);
-
-	AsciiString getPortableFilename() { return m_portableFilename; }
-	void setPortableFilename(AsciiString filename) { m_portableFilename = filename; }
-
-	UnsignedShort getFileID();
-	void setFileID(UnsignedShort fileID);
-
-	UnsignedByte getPlayerMask(void);
-	void setPlayerMask(UnsignedByte playerMask);
-
-protected:
-	AsciiString m_portableFilename;
-	UnsignedShort m_fileID;
-	UnsignedByte m_playerMask;
-};
-
-//-----------------------------------------------------------------------------
-class NetFileProgressCommandMsg : public NetCommandMsg
-{
-	MEMORY_POOL_GLUE_WITH_USERLOOKUP_CREATE(NetFileProgressCommandMsg, "NetFileProgressCommandMsg")		
-public:
-	NetFileProgressCommandMsg();
-	//virtual ~NetFileProgressCommandMsg();
-
-	UnsignedShort getFileID();
-	void setFileID(UnsignedShort val);
-
-	Int getProgress();
-	void setProgress(Int val);
-
-protected:
-	UnsignedShort m_fileID;
-	Int m_progress;
 };
 
 //-----------------------------------------------------------------------------

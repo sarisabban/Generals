@@ -1959,3 +1959,18 @@ Bool INI::isEndOfBlock( char *bufferToCheck )
 
 	return retVal;
 }
+
+//-------------------------------------------------------------------------------------------------
+/** PORT: the online chat colours were for the GameSpy lobby, which is gone; the block is still
+	* accepted (an original data set has it) and skipped */
+//-------------------------------------------------------------------------------------------------
+void INI::parseOnlineChatColorDefinition( INI* ini )
+{
+	while( !ini->m_endOfFile )
+	{
+		ini->readLine();
+		const char *field = strtok( ini->m_buffer, ini->getSeps() );
+		if( field && stricmp( field, ini->m_blockEndToken ) == 0 )
+			break;
+	}
+}

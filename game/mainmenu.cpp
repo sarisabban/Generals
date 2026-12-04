@@ -31,7 +31,6 @@
 // INCLUDES ///////////////////////////////////////////////////////////////////////////////////////
 #include "prerts.h"	// This must go first in EVERY cpp file int the GameEngine
 
-#include "ghttp.h"
 
 #include "basetype.h"
 #include "gameengine.h"
@@ -63,16 +62,10 @@
 #include "gameclient.h"
 #include "gamelogic.h"
 #include "scriptengine.h"
-#include "gamespyoverlay.h"
 #include "gamewindowtransitions.h"
 #include "challengegenerals.h"
 
-#include "peerdefs.h"
-#include "peerthread.h"
-#include "buddythread.h"
 
-#include "downloadmanager.h"
-#include "mainmenuutils.h"
 
 #include "cdcheck.h"
 //Added By Saad
@@ -225,15 +218,6 @@ extern Bool dispChanged;
 //
 
 void diffReverseSide( void );
-void HandleCanceledDownload( Bool resetDropDown )
-{
-	buttonPushed = FALSE;
-	if (resetDropDown)
-	{
-		dropDownWindows[DROPDOWN_MAIN]->winHide(FALSE);
-		TheTransitionHandler->setGroup("MainMenuDefaultMenuLogoFade");
-	}
-}
 
 //-------------------------------------------------------------------------------------------------
 /** This is called when a shutdown is complete for this menu */
@@ -626,11 +610,6 @@ void MainMenuInit( WindowLayout *layout, void *userData )
 	}
 	/**/
 
-	if (TheGameSpyPeerMessageQueue && !TheGameSpyPeerMessageQueue->isConnected())
-	{
-		DEBUG_LOG(("Tearing down GameSpy from MainMenuInit()\n"));
-		TearDownGameSpy();
-	}
 	if (TheMapCache)
 		TheMapCache->updateCache();
 
@@ -686,8 +665,6 @@ void MainMenuShutdown( WindowLayout *layout, void *userData )
 	if (!startGame)
 		isShuttingDown = TRUE;
 
-	CancelPatchCheckCallback();
-
 	// if we are shutting down for an immediate pop, skip the animations
 	Bool popImmediate = *(Bool *)userData;
 	
@@ -715,7 +692,7 @@ void MainMenuShutdown( WindowLayout *layout, void *userData )
 //		localAnimateWindowManager->reverseAnimateWindow();
 }  // end MainMenuShutdown
 
-extern Bool DontShowMainMenu;
+Bool DontShowMainMenu = FALSE;	// PORT: was defined in the old online lobby code
 
 ////////////////////////////////////////////////////////////////////////////
 //Added By Sadullah Nader
@@ -831,7 +808,6 @@ void ResolutionDialogUpdate()
 //-------------------------------------------------------------------------------------------------
 /** Main menu update method */
 //-------------------------------------------------------------------------------------------------
-void DownloadMenuUpdate( WindowLayout *layout, void *userData );
 void MainMenuUpdate( WindowLayout *layout, void *userData )
 {
 	if( TheGameLogic->isInGame() && !TheGameLogic->isInShellGame() )
@@ -841,12 +817,6 @@ void MainMenuUpdate( WindowLayout *layout, void *userData )
 	if(DontShowMainMenu && justEntered)
 		justEntered = FALSE;
 	
-	if (TheDownloadManager && !TheDownloadManager->isDone())
-	{
-		TheDownloadManager->update();
-		DownloadMenuUpdate(layout, userData);
-	}
-
 	// Added by Saad to the confirmation or decline of the resoluotion change
 	// dialog box.
 	/* This is also commented for the same reason as the top
@@ -924,14 +894,7 @@ void MainMenuUpdate( WindowLayout *layout, void *userData )
 //			initialGadgetDelay--;
 //	}
 
-	if (raiseMessageBoxes)
-	{
-		RaiseGSMessageBox();
-		raiseMessageBoxes = FALSE;
-	}
-
-	HTTPThinkWrapper();
-	GameSpyUpdateOverlays();
+	raiseMessageBoxes = FALSE;
 //	if(localAnimateWindowManager)
 //		localAnimateWindowManager->update();
 //	if(localAnimateWindowManager && pendingDropDown != DROPDOWN_NONE && localAnimateWindowManager->isFinished())
@@ -1056,17 +1019,12 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 		//---------------------------------------------------------------------------------------------
 		case GWM_CREATE:
 		{
-			ghttpStartup();
 			break;
 		}  // end case
 
 		//---------------------------------------------------------------------------------------------
 		case GWM_DESTROY:
 		{
-			ghttpCleanup();
-			DEBUG_LOG(("Tearing down GameSpy from MainMenuSystem(GWM_DESTROY)\n"));
-			TearDownGameSpy();
-			StopAsyncDNSCheck(); // kill off the async DNS check thread in case it is still running
 			break;
 
 		}  // end case
@@ -1467,32 +1425,7 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				TheShell->push( AsciiString("Menus/SkirmishGameOptionsMenu.wnd") );
 				TheScriptEngine->signalUIInteract(TheShellHookNames[SHELL_SCRIPT_HOOK_MAIN_MENU_SKIRMISH_SELECTED]);
 			}
-			else if( controlID == onlineID )
-			{
-				if(dontAllowTransitions)
-					break;
-				dontAllowTransitions = TRUE;
-				buttonPushed = TRUE;
-				dropDownWindows[DROPDOWN_MULTIPLAYER]->winHide(FALSE);
-				TheTransitionHandler->reverse("MainMenuMultiPlayerMenuTransitionToNext");
-
-				StartPatchCheck();
-//				localAnimateWindowManager->reverseAnimateWindow();
-				dropDown = DROPDOWN_NONE;
-
-			}  // end else if
-			else if( controlID == networkID )
-			{
-				if(dontAllowTransitions)
-					break;
-				dontAllowTransitions = TRUE;
-				buttonPushed = TRUE;
-				dropDownWindows[DROPDOWN_MULTIPLAYER]->winHide(FALSE);
-				TheTransitionHandler->reverse("MainMenuMultiPlayerMenuTransitionToNext");
-				TheShell->push( AsciiString("Menus/LanLobbyMenu.wnd") );
-
-				TheScriptEngine->signalUIInteract(TheShellHookNames[SHELL_SCRIPT_HOOK_MAIN_MENU_NETWORK_SELECTED]);
-			}  // end else if
+			// PORT: the old online (GameSpy) and network (LAN) menus are gone
 			else if( controlID == optionsID )
 			{
 				if(dontAllowTransitions)
@@ -1520,10 +1453,6 @@ WindowMsgHandledType MainMenuSystem( GameWindow *window, UnsignedInt msg,
 				if(_spawnl(_P_NOWAIT,"WorldBuilder.exe","WorldBuilder.exe", NULL) < 0)
 					MessageBoxOk(TheGameText->fetch("GUI:WorldBuilder"), TheGameText->fetch("GUI:WorldBuilderLoadFailed"),NULL);
 #endif
-			}
-			else if( controlID == getUpdateID )
-			{
-				StartDownloadingPatches();
 			}
 			else if( controlID == exitID )
 			{

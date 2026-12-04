@@ -74,35 +74,21 @@ void dumpBufferToLog(const void *vBuf, Int len, const char *fname, Int line)
 #endif // DEBUG_LOGGING
 
 /**
- * ResolveIP turns a string ("games2.westwood.com", or "192.168.0.1") into
- * a 32-bit unsigned integer.
+ * ResolveIP turns a string ("192.168.0.1") into a 32-bit unsigned integer.
+ * PORT: numeric addresses only; it no longer looks up host names (DNS).
  */
 UnsignedInt ResolveIP(AsciiString host)
 {
-  struct hostent *hostStruct;
-  struct in_addr *hostNode;
-
-  if (host.getLength() == 0)
-  {
-	  DEBUG_LOG(("ResolveIP(): Can't resolve NULL\n"));
-	  return 0;
-  }
-
-  // String such as "127.0.0.1"
-  if (isdigit(host.getCharAt(0)))
-  {
-    return ( ntohl(inet_addr(host.str())) );
-  }
-
-  // String such as "localhost"
-  hostStruct = gethostbyname(host.str());
-  if (hostStruct == NULL)
+  if (host.getLength() == 0 || !isdigit(host.getCharAt(0)))
   {
 	  DEBUG_LOG(("ResolveIP(): Can't resolve %s\n", host.str()));
 	  return 0;
   }
-  hostNode = (struct in_addr *) hostStruct->h_addr;
-  return ( ntohl(hostNode->s_addr) );
+  unsigned a = 0, b = 0, c = 0, d = 0;
+  char extra;
+  if (sscanf(host.str(), "%u.%u.%u.%u%c", &a, &b, &c, &d, &extra) != 4 || a > 255 || b > 255 || c > 255 || d > 255)
+	  return 0;
+  return (a << 24) | (b << 16) | (c << 8) | d;
 }
 
 /**
@@ -128,10 +114,6 @@ Bool DoesCommandRequireACommandID(NetCommandType type) {
 			(type == NETCOMMANDTYPE_DISCONNECTVOTE) ||
 			(type == NETCOMMANDTYPE_LOADCOMPLETE) ||
 			(type == NETCOMMANDTYPE_TIMEOUTSTART) ||
-			(type == NETCOMMANDTYPE_WRAPPER) ||
-			(type == NETCOMMANDTYPE_FILE) ||
-			(type == NETCOMMANDTYPE_FILEANNOUNCE) ||
-			(type == NETCOMMANDTYPE_FILEPROGRESS) ||
 			(type == NETCOMMANDTYPE_DISCONNECTPLAYER) ||
 			(type == NETCOMMANDTYPE_DISCONNECTFRAME) ||
 			(type == NETCOMMANDTYPE_DISCONNECTSCREENOFF) ||
@@ -146,6 +128,9 @@ Bool DoesCommandRequireACommandID(NetCommandType type) {
  * Returns true if this type of network command requires an ack.
  */
 Bool CommandRequiresAck(NetCommandMsg *msg) {
+	// PORT: online play delivers every command reliably and in order (p2ptransport.cpp): the
+	// engine's own acknowledgements are never sent.
+	return FALSE;
 	if ((msg->getNetCommandType() == NETCOMMANDTYPE_GAMECOMMAND) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_FRAMEINFO) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_PLAYERLEAVE) ||
@@ -157,10 +142,6 @@ Bool CommandRequiresAck(NetCommandMsg *msg) {
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTPLAYER) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_LOADCOMPLETE) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_TIMEOUTSTART) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_WRAPPER) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILE) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILEANNOUNCE) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILEPROGRESS) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTPLAYER) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTFRAME) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTSCREENOFF) ||
@@ -193,9 +174,6 @@ Bool CommandRequiresDirectSend(NetCommandMsg *msg) {
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTPLAYER) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_LOADCOMPLETE) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_TIMEOUTSTART) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILE) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILEANNOUNCE) ||
-			(msg->getNetCommandType() == NETCOMMANDTYPE_FILEPROGRESS) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTFRAME) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_DISCONNECTSCREENOFF) ||
 			(msg->getNetCommandType() == NETCOMMANDTYPE_FRAMERESENDREQUEST)) {
@@ -232,10 +210,6 @@ AsciiString GetAsciiNetCommandType(NetCommandType type) {
 		s.set("NETCOMMANDTYPE_DISCONNECTCHAT");
 	} else if (type == NETCOMMANDTYPE_CHAT) {
 		s.set("NETCOMMANDTYPE_CHAT");
-	} else if (type == NETCOMMANDTYPE_MANGLERQUERY) {
-		s.set("NETCOMMANDTYPE_MANGLERQUERY");
-	} else if (type == NETCOMMANDTYPE_MANGLERRESPONSE) {
-		s.set("NETCOMMANDTYPE_MANGLERRESPONSE");
 	} else if (type == NETCOMMANDTYPE_DISCONNECTKEEPALIVE) {
 		s.set("NETCOMMANDTYPE_DISCONNECTKEEPALIVE");
 	} else if (type == NETCOMMANDTYPE_DISCONNECTPLAYER) {
@@ -252,14 +226,6 @@ AsciiString GetAsciiNetCommandType(NetCommandType type) {
 		s.set("NETCOMMANDTYPE_LOADCOMPLETE");
 	} else if (type == NETCOMMANDTYPE_TIMEOUTSTART) {
 		s.set("NETCOMMANDTYPE_TIMEOUTSTART");
-	} else if (type == NETCOMMANDTYPE_WRAPPER) {
-		s.set("NETCOMMANDTYPE_WRAPPER");
-	} else if (type == NETCOMMANDTYPE_FILE) {
-		s.set("NETCOMMANDTYPE_FILE");
-	} else if (type == NETCOMMANDTYPE_FILEANNOUNCE) {
-		s.set("NETCOMMANDTYPE_FILEANNOUNCE");
-	} else if (type == NETCOMMANDTYPE_FILEPROGRESS) {
-		s.set("NETCOMMANDTYPE_FILEPROGRESS");
 	} else if (type == NETCOMMANDTYPE_DISCONNECTFRAME) {
 		s.set("NETCOMMANDTYPE_DISCONNECTFRAME");
 	} else if (type == NETCOMMANDTYPE_DISCONNECTSCREENOFF) {

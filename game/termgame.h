@@ -206,9 +206,12 @@ static void sendSelection(const std::vector<Object *> &objs)
 	if (objs.empty() && getenv("PORT_TRACE_SEL")) fprintf(stderr, "[sel] 0\n");	// (tests)
 	if (objs.empty()) { TheMessageStream->appendMessage(GameMessage::MSG_DESTROY_SELECTED_GROUP); return; }
 	if (getenv("PORT_TRACE_SEL")) { fprintf(stderr, "[sel] %d:", (int)objs.size()); for (Object *o : objs) fprintf(stderr, " %s", o->getTemplate()->getName().str()); fprintf(stderr, "\n"); }	// (tests)
-	GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_CREATE_SELECTED_GROUP_NO_SOUND);
-	m->appendBooleanArgument(TRUE);
-	for (Object *o : objs) m->appendObjectIDArgument(o->getID());
+	// at most 100 units a message (online play's limit, ONLINEPLAN 8.3): a new group, then additions
+	for (size_t at = 0; at < objs.size(); at += 100) {
+		GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_CREATE_SELECTED_GROUP_NO_SOUND);
+		m->appendBooleanArgument(at == 0 ? TRUE : FALSE);
+		for (size_t k = at; k < objs.size() && k < at + 100; ++k) m->appendObjectIDArgument(objs[k]->getID());
+	}
 }
 
 // troops inside a building (or a vehicle) are not picked on their own: the building is, and Evacuate lets them out
@@ -1567,7 +1570,9 @@ static void key(int k)
 				if (isMine(o) && o->isKindOf(KINDOF_COMMANDCENTER) && !o->isEffectivelyDead()) { centerOn(o->getPosition()->x, o->getPosition()->y); break; }
 			return;
 		}
-		case 'p': case 'P': TheGameLogic->setGamePaused(!TheGameLogic->isGamePaused()); return;
+		case 'p': case 'P':
+			if (TheNetwork) { note("An online match can't be paused.", DIM); return; }	// (the others play on: lockstep)
+			TheGameLogic->setGamePaused(!TheGameLogic->isGamePaused()); return;
 		case KEY_TAB: if (!nextOfKind()) cycleOwn(1); return;
 		case KEY_BACKTAB: cycleOwn(-1); return;
 		case '.': selectSameType(); return;
@@ -1606,7 +1611,7 @@ static void key(int k)
 			if (g.mode != MODE_NONE) { g.mode = MODE_NONE; g.pending = NULL; g.pendingPower = NULL; g_pseudo = 0; note("Cancelled.", DIM); }
 			else if (g.powers) g.powers = false;
 			else if (!g.sel.empty()) { g.sel.clear(); sendSelection({}); }
-			else { g.menu = true; g.menuSel = 0; TheGameLogic->setGamePaused(TRUE); }
+			else { g.menu = true; g.menuSel = 0; if (!TheNetwork) TheGameLogic->setGamePaused(TRUE); }
 			return;
 		case ' ':
 			if (g.mode == MODE_BOX) selectBox();

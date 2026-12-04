@@ -43,7 +43,8 @@
 #include "gadgetlistbox.h"
 #include "gadgetradiobutton.h"
 #include "gadgetstatictext.h"
-#include "lanapicallbacks.h"
+#include "gameinfo.h"
+#include "skirmishpreferences.h"
 #include "maputil.h"
 
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
@@ -255,7 +256,7 @@ void SkirmishMapSelectMenuInit( WindowLayout *layout, void *userData )
 
 	TheWindowManager->winSetFocus( parent );
 
-	LANPreferences pref;
+	SkirmishPreferences pref;	// PORT: was the LAN preferences
 	Bool usesSystemMapDir = pref.usesSystemMapDir();
 
 	const MapMetaData *mmd = TheMapCache->findMap(TheSkirmishGameInfo->getMap());

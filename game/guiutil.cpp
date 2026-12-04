@@ -44,7 +44,7 @@
 #include "gamelogic.h" // SUPERWEAPON_RESTRICT_COUNT
 #include "gameinfo.h"
 #include "playertemplate.h"
-#include "lanapicallbacks.h" // for acceptTrueColor, etc
+#include "shellcolors.h"
 #include "challengegenerals.h"
 
 #ifdef _INTERNAL

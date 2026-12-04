@@ -105,6 +105,11 @@ public:
 	};
 	Bool readReplayHeader( ReplayHeader& header );
 
+	/// PORT (ONLINEPLAN 9): watch an online match: the replay player with the game's setup
+	/// (`gameOptions`, as in a replay header) and its commands from the online module
+	/// (P2PEngine::observeAppend), the logic waiting for each frame's commands.
+	Bool startLive(AsciiString gameOptions, Int seed);
+
 	RecorderModeType getMode();												///< Returns the current operating mode.
 	void initControls();															///< Show or Hide the Replay controls
 

@@ -38,6 +38,7 @@
 #include "team.h"
 #include "playerlist.h"
 #include "gameaudio.h"
+#include "p2pengine.h"
 #include "gameengine.h"
 #include "ini.h"
 #include "iniexception.h"
@@ -104,8 +105,6 @@
 
 #include "networkinterface.h"
 #include "webbrowser.h"
-#include "lanapi.h"
-#include "gameresultsthread.h"
 
 #include "version.h"
 
@@ -203,8 +202,6 @@ GameEngine::~GameEngine()
 
 //	delete TheShell;
 //	TheShell = NULL;
-
-	TheGameResultsQueue->endThreads();
 
 	TheSubsystemList->shutdownAll();
 	delete TheSubsystemList;
@@ -536,13 +533,11 @@ void GameEngine::init( int argc, char *argv[] )
 		initSubsystem(TheGameStateMap,"TheGameStateMap", MSGNEW("GameEngineSubsystem") GameStateMap, NULL, NULL, NULL );
 		initSubsystem(TheGameState,"TheGameState", MSGNEW("GameEngineSubsystem") GameState, NULL, NULL, NULL );
 
-		// Create the interface for sending game results
-		initSubsystem(TheGameResultsQueue,"TheGameResultsQueue", GameResultsInterface::createNewGameResultsInterface(), NULL, NULL, NULL, NULL);
 
 
 	#ifdef DUMP_PERF_STATS///////////////////////////////////////////////////////////////////////////
 	GetPrecisionTimer(&endTime64);//////////////////////////////////////////////////////////////////
-	sprintf(Buf,"----------------------------------------------------------------------------After TheGameResultsQueue = %f seconds \n",((double)(endTime64-startTime64)/(double)(freq64)));
+	sprintf(Buf,"----------------------------------------------------------------------------After TheGameState = %f seconds \n",((double)(endTime64-startTime64)/(double)(freq64)));
   startTime64 = endTime64;//Reset the clock ////////////////////////////////////////////////////////
 	DEBUG_LOG(("%s", Buf));////////////////////////////////////////////////////////////////////////////
 	#endif/////////////////////////////////////////////////////////////////////////////////////////////
@@ -768,7 +763,8 @@ void GameEngine::update( void )
 		}
 
 
-		if ((TheNetwork == NULL && !TheGameLogic->isGamePaused()) || (TheNetwork && TheNetwork->isFrameDataReady()))
+		if (((TheNetwork == NULL && !TheGameLogic->isGamePaused()) || (TheNetwork && TheNetwork->isFrameDataReady()))
+			&& !(TheGameLogic->isInGame() && !TheGameLogic->isLoadingMap() && P2PEngine::observeWaiting(TheGameLogic->getFrame())))	// PORT: watching online: each frame's commands first (once the game runs)
 		{
 			TheGameLogic->UPDATE();
 		}

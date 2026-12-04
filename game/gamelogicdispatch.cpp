@@ -359,6 +359,10 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 	Player *thisPlayer = ThePlayerList->getNthPlayer( msg->getPlayerIndex() );
 	DEBUG_ASSERTCRASH( thisPlayer, ("logicMessageDispatcher: Processing message from unknown player (player index '%d')\n", 
 																	msg->getPlayerIndex()) );
+	// PORT (ONLINEPLAN 8.4): a message from a player who doesn't exist is ignored (it would
+	// crash every computer); from the network, the online checks have already refused it
+	if (thisPlayer == NULL && msg->getType() >= GameMessage::MSG_BEGIN_NETWORK_MESSAGES && msg->getType() <= GameMessage::MSG_END_NETWORK_MESSAGES)
+		return;
 	
 	AIGroup *currentlySelectedGroup = NULL;
 
@@ -506,7 +510,7 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		{
 			Object *obj = TheGameLogic->findObjectByID( msg->getArgument( 0 )->objectID );
 			Coord3D dest = msg->getArgument( 1 )->location;
-			if (obj)
+			if (obj && obj->getControllingPlayer() == thisPlayer)	// PORT (ONLINEPLAN 8.4): not someone else's building
 			{
 				doSetRallyPoint( obj, dest );
 			}
@@ -519,6 +523,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		case GameMessage::MSG_DO_WEAPON:
 		{
 			WeaponSlotType weaponSlot = (WeaponSlotType)msg->getArgument( 0 )->integer;
+			if (weaponSlot < PRIMARY_WEAPON || weaponSlot >= WEAPONSLOT_COUNT)	// PORT (ONLINEPLAN 8.4): an index into the weapons
+				break;
 			Int maxShotsToFire = msg->getArgument( 1 )->integer;
 			
 			// lock it just till the weapon is empty or the attack is "done"
@@ -534,6 +540,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		case GameMessage::MSG_COMBATDROP_AT_OBJECT:
 		{
 			Object *targetObject = TheGameLogic->findObjectByID( msg->getArgument( 0 )->objectID );
+			if (targetObject == NULL)	// PORT (ONLINEPLAN 8.4): it may be gone (or never existed)
+				break;
 
 			// issue command for either single object or for selected group
 			if( currentlySelectedGroup )
@@ -585,6 +593,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			// Lock the weapon choice to the right weapon, then give an attack command
 
 			WeaponSlotType weaponSlot = (WeaponSlotType)msg->getArgument( 0 )->integer;
+			if (weaponSlot < PRIMARY_WEAPON || weaponSlot >= WEAPONSLOT_COUNT)	// PORT (ONLINEPLAN 8.4): an index into the weapons
+				break;
 			Object *targetObject = TheGameLogic->findObjectByID( msg->getArgument( 1 )->objectID );
 			Int maxShotsToFire = msg->getArgument( 2 )->integer;
 
@@ -609,6 +619,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		{
 			// use the selected group
 			WeaponSlotType weaponSlot = (WeaponSlotType)msg->getArgument( 0 )->integer;
+			if (weaponSlot < PRIMARY_WEAPON || weaponSlot >= WEAPONSLOT_COUNT)	// PORT (ONLINEPLAN 8.4): an index into the weapons
+				break;
 			// lock until un-switched, or switched to something else.
  			if( currentlySelectedGroup )
 				currentlySelectedGroup->setWeaponLockForGroup( weaponSlot, LOCKED_PERMANENTLY );
@@ -632,7 +644,7 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			Bool enableRetaliation = msg->getArgument( 1 )->boolean;
 
 			Player *player = ThePlayerList->getNthPlayer( playerIndex );
-			if( player )
+			if( player && player == thisPlayer )	// PORT (ONLINEPLAN 8.4): not another player's setting
 			{
 				player->setLogicalRetaliationModeEnabled( enableRetaliation );
 			}
@@ -643,6 +655,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		case GameMessage::MSG_DO_WEAPON_AT_LOCATION:
 		{
 			WeaponSlotType weaponSlot = (WeaponSlotType)msg->getArgument( 0 )->integer;
+			if (weaponSlot < PRIMARY_WEAPON || weaponSlot >= WEAPONSLOT_COUNT)	// PORT (ONLINEPLAN 8.4): an index into the weapons
+				break;
 			Coord3D targetLoc = msg->getArgument( 1 )->location;
 			Int maxShotsToFire = msg->getArgument( 2 )->integer;
 
@@ -673,6 +687,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			// check for possible specific source, ignoring selection.
 			ObjectID sourceID = msg->getArgument(2)->objectID;
 			Object* source = TheGameLogic->findObjectByID(sourceID);
+			if (source != NULL && source->getControllingPlayer() != thisPlayer)	// PORT (ONLINEPLAN 8.4): only your own powers
+				break;
 			if (source != NULL)
 			{
 				AIGroup* theGroup = TheAI->createGroup();
@@ -714,6 +730,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			// check for possible specific source, ignoring selection.
 			ObjectID sourceID = msg->getArgument(5)->objectID;
 			Object* source = TheGameLogic->findObjectByID(sourceID);
+			if (source != NULL && source->getControllingPlayer() != thisPlayer)	// PORT (ONLINEPLAN 8.4): only your own powers
+				break;
 			if (source != NULL)
 			{
 				AIGroup* theGroup = TheAI->createGroup();
@@ -753,6 +771,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 			// check for possible specific source, ignoring selection.
 			ObjectID sourceID = msg->getArgument(3)->objectID;
 			Object* source = TheGameLogic->findObjectByID(sourceID);
+			if (source != NULL && source->getControllingPlayer() != thisPlayer)	// PORT (ONLINEPLAN 8.4): only your own powers
+				break;
 			if (source != NULL)
 			{
 				AIGroup* theGroup = TheAI->createGroup();
@@ -836,6 +856,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 		{
 			Coord3D loc = msg->getArgument( 0 )->location;
 			GuardMode gm = (GuardMode)msg->getArgument( 1 )->integer;
+			if (gm < GUARDMODE_NORMAL || gm > GUARDMODE_GUARD_FLYING_UNITS_ONLY)	// PORT (ONLINEPLAN 8.4)
+				break;
 			if (currentlySelectedGroup)
 			{
 				currentlySelectedGroup->groupGuardPosition(&loc, gm, CMD_FROM_PLAYER);
@@ -852,6 +874,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 				break;
 
 			GuardMode gm = (GuardMode)msg->getArgument( 1 )->integer;
+			if (gm < GUARDMODE_NORMAL || gm > GUARDMODE_GUARD_FLYING_UNITS_ONLY)	// PORT (ONLINEPLAN 8.4)
+				break;
 			if (currentlySelectedGroup)
 			{
 				currentlySelectedGroup->groupGuardObject(obj, gm, CMD_FROM_PLAYER);
@@ -1188,6 +1212,8 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 
 			ObjectID sourceID = msg->getArgument(2)->objectID;
 			Object* source = TheGameLogic->findObjectByID(sourceID);
+			if (source != NULL && source->getControllingPlayer() != thisPlayer)	// PORT (ONLINEPLAN 8.4): only your own powers
+				break;
 			if (source != NULL)
 			{
 				AIGroup* theGroup = TheAI->createGroup();
@@ -1202,6 +1228,7 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 					currentlySelectedGroup->groupOverrideSpecialPowerDestination( spType, loc, CMD_FROM_PLAYER );
 				}
 			}
+			break;	// PORT (ONLINEPLAN 8.4): it fell through into the attack below
 		}
 
 		//---------------------------------------------------------------------------------------------
@@ -1400,6 +1427,12 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 
 			if( place == NULL || constructorObject == NULL )
 				break;  //These are not crashes, as the object may have died before this message came in
+			// PORT (ONLINEPLAN 8.4): only a builder may construct, and only what its build buttons
+			// offer, with the money and prerequisites; otherwise a factory "built" anything at once,
+			// for free, anywhere
+			if( !constructorObject->isKindOf( KINDOF_DOZER ) ||
+					TheBuildAssistant->canMakeUnit( constructorObject, place ) != CANMAKE_OK )
+				break;
 
 			if( msg->getType() == GameMessage::MSG_DOZER_CONSTRUCT )
 			{
@@ -1717,7 +1750,7 @@ void GameLogic::logicMessageDispatcher( GameMessage *msg, void *userData )
 					if (beacon)
 					{
 						const ThingTemplate *thing = TheThingFactory->findTemplate( beacon->getControllingPlayer()->getPlayerTemplate()->getBeaconTemplate() );
-						if (thing->isEquivalentTo(beacon->getTemplate()))
+						if (thing && thing->isEquivalentTo(beacon->getTemplate()))	// PORT (ONLINEPLAN 8.4): some sides have no beacon
 						{
 							if (beacon->getControllingPlayer() == thisPlayer)
 							{

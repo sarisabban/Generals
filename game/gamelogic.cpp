@@ -61,7 +61,6 @@
 #include "xfer.h"
 #include "xfercrc.h"
 #include "xferdeepcrc.h"
-#include "gamespymiscpreferences.h"
 
 #include "controlbar.h"
 #include "drawable.h"
@@ -108,12 +107,12 @@
 #include "datachunk.h"
 #include "scripts.h"
 
-#include "buddythread.h"
-#include "peerdefs.h"
 #include "threadutils.h"
-#include "lanapicallbacks.h"
+#include "p2pgame.h"
+#include "windowlayout.h"
+#include "gamewindowmanager.h"
+#include "shell.h"
 #include "networkinterface.h"
-#include "persistentstoragethread.h"
 
 
 DECLARE_PERF_TIMER(SleepyMaintenance)
@@ -642,8 +641,8 @@ LoadScreen *GameLogic::getLoadScreen( Bool loadingSaveGame )
 	case GAME_REPLAY:
 		return NEW ShellGameLoadScreen;
 		break;
-	case GAME_INTERNET:
-		return NEW GameSpyLoadScreen;
+	case GAME_INTERNET:	// PORT: the GameSpy load screen is gone
+		return NEW MultiPlayerLoadScreen;
 		break;
 	case GAME_NONE:
 	default:
@@ -1173,16 +1172,8 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 	Int localSlot = 0;
 	if (TheNetwork)
 	{
-		if (TheLAN)
-		{
-			DEBUG_LOG(("Starting network game\n"));
-			TheGameInfo = game = TheLAN->GetMyGame();
-		}
-		else
-		{
-			DEBUG_LOG(("Starting gamespy game\n"));
-			TheGameInfo = game = TheGameSpyGame;	/// @todo: MDC add back in after demo
-		}
+		DEBUG_LOG(("Starting network game\n"));
+		TheGameInfo = game = TheP2PGame;
 	}
 	else
 	{
@@ -1405,7 +1396,10 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 			d.setInt(TheKey_multiplayerStartIndex, slot->getStartPos());
 //			d.setBool(TheKey_multiplayerIsLocal, slot->isLocalPlayer());
 //			d.setBool(TheKey_multiplayerIsLocal, slot->getIP() == game->getLocalIP());
-			d.setBool(TheKey_multiplayerIsLocal, slot->isHuman() && (slot->getName().compare(game->getSlot(game->getLocalSlotNum())->getName().str()) == 0));
+			{	// PORT: no local slot when only watching (an online observer, a replay without one)
+				const GameSlot *localSlot = game->getSlot(game->getLocalSlotNum());
+				d.setBool(TheKey_multiplayerIsLocal, localSlot && slot->isHuman() && (slot->getName().compare(localSlot->getName().str()) == 0));
+			}
 
 /*
 			if (slot->getIP() == game->getLocalIP())
@@ -2314,17 +2308,6 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 #endif
 	TheWritableGlobalData->m_loadScreenRender = FALSE;	///< mark to resume rendering as normal
 	
-	// if we're in a gamespy game, mark us as playing
-	if (TheGameSpyBuddyMessageQueue && TheGameSpyGame && isInInternetGame())
-	{
-		BuddyRequest req;
-		req.buddyRequestType = BuddyRequest::BUDDYREQUEST_SETSTATUS;
-		req.arg.status.status = GP_PLAYING;
-		strcpy(req.arg.status.statusString, "Playing");
-		sprintf(req.arg.status.locationString, "%s", WideCharStringToMultiByte(TheGameSpyGame->getGameName().str()).c_str());
-		TheGameSpyBuddyMessageQueue->addRequest(req);
-	}	
-	
   if( loadingSaveGame == FALSE )
   {
     // Drawables need to do some work on level start; give them a chance to do it
@@ -2349,10 +2332,6 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 	DEBUG_LOG(("%s", Buf));
 #endif
 
-	//Assume that getting this far means we've successfully entered an online game.
-	//Add an additional disconnection to player stats in case he doesn't complete this game. -MW
-	if (TheGameSpyInfo)
-		TheGameSpyInfo->updateAdditionalGameSpyDisconnections(1);
 
   
   if ( isInReplayGame() && TheInGameUI && TheGameText )
@@ -2510,7 +2489,16 @@ void GameLogic::processDestroyList( void )
 		{
 			// have to re-get idx each time since each call to erase might change others.
 			Int idx = sleepyUpdatesForThisObject[numSUO]->friend_getIndexInLogic();
-			DEBUG_ASSERTCRASH(m_sleepyUpdates[idx] == sleepyUpdatesForThisObject[numSUO], ("Hmm, expected update mismatch here"));
+			// PORT: the index it keeps can be stale (it was -1 or past the end, and the erase then
+			// wrote outside the list: found by the compiler's bounds checks); use where it really is
+			if (idx < 0 || idx >= (Int)m_sleepyUpdates.size() || m_sleepyUpdates[idx] != sleepyUpdatesForThisObject[numSUO])
+			{
+				idx = -1;
+				for (Int k = 0; k < (Int)m_sleepyUpdates.size(); ++k)
+					if (m_sleepyUpdates[k] == sleepyUpdatesForThisObject[numSUO]) { idx = k; break; }
+				if (idx < 0)
+					continue;
+			}
 			eraseSleepyUpdate(idx);
 			DEBUG_ASSERTCRASH(sleepyUpdatesForThisObject[numSUO]->friend_getIndexInLogic() == -1, ("Hmm, expected index to be -1 here"));
 		}
@@ -2594,6 +2582,25 @@ void GameLogic::processCommandList( CommandList *list )
 					player?player->getPlayerDisplayName().str():u"<NONE>", crcIt->second));
 			}
 #endif DEBUG_LOGGING
+			// PORT (ONLINEPLAN 8.4): with 3 or more players, name the one whose game differs from
+			// the majority (shown when the match ends)
+			{
+				std::map<UnsignedInt, Int> votes;
+				for (std::map<Int, UnsignedInt>::const_iterator crcIt = m_cachedCRCs.begin(); crcIt != m_cachedCRCs.end(); ++crcIt)
+					++votes[crcIt->second];
+				UnsignedInt majority = 0; Int most = 0;
+				for (std::map<UnsignedInt, Int>::const_iterator v = votes.begin(); v != votes.end(); ++v)
+					if (v->second > most) { most = v->second; majority = v->first; }
+				TheP2PDesyncPlayer.clear();
+				if (m_cachedCRCs.size() >= 3 && most * 2 > (Int)m_cachedCRCs.size())
+					for (std::map<Int, UnsignedInt>::const_iterator crcIt = m_cachedCRCs.begin(); crcIt != m_cachedCRCs.end(); ++crcIt)
+						if (crcIt->second != majority)
+							if (Player *player = ThePlayerList->getNthPlayer(crcIt->first))
+							{
+								if (!TheP2PDesyncPlayer.isEmpty()) TheP2PDesyncPlayer.concat(u", ");
+								TheP2PDesyncPlayer.concat(player->getPlayerDisplayName());
+							}
+			}
 			TheNetwork->setSawCRCMismatch();
 		}
 	}
@@ -2824,7 +2831,9 @@ Int GameLogic::rebalanceChildSleepyUpdate(Int i)
 // balance down, not up), so this one is hand-unrolled for
 // max efficiency. I have left the pristine non-unrolled
 // version present for clarity. (Yes, this is worth doing.) (srj) 
-#if 1
+// PORT: the plain version: the unrolled one takes the address of elements past the end of the
+// list (undefined behaviour, and the bounds-checked build stops on it)
+#if 0
 	UpdateModulePtr* pI = &m_sleepyUpdates[i];
 
 	// our children are i*2 and i*2+1

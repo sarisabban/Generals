@@ -34,6 +34,12 @@
 #include "polygontrigger.h"
 #include "terrainlogic.h"
 #include "gameinfo.h"
+#include "p2pnet.h"
+#include "p2pengine.h"
+#include "p2pgame.h"
+#include "p2pcrypto.h"
+#include "pfs.h"
+#include "networkinterface.h"
 #include "worldheightmap.h"
 #include "term.h"
 #include "termui.h"
@@ -453,8 +459,8 @@ static void homeDraw()
 enum PlayMode { MODE_AI, MODE_ONLINE };
 static const char *const MODE_NAMES[] = {"SINGLE PLAYER", "PLAY ONLINE"};
 static const int NUM_MODES = 2;
-enum SlotType { SLOT_YOU, SLOT_OPEN, SLOT_CLOSED, SLOT_EASY, SLOT_MEDIUM, SLOT_HARD };
-static const char *const SLOT_NAMES[] = {"", "Open", "Closed", "Easy AI", "Medium AI", "Hard AI"};
+enum SlotType { SLOT_YOU, SLOT_OPEN, SLOT_CLOSED, SLOT_EASY, SLOT_MEDIUM, SLOT_HARD, SLOT_REMOTE };	// (SLOT_REMOTE: another player, online)
+static const char *const SLOT_NAMES[] = {"", "Open", "Closed", "Easy AI", "Medium AI", "Hard AI", ""};
 static const int MAX_SLOTS = 8;
 
 // eight colours that are easy to tell apart (256-colour terminal codes)
@@ -486,7 +492,7 @@ static const MapDef MAPS[] = {
 	{"Map 6", 4, "Map06"}, {"Map 7", 6, "Map07"}, {"Map 8", 6, "Map08"}, {"Map 9", 8, "Map09"}, {"Map 10", 8, "Map10"}, {"Random map", 8, ""}};
 static const int NUM_MAPS = 11, RANDOM_MAP = 10;
 
-struct Slot { int type = SLOT_CLOSED; int army = 0; int color = -1; int team = 0; int start = 0; };	// color -1 / start 0 = random
+struct Slot { int type = SLOT_CLOSED; int army = 0; int color = -1; int team = 0; int start = 0; std::string remoteName, remoteKey; };	// color -1 / start 0 = random; remote*: online players
 
 static struct Play {
 	PlayMode mode = MODE_AI;
@@ -537,16 +543,17 @@ static void saveSound()
 // the rows: 0 tabs, 1..8 players, then the settings, then the buttons
 enum { ROW_SPEED = MAX_SLOTS + 1, ROW_CASH, ROW_WEAPONS, ROW_EFFECTS, ROW_MAP, ROW_SIZE, ROW_BUTTONS };	// (ROW_SIZE: only for the random map)
 static int setupRows() { return ROW_BUTTONS + 1; }
-static bool showingSetup() { return s_play.mode == MODE_AI || (s_play.mode == MODE_ONLINE && s_play.hosting); }
+namespace OnlineUI { static bool inSetup(); static bool joined(); static int mySlot(); static std::vector<std::string> buttons(); static void button(const std::string &name);
+	static bool key(int key); static void poll(); static void goOffline(); static void afterEdit(); static void matchFrame(); static void matchOver(); }
+static bool showingSetup() { return s_play.mode == MODE_AI || (s_play.mode == MODE_ONLINE && OnlineUI::inSetup()); }
 static int mapPlayers() { return MAPS[s_play.map].players; }
 static bool slotUsable(int i) { return i < mapPlayers(); }	// the map has a place for it
 static bool slotActive(int i) { return slotUsable(i) && s_play.slots[i].type != SLOT_CLOSED; }
 
 static std::vector<std::string> buttonsFor()
 {
-	if (showingSetup()) return {"START", "BACK"};
-	if (s_play.mode == MODE_ONLINE) return {"HOST GAME", "REFRESH", "BACK"};
-	return {"BACK"};
+	if (s_play.mode == MODE_ONLINE) return OnlineUI::buttons();
+	return {"START", "BACK"};
 }
 
 // the default places: you, one Medium AI, the rest closed (online: open)
@@ -673,6 +680,7 @@ static void playStart()
 		else if (sl.type >= SLOT_EASY) ++ais;
 		else if (sl.type == SLOT_OPEN) ++open;
 	}
+	for (int i = 0; i < MAX_SLOTS; ++i) if (slotUsable(i) && p.slots[i].type == SLOT_REMOTE) ++players;
 	if (players + ais + open < 2) { tell("Start", "Add at least one opponent: set a player to an AI."); return; }
 	// the teams must not all be the same
 	int team = -1; bool oneTeam = true;
@@ -684,8 +692,9 @@ static void playStart()
 	}
 	if (oneTeam) { tell("Start", "Everyone is on the same team: put someone on another team."); return; }
 	savePlayPrefs();
-	if (p.mode != MODE_AI) {
-		tell("Ready", "Online games start once online play is built.");
+	if (p.mode == MODE_ONLINE) {
+		if (open) { tell("Start", "Wait for players to join, or close the open places."); return; }
+		OnlineUI::button("START");
 		return;
 	}
 	startSkirmish();
@@ -694,20 +703,15 @@ static void playStart()
 static void playButton(int b)
 {
 	click();
-	const std::string name = buttonsFor()[b];
+	const std::string name = buttonsFor()[(size_t)std::min(b, (int)buttonsFor().size() - 1)];
+	if (s_play.mode == MODE_ONLINE) {
+		if (name == "START") playStart(); else OnlineUI::button(name);
+		return;
+	}
 	if (name == "BACK") {
-		if (s_play.mode == MODE_ONLINE && s_play.hosting) { s_play.hosting = false; s_play.row = 0; s_play.button = 0; return; }
 		savePlayPrefs();
 		go(HOME);
 	} else if (name == "START") playStart();
-	else if (name == "HOST GAME") {
-		s_play.hosting = true;
-		defaultSlots();
-		fitSlotsToMap();
-		s_play.row = 1; s_play.col = 0;
-	} else if (name == "REFRESH") {
-		tell("Refresh", "Listing the games on the lobby server comes next.");
-	}
 }
 
 static void cycle(int &v, int n, int d) { v = ((v + d) % n + n) % n; }
@@ -727,7 +731,28 @@ static void typeName(int key)
 	else if (key >= 32 && key < 127 && n.size() < 12) n += (char)key;
 }
 
+static void playKeyInner(int key);
+
 static void playKey(int key)
+{
+	Play &p = s_play;
+	if (p.mode == MODE_ONLINE) {
+		if (OnlineUI::key(key)) return;
+		if (OnlineUI::inSetup() && p.row >= 1 && key != KEY_UP && key != KEY_DOWN && key != KEY_ESC && key != KEY_ENTER && p.row != ROW_BUTTONS && p.row != ROW_EFFECTS) {
+			// online: the host sets everything but the other players' places; a player only their own place
+			const int i = p.row - 1;
+			if (OnlineUI::joined() && !(p.row <= MAX_SLOTS && i == OnlineUI::mySlot())) return;
+			if (p.row <= MAX_SLOTS && p.slots[i].type == SLOT_REMOTE) return;
+			if (p.row <= MAX_SLOTS && p.slots[i].type == SLOT_YOU && p.col == 0) { if (key == KEY_TAB) p.col = 1; return; }	// (the name is fixed while online)
+			playKeyInner(key);
+			OnlineUI::afterEdit();
+			return;
+		}
+	}
+	playKeyInner(key);
+}
+
+static void playKeyInner(int key)
 {
 	Play &p = s_play;
 	const bool setup = showingSetup();
@@ -743,6 +768,7 @@ static void playKey(int key)
 			int m = p.mode;
 			cycle(m, NUM_MODES, (key == KEY_LEFT || key == KEY_BACKTAB) ? -1 : 1);
 			savePlayPrefs();	// (keeps the AI setup for when you come back to it)
+			if (p.mode == MODE_ONLINE) OnlineUI::goOffline();	// (leaving the tab: offline at once)
 			p.mode = (PlayMode)m;
 			playOpen();
 		}
@@ -960,9 +986,14 @@ static void mapPreview(int x0, int y0, int w, int h)
 	text(x0 + 2, y0 + h - 1, d, DIM, BG, NORMAL, w - 4);
 }
 
+static int templateFor(const struct Army &a);
+namespace Game { static void note(const std::string &text, uint8_t color); }
+#include "termonline.h"
+
 static void playDraw()
 {
 	Play &p = s_play;
+	if (p.mode == MODE_ONLINE) OnlineUI::poll();
 	clear(BG);
 	const TermStats::Snapshot st = TermStats::get();
 	topBar("", trafficItems());
@@ -1018,7 +1049,8 @@ static void playDraw()
 			if (!slotUsable(i)) { text(cName + 2, y, "-", RULE, BG); continue; }
 			if (rowFocus) put(4, y, U'▸', G1, BG);
 			const bool closed = sl.type == SLOT_CLOSED;
-			std::string who = sl.type == SLOT_YOU ? p.name + (rowFocus && p.col == 0 && (Term::frame() / 15) % 2 ? "_" : "") : SLOT_NAMES[sl.type];
+			std::string who = sl.type == SLOT_YOU ? p.name + (rowFocus && p.col == 0 && p.mode == MODE_AI && (Term::frame() / 15) % 2 ? "_" : "") :
+				sl.type == SLOT_REMOTE ? sl.remoteName : SLOT_NAMES[sl.type];
 			field(cName, y, wName, who, rowFocus && p.col == 0, sl.type == SLOT_YOU ? G2 : closed ? DIM : TEXT);
 			if (closed || sl.type == SLOT_OPEN) continue;
 			field(cCol, y, wCol, colorName(sl.color), rowFocus && p.col == 1, colorCell(sl.color));
@@ -1056,22 +1088,11 @@ static void playDraw()
 			snprintf(text1, sizeof(text1), "%d x %d", p.randomSize, p.randomSize);
 			setting(ROW_SIZE, "MAP SIZE", text1);
 		}
-	} else if (p.mode == MODE_ONLINE) {
-		// the online lobby
-		const bool f = p.row == 1;
-		if (f) put(4, y, U'▸', G1, BG);
-		text(8, y, "YOUR NAME", DIM, BG);
-		field(26, y, 26, p.name + (f && (Term::frame() / 15) % 2 ? "_" : ""), f, G2);
-		y += 2;
-		text(8, y, "GAMES", DIM, BG);
-		for (int k = 14; k < W0 - 6; ++k) put(k, y, U'─', RULE, BG);
-		y += 1;
-		text(8, y + 1, "Online play comes later. Nothing connects to the internet until it does,", DIM, BG);
-		text(8, y + 2, "and then only from this tab.", DIM, BG);
-	}
+	} else if (p.mode == MODE_ONLINE) OnlineUI::drawLobby(y, W0, H0);	// (offline or online, not in a game)
+	if (p.mode == MODE_ONLINE && showingSetup()) OnlineUI::drawSetupExtras(W0, H0);
 	// the buttons
 	const int by = H0 - 4;
-	const bool bf = p.row == (showingSetup() ? ROW_BUTTONS : 2);
+	const bool bf = p.row == (showingSetup() ? ROW_BUTTONS : OnlineUI::lobbyButtonsRow());
 	int total = 0;
 	for (auto &b : buttons) total += utf8Length(b) + 4 + 3;
 	int bx = (W0 - total + 3) / 2;
@@ -1082,7 +1103,11 @@ static void playDraw()
 		bx += utf8Length(buttons[i]) + 4 + 3;
 	}
 	// the keys for what has the focus
-	if (p.row == 0) keyBar({{"←→", "single player / online"}, {"↓", "settings"}, {"ESC", "back"}});
+	if (p.mode == MODE_ONLINE && OnlineUI::drawInput(W0, H0)) return;	// (typing, or a router question)
+	if (p.mode == MODE_ONLINE && OnlineUI::online() && !showingSetup() && p.row == 3) keyBar({{"↑↓", "game"}, {"ENTER", "join"}, {"B", "block host"}, {"ESC", "go offline"}});
+	else if (p.mode == MODE_ONLINE && showingSetup() && OnlineUI::hosting() && OnlineUI::hasRequests()) keyBar({{"A", "accept"}, {"D", "decline"}, {"T", "chat"}, {"↑↓", "row"}, {"ESC", "leave"}});
+	else if (p.mode == MODE_ONLINE && showingSetup()) keyBar({{"↑↓", "row"}, {"TAB", "field"}, {"←→", "change"}, {"T", "chat"}, {"ESC", "leave"}});
+	else if (p.row == 0) keyBar({{"←→", "single player / online"}, {"↓", "settings"}, {"ESC", "back"}});
 	else if (bf) keyBar({{"←→", "button"}, {"ENTER", "choose"}, {"↑", "settings"}, {"ESC", "back"}});
 	else if (showingSetup() && (p.row <= MAX_SLOTS || false))
 		keyBar({{"↑↓", "row"}, {"TAB", "field"}, {"←→", "change"}, {"ENTER", "buttons"}, {"ESC", "back"}});
@@ -1472,7 +1497,7 @@ static void watchDraw()
 	if (fresh) { buildTerrain(); fitMap(); }
 	Game::drawReplayMap(s_view.cx, s_view.cy, s_view.unitsPerCol, fresh);	// (as the game's map: termgame.h)
 	// the top bar: the map, the replay's time and its state
-	std::string where = "REPLAY";
+	std::string where = P2PEngine::observing() ? "LIVE · 3 MINUTES BEHIND" : "REPLAY";
 	if (TheGlobalData && TheMapCache) {
 		AsciiString mapName = TheGlobalData->m_mapName;
 		mapName.toLower();
@@ -1485,6 +1510,7 @@ static void watchDraw()
 	std::vector<Item> right;
 	right.push_back({where, DIM});
 	if (TheGameLogic->isGamePaused()) right.push_back({"PAUSED", AMBER});
+	else if (TheGameLogic->isInGame() && P2PEngine::observeWaiting(TheGameLogic->getFrame())) right.push_back({"WAITING FOR THE HOST", AMBER});
 	if (TheGlobalData->m_TiVOFastMode) right.push_back({"FAST", G1});
 	right.push_back({t, TEXT});
 	right.push_back({clock24(), TEXT});
@@ -1515,7 +1541,8 @@ static void watchKey(int key)
 		case ' ': case 'p': case 'P': TheGameLogic->setGamePaused(!TheGameLogic->isGamePaused()); break;
 		case 'f': case 'F': TheWritableGlobalData->m_TiVOFastMode = !TheGlobalData->m_TiVOFastMode; break;
 		case KEY_ESC:
-			ask("Leave replay", "Stop watching this replay?", {"Yes", "No"}, [](int b) { if (b == 0) leaveReplay(); }, 1);
+			if (P2PEngine::observing()) ask("Stop watching", "Stop watching this match?", {"Yes", "No"}, [](int b) { if (b == 0) leaveReplay(); }, 1);
+			else ask("Leave replay", "Stop watching this replay?", {"Yes", "No"}, [](int b) { if (b == 0) leaveReplay(); }, 1);
 			break;
 	}
 }
@@ -1628,6 +1655,12 @@ static void startSkirmish()
 	TheSkirmishGameInfo->setMapCRC(md->m_CRC);
 	TheSkirmishGameInfo->setMapSize(md->m_filesize);
 	TheWritableGlobalData->m_mapName = path;
+	if (getenv("PORT_TEST_LIVE")) {	// (tests: this setup watched in the online observers' live mode, frames sealed as time passes)
+		P2PEngine::beginObserve();
+		if (TheRecorder->startLive(GameInfoToAsciiString(TheSkirmishGameInfo), seed)) go(WATCH);
+		else P2PEngine::end();
+		return;
+	}
 	TheSkirmishGameInfo->startGame(0);
 	InitGameLogicRandom(TheSkirmishGameInfo->getSeed());
 	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
@@ -1681,9 +1714,11 @@ void frame()
 	// a replay that ended (or was left) goes back to the replay list
 	if (s_screen == GAME) {
 		Game::update();
+		OnlineUI::matchFrame();
 		if (Game::g.leaving && !TheGameLogic->isInGame()) {
 			Game::g.active = false;
 			const std::string saveAs = Game::g.saveAs;
+			OnlineUI::matchOver();
 			go(PLAY);
 			if (!saveAs.empty() && TheRecorder) {	// keep the replay under its own name (the last one is replaced by the next game)
 				AsciiString from = TheRecorder->getReplayDir(), to = TheRecorder->getReplayDir();
@@ -1698,10 +1733,19 @@ void frame()
 		else if (!Game::g.started && Term::frame() - Game::g.startFrame > 600) {
 			tell("Start", "The game could not be started.");
 			Game::leave();
+			OnlineUI::matchOver();
 			go(PLAY);
 		}
 	}
-	if (s_screen == WATCH) {
+	if (s_screen == WATCH && P2PEngine::observing()) {	// watching an online match
+		OnlineUI::matchFrame();
+		if (getenv("PORT_TEST_LIVE")) P2PEngine::observeSealForTest(Term::frame() > s_replayStartFrame + 1500 ? (Term::frame() - s_replayStartFrame - 1500) : 0);	// (the first seal comes late: as online, 3 minutes)
+		if (TheGameLogic->isInGame() && !TheGameLogic->isLoadingMap()) s_replayStarted = true;
+		else if (s_replayStarted || s_leavingReplay || Term::frame() - s_replayStartFrame > 1800) {
+			OnlineUI::matchOver();
+			go(PLAY);
+		}
+	} else if (s_screen == WATCH) {
 		if (TheGameLogic->isInGame() && !TheGameLogic->isLoadingMap()) s_replayStarted = true;
 		else if (s_replayStarted || s_leavingReplay) {
 			if (!s_leavingReplay) tell("Replay", "The replay has ended.");

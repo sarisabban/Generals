@@ -66,8 +66,6 @@
 #include "gametext.h"
 #include "metaevent.h"
 
-#include "firewallhelper.h"
-#include "ipenumeration.h"
 
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 WindowMsgHandledType KeyboardTextEntryInput( GameWindow *window, UnsignedInt msg,

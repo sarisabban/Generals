@@ -33,6 +33,57 @@
 
 namespace MapGen {
 
+// Trigonometry made only of + - * / and sqrt, which IEEE 754 rounds exactly on every system:
+// the systems' own sin, cos and atan2 differ in the last bit, and every computer must make the
+// same map from the same seed (online play checks the map's hash, ONLINEPLAN section 7).
+namespace Det {
+inline double sinPoly(double r) { const double r2 = r * r; return r * (1 + r2 * (-1.0 / 6 + r2 * (1.0 / 120 + r2 * (-1.0 / 5040 + r2 * (1.0 / 362880 + r2 * (-1.0 / 39916800 + r2 * (1.0 / 6227020800.0))))))); }
+inline double cosPoly(double r) { const double r2 = r * r; return 1 + r2 * (-0.5 + r2 * (1.0 / 24 + r2 * (-1.0 / 720 + r2 * (1.0 / 40320 + r2 * (-1.0 / 3628800 + r2 * (1.0 / 479001600 + r2 * (-1.0 / 87178291200.0))))))); }
+/// x = k * pi/2 + r, |r| <= pi/4 (two-part pi/2, Cody and Waite)
+inline double reduce(double x, long long &k)
+{
+	const double PIO2_HI = 1.5707963267341256, PIO2_LO = 6.077100506506192e-11, TWO_OVER_PI = 0.6366197723675814;
+	const double q = std::floor(x * TWO_OVER_PI + 0.5);
+	k = (long long)q;
+	return (x - q * PIO2_HI) - q * PIO2_LO;
+}
+inline double sin(double x)
+{
+	long long k; const double r = reduce(x, k);
+	switch (k & 3) { case 0: return sinPoly(r); case 1: return cosPoly(r); case 2: return -sinPoly(r); default: return -cosPoly(r); }
+}
+inline double cos(double x)
+{
+	long long k; const double r = reduce(x, k);
+	switch (k & 3) { case 0: return cosPoly(r); case 1: return -sinPoly(r); case 2: return -cosPoly(r); default: return sinPoly(r); }
+}
+/// atan for x >= 0: halved twice (atan x = 2 atan(x / (1 + sqrt(1 + x^2)))), then its series
+inline double atanPos(double x)
+{
+	bool inv = false;
+	if (x > 1) { x = 1 / x; inv = true; }
+	x = x / (1 + std::sqrt(1 + x * x));
+	x = x / (1 + std::sqrt(1 + x * x));
+	const double x2 = x * x;
+	double s = 0;
+	for (int n = 23; n >= 1; n -= 2) s = 1.0 / n - x2 * s;
+	const double a = 4 * x * s;
+	return inv ? 1.5707963267948966 - a : a;
+}
+inline double atan2(double y, double x)
+{
+	const double kPi = 3.141592653589793;
+	if (x == 0 && y == 0) return 0;
+	if (x == 0) return y > 0 ? kPi / 2 : -kPi / 2;
+	const double a = atanPos(std::fabs(y / x));
+	if (x > 0) return y >= 0 ? a : -a;
+	return y >= 0 ? kPi - a : -(kPi - a);
+}
+inline float sin(float x) { return (float)sin((double)x); }
+inline float cos(float x) { return (float)cos((double)x); }
+inline float atan2(float y, float x) { return (float)atan2((double)y, (double)x); }
+}
+
 typedef std::vector<uint8_t> Bytes;
 
 // ------------------------------------------------------------------------------------------------
@@ -256,7 +307,7 @@ inline Pt startPos(int k, int n, float size, float turn = 0, double rad = 0)
 {
 	const double a = 3.14159265358979 * (1.25 + 2.0 * (k - 1) / n) + turn;
 	if (rad <= 0) rad = turn != 0 ? 0.40 : 0.38;	// (a random map: a little nearer the edges)
-	return {rnd((float)(size / 2 + rad * size * std::cos(a))), rnd((float)(size / 2 - rad * size * std::sin(a)))};
+	return {rnd((float)(size / 2 + rad * size * Det::cos(a))), rnd((float)(size / 2 - rad * size * Det::sin(a)))};
 }
 
 // how a random map differs from the next (the ten fixed maps use the defaults)
@@ -285,8 +336,8 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	const int NA = 64;
 	std::vector<float> coastTab(NA + 1, 0);
 	int seaSide = 0;
-	if (style == ISLAND) { const float ph = r.range(0, 6.28f), ph2 = r.range(0, 6.28f); for (int k = 0; k <= NA; ++k) { const float a = 2 * pi * k / NA; coastTab[k] = size * (0.445f + 0.022f * std::sin(3 * a + ph) + 0.012f * std::sin(7 * a + ph2)); } coastTab[NA] = coastTab[0]; }
-	if (style == COAST) { seaSide = r.below(4); const float ph = r.range(0, 6.28f), ph2 = r.range(0, 6.28f); for (int k = 0; k <= NA; ++k) { const float u = (float)k / NA; coastTab[k] = size * (0.15f + 0.03f * std::sin(2 * pi * 1.5f * u + ph) + 0.012f * std::sin(2 * pi * 4.0f * u + ph2)); } }
+	if (style == ISLAND) { const float ph = r.range(0, 6.28f), ph2 = r.range(0, 6.28f); for (int k = 0; k <= NA; ++k) { const float a = 2 * pi * k / NA; coastTab[k] = size * (0.445f + 0.022f * Det::sin(3 * a + ph) + 0.012f * Det::sin(7 * a + ph2)); } coastTab[NA] = coastTab[0]; }
+	if (style == COAST) { seaSide = r.below(4); const float ph = r.range(0, 6.28f), ph2 = r.range(0, 6.28f); for (int k = 0; k <= NA; ++k) { const float u = (float)k / NA; coastTab[k] = size * (0.15f + 0.03f * Det::sin(2 * pi * 1.5f * u + ph) + 0.012f * Det::sin(2 * pi * 4.0f * u + ph2)); } }
 	auto tab = [&](float t) { t = std::max(0.0f, std::min(1.0f, t)) * NA; const int i = std::min(NA - 1, (int)t); const float f = t - i; return coastTab[i] * (1 - f) + coastTab[i + 1] * f; };
 	// (coast: u along the sea's edge, v inland from it)
 	auto toUV = [&](Pt p, float &u, float &v) { switch (seaSide) { case 0: u = p.x; v = p.y; break; case 1: u = p.y; v = size - p.x; break; case 2: u = p.x; v = size - p.y; break; default: u = p.y; v = p.x; } };
@@ -294,7 +345,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	const Pt centre = {size / 2, size / 2};
 	// how far p is inside the land from the sea (negative: in the sea)
 	auto seaLand = [&](Pt p) -> float {
-		if (style == ISLAND) { float a = std::atan2(p.y - centre.y, p.x - centre.x); if (a < 0) a += 2 * pi; return tab(a / (2 * pi)) - dist(p, centre); }
+		if (style == ISLAND) { float a = Det::atan2(p.y - centre.y, p.x - centre.x); if (a < 0) a += 2 * pi; return tab(a / (2 * pi)) - dist(p, centre); }
 		if (style == COAST) { float u, v; toUV(p, u, v); return v - tab(u / size); }
 		return 1e9f;
 	};
@@ -308,14 +359,14 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		if (var.layout == 1) {	// round, but uneven: each a little round the circle, and nearer or further out
 			const double a = 3.14159265358979 * (1.25 + 2.0 * (k - 1) / players) + turn + r.range(-0.3f, 0.3f) * 3.14159265f / players;
 			const double rad = (baseRad > 0 ? baseRad : 0.40) * r.range(0.82f, 1.0f);
-			p = {rnd((float)(size / 2 + rad * size * std::cos(a))), rnd((float)(size / 2 - rad * size * std::sin(a)))};
+			p = {rnd((float)(size / 2 + rad * size * Det::cos(a))), rnd((float)(size / 2 - rad * size * Det::sin(a)))};
 		} else if (var.layout == 2) {	// two sides facing: half along one edge, half along the other
 			const int half = (players + 1) / 2, side = (k - 1) < half ? 0 : 1, i = side ? (k - 1 - half) : (k - 1), n = side ? players - half : half;
 			const float u = size * (0.5f + (n > 1 ? (i / (float)(n - 1) - 0.5f) * (baseRad > 0 ? 0.42f : 0.66f) : 0.0f)) + r.range(-0.03f, 0.03f) * size;
 			const float v = size * (side ? (baseRad > 0 ? 0.74f : 0.86f) : (baseRad > 0 ? 0.26f : 0.14f));
 			const float a = turn;
 			const float x = u - size / 2, y = v - size / 2;
-			p = {rnd(size / 2 + x * std::cos(a) - y * std::sin(a)), rnd(size / 2 + x * std::sin(a) + y * std::cos(a))};
+			p = {rnd(size / 2 + x * Det::cos(a) - y * Det::sin(a)), rnd(size / 2 + x * Det::sin(a) + y * Det::cos(a))};
 		} else if (var.layout == 3) {	// scattered: anywhere, but well apart
 			const float lim = baseRad > 0 ? (float)baseRad * size : 0.38f * size;
 			for (int tries = 0; tries < 400; ++tries) {
@@ -338,7 +389,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		Lake L;
 		L.c = {r.range(0.12f * size, 0.88f * size), r.range(0.12f * size, 0.88f * size)};
 		const float R0 = r.range(0.045f, 0.07f) * size, ph = r.range(0, 6.28f);
-		for (int k = 0; k <= 32; ++k) L.rad[k] = R0 * (1 + 0.18f * std::sin(2 * pi * k / 32 * 3 + ph));
+		for (int k = 0; k <= 32; ++k) L.rad[k] = R0 * (1 + 0.18f * Det::sin(2 * pi * k / 32 * 3 + ph));
 		L.rad[32] = L.rad[0];
 		bool ok = seaLand(L.c) > R0 * 1.3f + 120;
 		for (const Pt &s : m.starts) if (dist(s, L.c) < 0.24f * size + R0 || segDist(L.c, s, mid) < R0 * 1.3f + 70) ok = false;
@@ -346,7 +397,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		for (const Lake &o : lakeList) if (dist(o.c, L.c) < R0 * 3) ok = false;
 		if (ok) lakeList.push_back(L);
 	}
-	auto lakeRad = [&](const Lake &L, Pt p) { float a = std::atan2(p.y - L.c.y, p.x - L.c.x); if (a < 0) a += 2 * pi; const float t = a / (2 * pi) * 32; const int i = std::min(31, (int)t); const float f = t - i; return L.rad[i] * (1 - f) + L.rad[i + 1] * f; };
+	auto lakeRad = [&](const Lake &L, Pt p) { float a = Det::atan2(p.y - L.c.y, p.x - L.c.x); if (a < 0) a += 2 * pi; const float t = a / (2 * pi) * 32; const int i = std::min(31, (int)t); const float f = t - i; return L.rad[i] * (1 - f) + L.rad[i + 1] * f; };
 	// how far p is from all standing water (sea, lakes; negative: in it)
 	auto landDist = [&](Pt p) -> float {
 		float d = seaLand(p);
@@ -366,8 +417,8 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			if (d > best + 0.01f) { best = d; g2 = g; }
 		}
 		if (var.layout != 0) { g1 = r.range(0, 2 * pi); g2 = g1 + pi + r.range(-0.7f, 0.7f); }	// (bases not evenly round: a river from anywhere across)
-		const Pt p0 = {mid.x + 0.75f * size * std::cos(g1), mid.y - 0.75f * size * std::sin(g1)};
-		const Pt p2 = {mid.x + 0.75f * size * std::cos(g2), mid.y - 0.75f * size * std::sin(g2)};
+		const Pt p0 = {mid.x + 0.75f * size * Det::cos(g1), mid.y - 0.75f * size * Det::sin(g1)};
+		const Pt p2 = {mid.x + 0.75f * size * Det::cos(g2), mid.y - 0.75f * size * Det::sin(g2)};
 		const float amp = 0.035f * size, waves = r.range(2.0f, 3.5f), phase = r.range(0, 6.28f);
 		const int N = 48;
 		for (int i = 0; i <= N; ++i) {
@@ -375,7 +426,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			Pt p = {u * u * p0.x + 2 * u * t * mid.x + t * t * p2.x, u * u * p0.y + 2 * u * t * mid.y + t * t * p2.y};
 			const float tx = 2 * u * (mid.x - p0.x) + 2 * t * (p2.x - mid.x), ty = 2 * u * (mid.y - p0.y) + 2 * t * (p2.y - mid.y);
 			const float tl = std::max(1.0f, std::sqrt(tx * tx + ty * ty));
-			const float off = amp * std::sin(phase + t * waves * 2 * pi);
+			const float off = amp * Det::sin(phase + t * waves * 2 * pi);
 			p.x += -ty / tl * off; p.y += tx / tl * off;
 			m.river.push_back({rnd(p.x), rnd(p.y)});
 		}
@@ -425,7 +476,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 				// the bridge: across the river, a little wider than it
 				const float half = m.riverHalf + 12, bw = gap - 6;
 				const Pt p = m.river[i];
-				m.bridgeAt.push_back({{rnd(p.x), rnd(p.y)}, std::atan2(n.y, n.x)});
+				m.bridgeAt.push_back({{rnd(p.x), rnd(p.y)}, Det::atan2(n.y, n.x)});
 				m.bridges.push_back({{rnd(p.x + n.x * half - t.x * bw), rnd(p.y + n.y * half - t.y * bw)}, {rnd(p.x + n.x * half + t.x * bw), rnd(p.y + n.y * half + t.y * bw)},
 					{rnd(p.x - n.x * half + t.x * bw), rnd(p.y - n.y * half + t.y * bw)}, {rnd(p.x - n.x * half - t.x * bw), rnd(p.y - n.y * half - t.y * bw)}});
 				++nb;
@@ -464,7 +515,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		const float bend = r.range(-0.08f, 0.08f) * l;
 		std::vector<Pt> line;
 		for (int i = 0; i <= 8; ++i) {
-			const float t = i / 8.0f, off = bend * std::sin(t * 3.14159265f);
+			const float t = i / 8.0f, off = bend * Det::sin(t * 3.14159265f);
 			line.push_back({rnd(a.x + dx * t - dy / l * off), rnd(a.y + dy * t + dx / l * off)});
 		}
 		m.roads.push_back(line);
@@ -510,7 +561,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	for (int k = 0; k < middle; ++k) {
 		const double a = 3.14159265358979 * (0.25 + 2.0 * k / middle) + turn;
 		const float rr = middle == 1 ? 0 : 0.12f * size;
-		m.supplies.push_back(dry({rnd(mid.x + rr * (float)std::cos(a)), rnd(mid.y + rr * (float)std::sin(a))}, 50));
+		m.supplies.push_back(dry({rnd(mid.x + rr * (float)Det::cos(a)), rnd(mid.y + rr * (float)Det::sin(a))}, 50));
 	}
 	// a big map: more supply piles spread over it (about one for every 2500 x 2500)
 	const int extra = std::min(40, (int)(size * size / (2500.0f * 2500.0f)) - players);
@@ -540,7 +591,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		float dx = (a.x + b.x) / 2 - mid.x, dy = (a.y + b.y) / 2 - mid.y, d = std::sqrt(dx * dx + dy * dy);
 		if (d < 50) { dx = -(b.y - a.y); dy = b.x - a.x; d = std::max(1.0f, std::sqrt(dx * dx + dy * dy)); }
 		const float ang = 0.45f;	// (turned off the houses' line)
-		const float tx = dx * std::cos(ang) - dy * std::sin(ang), ty = dx * std::sin(ang) + dy * std::cos(ang);
+		const float tx = dx * Det::cos(ang) - dy * Det::sin(ang), ty = dx * Det::sin(ang) + dy * Det::cos(ang);
 		Pt t = dry({rnd(clampIn(mid.x + tx / d * 0.3f * size)), rnd(clampIn(mid.y + ty / d * 0.3f * size))}, 50);
 		bool ok = true;
 		for (const auto *v : {&m.supplies, &m.houses, &m.derricks}) for (const Pt &o : *v) if (dist(o, t) < 80) ok = false;
@@ -567,8 +618,8 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		std::vector<Pt> loop;
 		bool ok = true;
 		for (int k = 0; k < 16 && ok; ++k) {
-			const float a = ph + 6.2831853f * k / 16, rr = R * (1 + 0.08f * std::sin(3 * a));
-			const Pt q = {rnd(mid.x + std::cos(a) * rr), rnd(mid.y + std::sin(a) * rr)};
+			const float a = ph + 6.2831853f * k / 16, rr = R * (1 + 0.08f * Det::sin(3 * a));
+			const Pt q = {rnd(mid.x + Det::cos(a) * rr), rnd(mid.y + Det::sin(a) * rr)};
 			if (landDist(q) < 40 || !inside(q, 80)) ok = false;
 			for (const Pt &st : m.starts) if (dist(q, st) < 0.14f * size) ok = false;
 			loop.push_back(q);
@@ -599,7 +650,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	// a city: streets in a grid round the middle, its blocks built up
 	if (look == CITY) {
 		const float half = std::min(0.32f * size, 1500.0f), step = r.range(110, 140);	// (a city's size: most of a small map, at most 3000 across)
-		const float a = r.range(-0.4f, 0.4f), ca = std::cos(a), sa = std::sin(a);
+		const float a = r.range(-0.4f, 0.4f), ca = Det::cos(a), sa = Det::sin(a);
 		auto at = [&](float u, float v) { return Pt{mid.x + u * ca - v * sa, mid.y + u * sa + v * ca}; };
 		const int n = (int)(2 * half / step);
 		for (int i = 0; i <= n; ++i)
@@ -617,7 +668,8 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			for (int j = 0; j < n; ++j) {
 				const int many = 2 + r.below(2);
 				for (int b = 0; b < many; ++b) {
-					const Pt h = at(-half + (i + 0.5f) * step + r.range(-0.18f, 0.18f) * step, -half + (j + 0.5f) * step + r.range(-0.18f, 0.18f) * step);
+					const float jx = r.range(-0.18f, 0.18f), jy = r.range(-0.18f, 0.18f);	// (in this order: a call's arguments have none)
+					const Pt h = at(-half + (i + 0.5f) * step + jx * step, -half + (j + 0.5f) * step + jy * step);
 					const Pt hr = {rnd(h.x), rnd(h.y)};
 					if (freeSpot(hr, 42) && dist(hr, mid) > 70) m.houses.push_back(hr);
 				}
@@ -631,18 +683,18 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			const Pt c = {rnd(r.range(0.08f, 0.92f) * size), rnd(r.range(0.08f, 0.92f) * size)};
 			if (!freeSpot(c, 260)) continue;
 			const float a = r.range(0, 6.2831853f), len = r.range(160, 280);
-			const Pt p0 = {c.x - std::cos(a) * len / 2, c.y - std::sin(a) * len / 2}, p1 = {c.x + std::cos(a) * len / 2, c.y + std::sin(a) * len / 2};
+			const Pt p0 = {c.x - Det::cos(a) * len / 2, c.y - Det::sin(a) * len / 2}, p1 = {c.x + Det::cos(a) * len / 2, c.y + Det::sin(a) * len / 2};
 			if (inWater(p0, 30) || inWater(p1, 30) || !inside(p0, 50) || !inside(p1, 50)) continue;
 			addRoad(p0, p1);
 			const int houses = 3 + r.below(3);
 			for (int k = 0; k < houses; ++k) {
 				const float t = r.range(-0.4f, 0.4f) * len, sd = (k % 2) ? 38.0f : -38.0f;
-				const Pt h = {rnd(c.x + std::cos(a) * t - std::sin(a) * sd), rnd(c.y + std::sin(a) * t + std::cos(a) * sd)};
+				const Pt h = {rnd(c.x + Det::cos(a) * t - Det::sin(a) * sd), rnd(c.y + Det::sin(a) * t + Det::cos(a) * sd)};
 				if (freeSpot(h, 55)) m.houses.push_back(h);
 			}
 			if (!inWater(c, 30)) m.cars.push_back(c);
 			if (made % 2 == 0) {	// (an oil derrick, or a tech building, beside it)
-				const Pt d = {rnd(c.x + std::cos(a + 1.57f) * 140), rnd(c.y + std::sin(a + 1.57f) * 140)};
+				const Pt d = {rnd(c.x + Det::cos(a + 1.57f) * 140), rnd(c.y + Det::sin(a + 1.57f) * 140)};
 				if (freeSpot(d, 90)) { if (made % 4 == 0) m.derricks.push_back(d); else m.tech.push_back({d, made % 5}); }
 			}
 			++made;
@@ -676,7 +728,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			const int n = 6 + r.below(10);
 			for (int t = 0; t < n; ++t) {
 				const float a = r.range(0, 6.2831853f), d = rad * std::sqrt(r.f());
-				const Pt q = {rnd(ctr.x + std::cos(a) * d), rnd(ctr.y + std::sin(a) * d)};
+				const Pt q = {rnd(ctr.x + Det::cos(a) * d), rnd(ctr.y + Det::sin(a) * d)};
 				bool free = !inWater(q, 10);
 				for (const Pt &o : m.trees) if (dist(o, q) < 14) free = false;
 				if (free) m.trees.push_back(q);
@@ -689,7 +741,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		const int n = 1 + r.below(look == CITY ? 3 : 2);
 		for (int k = 0; k < n; ++k) {
 			const float a = r.range(0, 6.2831853f);
-			const Pt q = {rnd(h.x + std::cos(a) * 34), rnd(h.y + std::sin(a) * 34)};
+			const Pt q = {rnd(h.x + Det::cos(a) * 34), rnd(h.y + Det::sin(a) * 34)};
 			if (!inWater(q, 10) && inside(q, 40)) m.people.push_back(q);
 		}
 	}
@@ -698,11 +750,11 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	std::vector<std::vector<Pt>> chain;
 	if (var.chain) {
 		const float a0 = r.range(0, 6.2831853f);
-		const Pt c0 = {size / 2 + std::cos(a0) * size * 0.40f, size / 2 + std::sin(a0) * size * 0.40f}, c1 = {size / 2 - std::cos(a0) * size * 0.40f + r.range(-0.15f, 0.15f) * size, size / 2 - std::sin(a0) * size * 0.40f + r.range(-0.15f, 0.15f) * size};
+		const Pt c0 = {size / 2 + Det::cos(a0) * size * 0.40f, size / 2 + Det::sin(a0) * size * 0.40f}, c1 = {size / 2 - Det::cos(a0) * size * 0.40f + r.range(-0.15f, 0.15f) * size, size / 2 - Det::sin(a0) * size * 0.40f + r.range(-0.15f, 0.15f) * size};
 		const int pieces = 9;
 		for (int i = 0; i < pieces; ++i) {
 			if (i % 3 == 1) continue;	// (a pass)
-			const float t0 = (float)i / pieces, t1 = (i + 0.8f) / pieces, w0 = std::sin(t0 * 6 + a0) * 0.05f * size, w1 = std::sin(t1 * 6 + a0) * 0.05f * size;
+			const float t0 = (float)i / pieces, t1 = (i + 0.8f) / pieces, w0 = Det::sin(t0 * 6 + a0) * 0.05f * size, w1 = Det::sin(t1 * 6 + a0) * 0.05f * size;
 			const float dx = c1.x - c0.x, dy = c1.y - c0.y, l = std::max(1.0f, std::sqrt(dx * dx + dy * dy));
 			chain.push_back({{c0.x + dx * t0 - dy / l * w0, c0.y + dy * t0 + dx / l * w0}, {c0.x + dx * t1 - dy / l * w1, c0.y + dy * t1 + dx / l * w1}});
 		}
@@ -712,8 +764,8 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		const bool fromChain = tries < (int)chain.size();
 		Pt a = {r.range(0.1f * size, 0.9f * size), r.range(0.1f * size, 0.9f * size)};
 		float ang = r.range(0, 6.2831853f), len = r.range(0.07f, 0.13f) * size * var.ridgeLen;
-		if (fromChain) { a = chain[(size_t)tries][0]; const Pt e = chain[(size_t)tries][1]; ang = std::atan2(e.y - a.y, e.x - a.x); len = dist(a, e); }
-		const Pt b = {a.x + std::cos(ang) * len, a.y + std::sin(ang) * len};
+		if (fromChain) { a = chain[(size_t)tries][0]; const Pt e = chain[(size_t)tries][1]; ang = Det::atan2(e.y - a.y, e.x - a.x); len = dist(a, e); }
+		const Pt b = {a.x + Det::cos(ang) * len, a.y + Det::sin(ang) * len};
 		bool ok = inside(b, 0.08f * size);
 		for (int i = 0; i <= 6 && ok; ++i) {
 			const Pt p = {a.x + (b.x - a.x) * i / 6, a.y + (b.y - a.y) * i / 6};
@@ -764,7 +816,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		stamp(s0.x - R, s0.y - R, s0.x + R, s0.y + R, [&](size_t i, Pt p) {
 			const float d = dist(p, s0);
 			if (d > R) return;
-			const float a = std::atan2(p.y - s0.y, p.x - s0.x), wob = 0.5f + 0.5f * std::sin(3 * a + 1.7f * k) * std::cos(2 * a - 0.9f * k);
+			const float a = Det::atan2(p.y - s0.y, p.x - s0.x), wob = 0.5f + 0.5f * Det::sin(3 * a + 1.7f * k) * Det::cos(2 * a - 0.9f * k);
 			const float r0 = (0.05f + 0.06f * wob) * size;
 			flatMap[i] = std::min(flatMap[i], 0.3f + 0.7f * smooth(r0, r0 + 0.2f * size, d));
 		});
@@ -811,7 +863,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	// the standing water's areas (the engine's water: ground units keep out) and shores
 	const float B = BORDER * CELL;
 	auto rays = [&](float a) {	// where the ray from the middle at angle a leaves the whole map (its border included)
-		const float cx = std::cos(a), cy = std::sin(a);
+		const float cx = Det::cos(a), cy = Det::sin(a);
 		float t = 1e9f;
 		if (cx > 1e-6f) t = std::min(t, (size + B - centre.x) / cx); if (cx < -1e-6f) t = std::min(t, (-B - centre.x) / cx);
 		if (cy > 1e-6f) t = std::min(t, (size + B - centre.y) / cy); if (cy < -1e-6f) t = std::min(t, (-B - centre.y) / cy);
@@ -819,7 +871,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	};
 	if (style == ISLAND) {
 		std::vector<Pt> coast;
-		for (int k = 0; k <= NA; ++k) { const float a = 2 * pi * k / NA; coast.push_back({rnd(centre.x + std::cos(a) * coastTab[k]), rnd(centre.y + std::sin(a) * coastTab[k])}); }
+		for (int k = 0; k <= NA; ++k) { const float a = 2 * pi * k / NA; coast.push_back({rnd(centre.x + Det::cos(a) * coastTab[k]), rnd(centre.y + Det::sin(a) * coastTab[k])}); }
 		m.shores.push_back(coast);
 		const int SECT = 8, per = NA / SECT;
 		for (int sct = 0; sct < SECT; ++sct) {	// the sea in pieces round the island: the coast, then out to the map's edge and back
@@ -848,7 +900,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	}
 	for (const Lake &L : lakeList) {
 		std::vector<Pt> poly;
-		for (int k = 0; k < 32; ++k) { const float a = 2 * pi * k / 32; poly.push_back({rnd(L.c.x + std::cos(a) * L.rad[k]), rnd(L.c.y + std::sin(a) * L.rad[k])}); }
+		for (int k = 0; k < 32; ++k) { const float a = 2 * pi * k / 32; poly.push_back({rnd(L.c.x + Det::cos(a) * L.rad[k]), rnd(L.c.y + Det::sin(a) * L.rad[k])}); }
 		m.water.push_back(poly);
 		poly.push_back(poly[0]);
 		m.shores.push_back(poly);
@@ -868,7 +920,8 @@ inline Map generateRandom(int players, uint32_t seed, int cells = 0)
 	const float pick = r.f();
 	const int style = pick < 0.5f ? LAND : pick < 0.75f ? COAST : ISLAND;
 	const bool river = style == LAND && r.f() < 0.7f;
-	const int lakes = r.below(4) + (c > 400 ? r.below(4) : 0) - 1;
+	const int lakes0 = r.below(4);	// (two statements: the order of + operands is not fixed)
+	const int lakes = lakes0 + (c > 400 ? r.below(4) : 0) - 1;
 	const int look = r.below(4);
 	r.f();
 	const int weather = CLEAR;
@@ -1004,7 +1057,7 @@ inline Bytes write(const Map &m, const std::string &path, const std::string &dis
 			waypoint(m.rail[k], n);
 			links.push_back({first + (int)k, first + (int)((k + 1) % m.rail.size())});
 		}
-		const float a = std::atan2(m.rail[1].y - m.rail[0].y, m.rail[1].x - m.rail[0].x);
+		const float a = Det::atan2(m.rail[1].y - m.rail[0].y, m.rail[1].x - m.rail[0].x);
 		objs.push_back({m.rail[0], a, "Locomotive", {{"originalOwner", CW::S("teamPlyrCivilian")}, {"objectInitialHealth", CW::I(100)}}});
 	}
 	c.open("ObjectsList", 3);

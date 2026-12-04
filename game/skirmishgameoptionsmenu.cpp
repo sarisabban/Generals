@@ -58,7 +58,6 @@
 #include "maputil.h"
 #include "mouse.h"
 #include "gamewindowtransitions.h"
-#include "lobbyutils.h"
 
 #include "multiplayersettings.h"
 #include "gametext.h"
@@ -67,8 +66,10 @@
 #include "messagebox.h"
 #include "gameinfo.h"
 #include "guiutil.h"
-#include "ipenumeration.h"
 #include "dl_registry.h"
+#if !defined(_WIN32)
+#include <unistd.h>
+#endif
 
 #ifdef _INTERNAL
 // for occasional debugging...
@@ -199,14 +200,84 @@ void SkirmishPreferences::setSlotList(void)
 	setAsciiString("SlotList", GameInfoToAsciiString(TheSkirmishGameInfo));
 }
 
+// PORT: the army tooltips (were in the old lobby code)
+// for use by GameWindow::winSetTooltipFunc
+// displays the Army Tooltip for the player templates
+static void playerTemplateComboBoxTooltip(GameWindow *wndComboBox, WinInstanceData *instData, UnsignedInt mouse)
+{
+	Int index = 0;
+	GadgetComboBoxGetSelectedPos(wndComboBox, &index);
+	Int templateNum = (Int)(intptr_t)GadgetComboBoxGetItemData(wndComboBox, index);
+	UnicodeString ustringTooltip;
+	if (templateNum == -1)
+	{
+			// the "Random" template is always first
+			ustringTooltip = TheGameText->fetch("TOOLTIP:BioStrategyLong_Random");
+	}
+	else
+	{
+		const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
+		if (playerTemplate)
+		{
+			ustringTooltip = TheGameText->fetch(playerTemplate->getTooltip());
+		}
+	}
+	TheMouse->setCursorTooltip(ustringTooltip);
+}
+
+// -----------------------------------------------------------------------------
+
+// for use by GameWindow::winSetTooltipFunc
+// displays the Army Tooltip for the player templates
+static void playerTemplateListBoxTooltip(GameWindow *wndListBox, WinInstanceData *instData, UnsignedInt mouse)
+{
+	Int x, y, row, col;
+	x = LOLONGTOSHORT(mouse);
+	y = HILONGTOSHORT(mouse);
+	GadgetListBoxGetEntryBasedOnXY(wndListBox, x, y, row, col);
+	if (row == -1 || col == -1)
+		return;
+
+	Int templateNum = (Int)(intptr_t)GadgetListBoxGetItemData(wndListBox, row, col);
+	UnicodeString ustringTooltip;
+	if (templateNum == -1)
+	{
+			// the "Random" template is always first
+			ustringTooltip = TheGameText->fetch("TOOLTIP:BioStrategyLong_Random");
+	}
+	else
+	{
+		const PlayerTemplate *playerTemplate = ThePlayerTemplateStore->getNthPlayerTemplate(templateNum);
+		if (playerTemplate)
+		{
+			ustringTooltip = TheGameText->fetch(playerTemplate->getTooltip());
+		}
+	}
+
+	// use no tooltip delay here
+	TheMouse->setCursorTooltip(ustringTooltip, 0);
+}
+
+// PORT: the computer's name, the default player name (was in the old IP enumeration code);
+// a local lookup only
+static AsciiString getMachineName( void )
+{
+	char host[256] = { 0 };
+#if !defined(_WIN32)
+	gethostname(host, sizeof(host) - 1);
+#else
+	if (const char *c = getenv("COMPUTERNAME")) strncpy(host, c, sizeof(host) - 1);
+#endif
+	return AsciiString(host);
+}
+
 UnicodeString SkirmishPreferences::getUserName(void)
 {
 	UnicodeString ret;
 	SkirmishPreferences::const_iterator it = find("UserName");
 	if (it == end())
 	{
-		IPEnumeration IPs;
-		ret.translate(IPs.getMachineName());
+		ret.translate(getMachineName());
 		return ret;
 	}
 
@@ -214,8 +285,7 @@ UnicodeString SkirmishPreferences::getUserName(void)
 	ret.trim();
 	if (ret.isEmpty())
 	{
-		IPEnumeration IPs;
-		ret.translate(IPs.getMachineName());
+		ret.translate(getMachineName());
 		return ret;
 	}
 	

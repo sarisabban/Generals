@@ -78,9 +78,6 @@ public:
 	virtual void sendChat(UnicodeString text, Int playerMask) = 0;		///< Send a chat line using the normal system.
 	virtual void sendDisconnectChat(UnicodeString text) = 0;					///< Send a chat line using the disconnect manager.
 
-	virtual void sendFile(AsciiString path, UnsignedByte playerMask, UnsignedShort commandID) = 0;
-	virtual UnsignedShort sendFileAnnounce(AsciiString path, UnsignedByte playerMask) = 0;
-	virtual Int getFileTransferProgress(Int playerID, AsciiString path) = 0;
 	virtual Bool areAllQueuesEmpty(void) = 0;
 
 	virtual void quitGame() = 0;																			///< Quit the game right now.
@@ -108,8 +105,6 @@ public:
 	virtual Int getAverageFPS() = 0;
 	virtual Int getSlotAverageFPS(Int slot) = 0;
 
-	virtual void attachTransport(Transport *transport) = 0;
-	virtual void initTransport() = 0;
 	virtual Bool sawCRCMismatch() = 0;
 	virtual void setSawCRCMismatch() = 0;
 
@@ -132,8 +127,8 @@ public:
 
 
 /**
- * ResolveIP turns a string ("games2.westwood.com", or "192.168.0.1") into
- * a 32-bit unsigned integer.
+ * ResolveIP turns a numeric address string ("192.168.0.1") into a 32-bit unsigned integer
+ * (PORT: no host name lookups).
  */
 UnsignedInt ResolveIP(AsciiString host);
 

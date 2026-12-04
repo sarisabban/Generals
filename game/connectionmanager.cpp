@@ -43,9 +43,6 @@
 #include "gametext.h"
 #include "messagebox.h"
 #include "connectionmanager.h"
-#include "lanapicallbacks.h"
-#include "nat.h"
-#include "netcommandwrapperlist.h"
 #include "networkutil.h"
 #include "gamelogic.h"
 #include "scriptactions.h"
@@ -53,6 +50,7 @@
 #include "victoryconditions.h"
 #include "disconnectmenu.h"
 #include "ingameui.h"
+#include "p2pengine.h"
 
 #ifdef _INTERNAL
 // for occasional debugging...
@@ -71,10 +69,6 @@ ConnectionManager::~ConnectionManager(void)
 	}
 
 //	m_transport = NULL; // Network will delete transports; we just forget them
-	if (m_transport != NULL) {
-		delete m_transport;
-		m_transport = NULL;
-	}
 
 	Int i; // PORT: MSVC6 for-scope
 	for (i = 0; i < MAX_SLOTS; ++i) {
@@ -112,16 +106,6 @@ ConnectionManager::~ConnectionManager(void)
 		m_relayedCommands = NULL;
 	}
 
-	if (m_netCommandWrapperList != NULL) {
-		m_netCommandWrapperList->deleteInstance();
-		m_netCommandWrapperList = NULL;
-	}
-
-	s_fileCommandMap.clear();
-	s_fileRecipientMaskMap.clear();
-	for (i = 0; i < MAX_SLOTS; ++i) {
-		s_fileProgressMap[i].clear();
-	}
 }
 
 /**
@@ -133,13 +117,11 @@ ConnectionManager::ConnectionManager(void)
 	for (i = 0; i < MAX_SLOTS; ++i) {
 		m_frameData[i] = NULL;
 	}
-	m_transport = NULL;
 	m_disconnectManager = NULL;
 	m_pendingCommands = NULL;
 	m_relayedCommands = NULL;
 	m_localAddr = 0;
 	m_localPort = 0;
-	m_netCommandWrapperList = NULL;
 	m_localUser = NULL;
 	m_localUser = newInstance(User);
 }
@@ -208,15 +190,6 @@ void ConnectionManager::init()
 
 	TheDisconnectMenu->attachDisconnectManager(m_disconnectManager);
 	TheDisconnectMenu->hideScreen();
-
-	m_netCommandWrapperList = newInstance(NetCommandWrapperList);
-	m_netCommandWrapperList->init();
-
-	s_fileCommandMap.clear();
-	s_fileRecipientMaskMap.clear();
-	for (i = 0; i < MAX_SLOTS; ++i) {
-		s_fileProgressMap[i].clear();
-	}
 }
 
 /**
@@ -228,10 +201,6 @@ void ConnectionManager::reset()
 //		m_transport = new Transport;
 //	}
 //	m_transport->reset();
-	if (m_transport != NULL) {
-		delete m_transport;
-		m_transport = NULL;
-	}
 
 	Int i; // PORT: MSVC6 for-scope
 	for (i = 0; i < NUM_CONNECTIONS; ++i) {
@@ -260,12 +229,6 @@ void ConnectionManager::reset()
 		m_relayedCommands->init();
 	}
 	m_relayedCommands->reset();
-
-	if (m_netCommandWrapperList == NULL) {
-		m_netCommandWrapperList = newInstance(NetCommandWrapperList);
-		m_netCommandWrapperList->init();
-	}
-	m_netCommandWrapperList->reset();
 
 	m_localSlot = -1;
 #ifdef MEMORYPOOL_DEBUG
@@ -307,13 +270,6 @@ Bool ConnectionManager::isPlayerConnected( Int playerID )
 	return ( playerID == m_localSlot || (m_connections[playerID] && !m_connections[playerID]->isQuitting()) );
 }
 
-void ConnectionManager::attachTransport(Transport *transport) {
-	if (m_transport != NULL) {
-		delete m_transport;
-		m_transport = NULL;
-	}
-	m_transport = transport;
-}
 
 /**
  * zero out the command counts for the given frames.  Presently this is used for
@@ -349,74 +305,18 @@ void ConnectionManager::destroyGameMessages() {
  * assumption that a command will only be relayed once.
  */
 void ConnectionManager::doRelay() {
-	static Int numPackets = 0;
-	static Int numCommands = 0;
-
-	NetPacket *packet = NULL;
-
-	for (Int i = 0; i < MAX_MESSAGES; ++i) {
-		if (m_transport->m_inBuffer[i].length != 0) {
-			// This transport buffer has yet to be processed.
-
-			// make a NetPacket out of this data so it can be broken up into individual commands.
-			packet = newInstance(NetPacket)(&(m_transport->m_inBuffer[i]));
-
-			//DEBUG_LOG(("ConnectionManager::doRelay() - got a packet with %d commands\n", packet->getNumCommands()));
-			//LOGBUFFER( packet->getData(), packet->getLength() );
-
-			// Get the command list from the packet.
-			NetCommandList *cmdList = packet->getCommandList();
-			NetCommandRef *cmd = cmdList->getFirstMessage();
-
-			// Iterate through the commands in this packet and send them to the proper connections.
-			while (cmd != NULL) {
-				//DEBUG_LOG(("ConnectionManager::doRelay() - Looking at a command of type %s\n",
-					//GetAsciiNetCommandType(cmd->getCommand()->getNetCommandType()).str()));
-				if (CommandRequiresAck(cmd->getCommand())) {
-					ackCommand(cmd, m_localSlot);
-				}
-				if (!processNetCommand(cmd)) {
-					sendRemoteCommand(cmd);
-				}
-				cmd = cmd->getNext();
-
-				++numCommands;
-			}
-			++numPackets;
-
-			// Delete this packet since we won't be needing it anymore.
-			packet->deleteInstance();
-			packet = NULL;
-
-			cmdList->deleteInstance();
-			cmdList = NULL;
-
-			// signal that this has been processed.
-			m_transport->m_inBuffer[i].length = 0;
-		}
-	}
-
-	NetCommandList *cmdList = m_netCommandWrapperList->getReadyCommands();
-	NetCommandRef *cmd = cmdList->getFirstMessage();
-	while (cmd != NULL) {
-		if (CommandRequiresAck(cmd->getCommand())) {
-			ackCommand(cmd, m_localSlot);
-		}
+	// PORT: the commands that arrived come from the online module (p2pengine.cpp), already
+	// decoded from its strict format, checked, and proven by signature to come from the player
+	// in their slot. The engine's own packet parser is gone: it never sees network bytes.
+	for (Int n = 0; n < 4096; ++n) {
+		NetCommandRef *cmd = P2PEngine::receive();
+		if (cmd == NULL)
+			break;
 		if (!processNetCommand(cmd)) {
 			sendRemoteCommand(cmd);
 		}
-		cmd = cmd->getNext();
-
-		++numCommands;
+		cmd->deleteInstance();
 	}
-	++numPackets;
-
-	// Delete this packet since we won't be needing it anymore.
-	packet->deleteInstance();
-	packet = NULL;
-
-	cmdList->deleteInstance();
-	cmdList = NULL;
 }
 
 /**
@@ -437,11 +337,6 @@ Bool ConnectionManager::processNetCommand(NetCommandRef *ref) {
 	if ((m_connections[msg->getPlayerID()] == NULL) && (msg->getPlayerID() != m_localSlot)) {
 		// if this is from a player that is no longer in the game, then ignore them.
 		return TRUE;
-	}
-
-	if (msg->getNetCommandType() == NETCOMMANDTYPE_WRAPPER) {
-		processWrapper(ref); // need to send the NetCommandRef since we have to construct the relay for the wrapped command.
-		return FALSE;
 	}
 
 	if ((msg->getPlayerID() >= 0) && (msg->getPlayerID() < MAX_SLOTS) && (msg->getPlayerID() != m_localSlot)) {
@@ -522,21 +417,6 @@ Bool ConnectionManager::processNetCommand(NetCommandRef *ref) {
 		return FALSE;
 	} 
 
-	if (msg->getNetCommandType() == NETCOMMANDTYPE_FILE) {
-		processFile((NetFileCommandMsg *)msg);
-		return FALSE;
-	} 
-
-	if (msg->getNetCommandType() == NETCOMMANDTYPE_FILEANNOUNCE) {
-		processFileAnnounce((NetFileAnnounceCommandMsg *)msg);
-		return FALSE;
-	} 
-
-	if (msg->getNetCommandType() == NETCOMMANDTYPE_FILEPROGRESS) {
-		processFileProgress((NetFileProgressCommandMsg *)msg);
-		return FALSE;
-	}
-
 	if (msg->getNetCommandType() == NETCOMMANDTYPE_FRAMERESENDREQUEST) {
 		processFrameResendRequest((NetFrameResendRequestCommandMsg *)msg);
 		return TRUE;
@@ -558,53 +438,6 @@ void ConnectionManager::processFrameResendRequest(NetFrameResendRequestCommandMs
 	}
 
 	sendFrameDataToPlayer(playerID, msg->getFrameToResend());
-}
-
-/**
- * We have received a wrapper for a command too big to fit in a packet.
- */
-void ConnectionManager::processWrapper(NetCommandRef *ref) 
-{
-	NetWrapperCommandMsg *wrapperMsg = (NetWrapperCommandMsg *)(ref->getCommand());
-	UnsignedShort commandID = wrapperMsg->getWrappedCommandID();
-	DEBUG_LOG(("ConnectionManager::processWrapper() - wrapped commandID is %d, commandID is %d\n",
-		commandID, wrapperMsg->getID()));
-	Int origProgress = 0;
-	FileCommandMap::iterator fcIt = s_fileCommandMap.find(commandID);
-	if (fcIt != s_fileCommandMap.end())
-	{
-		origProgress = s_fileProgressMap[m_localSlot][commandID];
-	}
-	DEBUG_LOG(("ConnectionManager::processWrapper() - origProgress[%d] == %d for command %d\n",
-		m_localSlot, origProgress, commandID));
-
-	m_netCommandWrapperList->processWrapper(ref);
-
-	if (fcIt != s_fileCommandMap.end())
-	{
-		Int newProgress = m_netCommandWrapperList->getPercentComplete(commandID);
-		DEBUG_LOG(("ConnectionManager::processWrapper() - newProgress[%d] == %d for command %d\n",
-			m_localSlot, newProgress, commandID));
-		if (newProgress > origProgress && newProgress < 100)
-		{
-			DEBUG_LOG(("ConnectionManager::processWrapper() - sending a NetFileProgressCommandMsg\n"));
-			s_fileProgressMap[m_localSlot][commandID] = newProgress;
-
-			Int progressMask = 0xff ^ (1 << m_localSlot);
-			NetFileProgressCommandMsg *msg = newInstance(NetFileProgressCommandMsg);
-			msg->setPlayerID(m_localSlot);
-			msg->setID(0);
-			if (DoesCommandRequireACommandID(msg->getNetCommandType()))
-			{
-				msg->setID(GenerateNextCommandID());
-			}
-			msg->setFileID(commandID);
-			msg->setProgress(newProgress);
-			sendLocalCommand(msg, progressMask);
-			processFileProgress(msg);
-			msg->detach();
-		}
-	}
 }
 
 /**
@@ -680,117 +513,6 @@ void ConnectionManager::processChat(NetChatCommandMsg *msg)
 		AudioEventRTS audioEvent("GUICommunicatorIncoming");
 		TheAudio->addAudioEvent(&audioEvent);
 	}
-}
-
-void ConnectionManager::processFile(NetFileCommandMsg *msg) 
-{
-#ifdef _INTERNAL
-	UnicodeString log;
-	log.format(u"Saw file transfer: '%hs' of %d bytes from %d", msg->getPortableFilename().str(), msg->getFileLength(), msg->getPlayerID());
-	DEBUG_LOG(("%ls\n", log.str()));
-#endif
-
-	if (TheFileSystem->doesFileExist(msg->getRealFilename().str()))
-	{
-		DEBUG_LOG(("File exists already!\n"));
-		//return;
-	}
-
-	UnsignedByte *buf = msg->getFileData();
-	Int len = msg->getFileLength();
-
-	// uncompress Targas
-#ifdef COMPRESS_TARGAS
-	Bool deleteBuf = FALSE;
-	if (msg->getFilename().endsWith(".tga") && CompressionManager::isDataCompressed(buf, len))
-	{
-		Int uncompLen = CompressionManager::getUncompressedSize(buf, len);
-		UnsignedByte *uncompBuffer = NEW UnsignedByte[uncompLen];
-		Int actualLen = CompressionManager::decompressData(buf, len, uncompBuffer, uncompLen);
-		if (actualLen == uncompLen)
-		{
-			DEBUG_LOG(("Uncompressed Targa after map transfer\n"));
-			deleteBuf = TRUE;
-			buf = uncompBuffer;
-			len = uncompLen;
-		}
-		else
-		{
-			DEBUG_LOG(("Failed to uncompress Targa after map transfer\n"));
-			delete[] uncompBuffer; // failed to decompress, so just use the source
-		}
-	}
-#endif // COMPRESS_TARGAS
-
-	File *fp = TheFileSystem->openFile(msg->getRealFilename().str(), File::CREATE | File::BINARY | File::WRITE);
-	if (fp)
-	{
-		fp->write(buf, len);
-		fp->close();
-		fp = NULL;
-		DEBUG_LOG(("Wrote %d bytes to file %s!\n",len,msg->getRealFilename().str()));
-
-	}
-	else
-	{
-		DEBUG_LOG(("Cannot open file!\n"));
-	}
-
-	DEBUG_LOG(("ConnectionManager::processFile() - sending a NetFileProgressCommandMsg\n"));
-	
-	Int commandID = msg->getID();
-	Int newProgress = 100;
-
-	s_fileProgressMap[m_localSlot][commandID] = newProgress;
-
-	Int progressMask = 0xff ^ (1 << m_localSlot);
-	NetFileProgressCommandMsg *progressMsg = newInstance(NetFileProgressCommandMsg);
-	progressMsg->setPlayerID(m_localSlot);
-	progressMsg->setID(0);
-	if (DoesCommandRequireACommandID(progressMsg->getNetCommandType()))
-	{
-		progressMsg->setID(GenerateNextCommandID());
-	}
-	progressMsg->setFileID(commandID);
-	progressMsg->setProgress(newProgress);
-	sendLocalCommand(progressMsg, progressMask);
-	processFileProgress(progressMsg);
-	progressMsg->detach();
-
-#ifdef COMPRESS_TARGAS
-	if (deleteBuf)
-	{
-		delete[] buf;
-		buf = NULL;
-	}
-#endif // COMPRESS_TARGAS
-}
-
-void ConnectionManager::processFileAnnounce(NetFileAnnounceCommandMsg *msg) 
-{
-	DEBUG_LOG(("ConnectionManager::processFileAnnounce() - expecting '%s' (%s) in command %d\n", msg->getPortableFilename().str(), msg->getRealFilename().str(), msg->getFileID()));
-	s_fileCommandMap[msg->getFileID()] = msg->getRealFilename();
-	s_fileRecipientMaskMap[msg->getFileID()] = msg->getPlayerMask();
-	for (Int i=0; i<MAX_SLOTS; ++i)
-	{
-		if ( (1<<i) & msg->getPlayerMask() )
-		{
-			s_fileProgressMap[i][msg->getFileID()] = 0;
-		}
-		else
-		{
-			s_fileProgressMap[i][msg->getFileID()] = 100; // they don't need to get it, so they're already done.
-		}
-	}
-}
-
-void ConnectionManager::processFileProgress(NetFileProgressCommandMsg *msg) 
-{
-	DEBUG_LOG(("ConnectionManager::processFileProgress() - command %d is at %d%%\n",
-		msg->getFileID(), msg->getProgress()));
-	Int oldProgress = s_fileProgressMap[msg->getPlayerID()][msg->getFileID()];
-
-	s_fileProgressMap[msg->getPlayerID()][msg->getFileID()] = max(oldProgress, msg->getProgress());
 }
 
 void ConnectionManager::processProgress( NetProgressCommandMsg *msg )
@@ -1173,7 +895,6 @@ void ConnectionManager::update(Bool isInGame) {
 		return;
 	}
 
-	m_transport->doRecv();
 
 	if (isInGame) {
 		m_disconnectManager->update(this);
@@ -1211,8 +932,6 @@ void ConnectionManager::update(Bool isInGame) {
 			}
 		}
 	}
-
-	m_transport->doSend();
 }
 
 void ConnectionManager::updateRunAhead(Int oldRunAhead, Int frameRate, Bool didSelfSlug, Int nextExecutionFrame) {
@@ -1439,17 +1158,6 @@ void ConnectionManager::setLocalAddress(UnsignedInt ip, UnsignedInt port) {
 /**
  * Initialize the transport object
  */
-void ConnectionManager::initTransport() {
-	DEBUG_ASSERTCRASH((m_transport == NULL), ("m_transport already exists when trying to init it."));
-	DEBUG_LOG(("ConnectionManager::initTransport - Initializing Transport\n"));
-	if (m_transport != NULL) {
-		delete m_transport;
-		m_transport = NULL;
-	}
-	m_transport = new Transport;
-	m_transport->reset();
-	m_transport->init(m_localAddr, m_localPort);
-}
 
 /**
  * This is where the commands from the local client are sent to the other clients in
@@ -1754,8 +1462,10 @@ PlayerLeaveCode ConnectionManager::disconnectPlayer(Int slot) {
 			++index;
 		}
 		++index;
-		m_packetRouterSlot = m_packetRouterFallback[index];
-		DEBUG_LOG(("Packet router left.  New packet router is slot %d\n", m_packetRouterSlot));
+		// PORT: no new packet router: the host is the router, and the match ends without it
+		// (online play: the joiners can't reach each other, and none of them may relay)
+		m_packetRouterSlot = -1;
+		DEBUG_LOG(("Packet router left.\n"));
 		retval = PLAYERLEAVECODE_PACKETROUTER;
 	}
 	if (m_localSlot == slot) {
@@ -1823,9 +1533,6 @@ void ConnectionManager::flushConnections() {
 		}
 	}
 
-	if (m_transport != NULL) {
-		m_transport->doSend();
-	}
 }
 
 void ConnectionManager::resendPendingCommands() {
@@ -1884,7 +1591,7 @@ void ConnectionManager::parseUserList(const GameInfo *game)
 			{
 				m_connections[i] = newInstance(Connection)();
 				m_connections[i]->init();
-				m_connections[i]->attachTransport(m_transport);
+				m_connections[i]->setSlot(i);
 //				UnsignedShort port = (TheNAT)?TheNAT->getSlotPort(i):8088;
 				UnsignedShort port = slot->getPort();
 				m_connections[i]->setUser(newInstance(User)(slot->getName(), slot->getIP(), port));
@@ -2007,10 +1714,7 @@ void ConnectionManager::parseUserList(const GameInfo *game)
  */
 Real ConnectionManager::getIncomingBytesPerSecond( void )
 {
-	if (m_transport)
-		return m_transport->getIncomingBytesPerSecond();
-	else
-	  return 0.0;
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2018,10 +1722,7 @@ Real ConnectionManager::getIncomingBytesPerSecond( void )
  */
 Real ConnectionManager::getIncomingPacketsPerSecond( void )
 {
-	if (m_transport)
-		return m_transport->getIncomingPacketsPerSecond();
-	else
-	  return 0.0;
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2029,10 +1730,7 @@ Real ConnectionManager::getIncomingPacketsPerSecond( void )
  */
 Real ConnectionManager::getOutgoingBytesPerSecond( void )
 {
-	if (m_transport)
-		return m_transport->getOutgoingBytesPerSecond();
-	else
-	  return 0.0;
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2040,11 +1738,7 @@ Real ConnectionManager::getOutgoingBytesPerSecond( void )
  */
 Real ConnectionManager::getOutgoingPacketsPerSecond( void )
 {
-	if (m_transport) {
-		return m_transport->getOutgoingPacketsPerSecond();
-	} else {
-	  return 0.0;
-	}
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2052,10 +1746,7 @@ Real ConnectionManager::getOutgoingPacketsPerSecond( void )
  */
 Real ConnectionManager::getUnknownBytesPerSecond( void )
 {
-	if (m_transport)
-		return m_transport->getUnknownBytesPerSecond();
-	else
-	  return 0.0;
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2063,10 +1754,7 @@ Real ConnectionManager::getUnknownBytesPerSecond( void )
  */
 Real ConnectionManager::getUnknownPacketsPerSecond( void )
 {
-	if (m_transport)
-		return m_transport->getUnknownPacketsPerSecond();
-	else
-	  return 0.0;
+	return 0.0;	// PORT: (the online module keeps the network statistics)
 }
 
 /**
@@ -2110,130 +1798,6 @@ void ConnectionManager::sendDisconnectChat(UnicodeString text) {
 	processDisconnectChat(msg);
 }
 
-UnsignedShort ConnectionManager::sendFileAnnounce(AsciiString path, UnsignedByte playerMask)
-{
-	File *theFile = TheLocalFileSystem->openFile(path.str());
-	if (!theFile || !theFile->size())
-	{
-		UnicodeString log;
-		log.format(u"Not sending file '%hs' to %X\n", path.str(), playerMask);
-		DEBUG_LOG(("%ls\n", log.str()));
-		if (TheLAN)
-			TheLAN->OnChat(UnicodeString(u"sendFile"), 0, log, LANAPI::LANCHAT_SYSTEM);
-		return 0;
-	}
-
-	theFile->close();
-
-	Int announceMask = 0xff ^ (1 << m_localSlot);
-	NetFileAnnounceCommandMsg *announceMsg = newInstance(NetFileAnnounceCommandMsg);
-	announceMsg->setPlayerID(m_localSlot);
-	if (DoesCommandRequireACommandID(announceMsg->getNetCommandType()) == TRUE) {
-		announceMsg->setID(GenerateNextCommandID());
-	}
-	announceMsg->setRealFilename(path);
-	announceMsg->setPlayerMask(playerMask);
-	UnsignedShort fileID = GenerateNextCommandID();
-	announceMsg->setFileID(fileID);
-	DEBUG_LOG(("ConnectionManager::sendFileAnnounce() - creating announce message with ID of %d from %d to mask %X for '%s' going to %X as command %d\n",
-		announceMsg->getID(), announceMsg->getPlayerID(), announceMask, announceMsg->getRealFilename().str(),
-		announceMsg->getPlayerMask(), announceMsg->getFileID()));
-
-	processFileAnnounce(announceMsg); // set up things for the host
-
-	DEBUG_LOG(("Sending file announce to %X\n", announceMask));
-	sendLocalCommand(announceMsg, announceMask);
-	announceMsg->detach();
-
-	return fileID;
-}
-
-void ConnectionManager::sendFile(AsciiString path, UnsignedByte playerMask, UnsignedShort commandID)
-{
-	File *theFile = TheLocalFileSystem->openFile(path.str());
-	if (!theFile || !theFile->size())
-	{
-		UnicodeString log;
-		log.format(u"Not sending file '%hs' to %X\n", path.str(), playerMask);
-		DEBUG_LOG(("%ls\n", log.str()));
-		if (TheLAN)
-			TheLAN->OnChat(UnicodeString(u"sendFile"), 0, log, LANAPI::LANCHAT_SYSTEM);
-		return;
-	}
-
-	Int len = theFile->size();
-	char *buf = theFile->readEntireAndClose();
-
-	// compress Targas
-#ifdef COMPRESS_TARGAS
-	char *compressedBuf = NULL;
-	Int compressedLen = path.endsWith(".tga")?CompressionManager::getMaxCompressedSize(len, CompressionManager::getPreferredCompression()):0;
-	Int compressedSize = 0;
-	if (compressedLen)
-		compressedSize = CompressionManager::compressData(CompressionManager::getPreferredCompression(),
-		buf, len, compressedBuf, compressedLen);
-
-	if (compressedBuf && !compressedSize)
-	{
-		delete[] compressedBuf;
-		compressedBuf = NULL;
-	}
-#endif // COMPRESS_TARGAS
-
-	NetFileCommandMsg *fileMsg = newInstance(NetFileCommandMsg);
-	fileMsg->setPlayerID(m_localSlot);
-	fileMsg->setID(commandID);
-	fileMsg->setRealFilename(path);
-#ifdef COMPRESS_TARGAS
-	if (compressedBuf)
-	{
-		DEBUG_LOG(("Compressed '%s' from %d to %d (%g%%) before transfer\n", path.str(), len, compressedSize,
-			(Real)compressedSize/(Real)len*100.0f));
-		fileMsg->setFileData((unsigned char *)compressedBuf, compressedSize);
-	}
-	else
-#endif // COMPRESS_TARGAS
-	{
-		fileMsg->setFileData((unsigned char *)buf, len);
-	}
-
-	DEBUG_LOG(("ConnectionManager::sendFile() - creating file message with ID of %d for '%s' going to %X from %d, size of %d\n",
-		fileMsg->getID(), fileMsg->getRealFilename().str(), playerMask, fileMsg->getPlayerID(), fileMsg->getFileLength()));
-
-	delete[] buf;
-	buf = NULL;
-#ifdef COMPRESS_TARGAS
-	if (compressedBuf)
-	{
-		delete[] compressedBuf;
-		compressedBuf = NULL;
-	}
-#endif // COMPRESS_TARGAS
-
-	DEBUG_LOG(("Sending file: '%s', len %d, to %X\n", path.str(), len, playerMask));
-
-	sendLocalCommand(fileMsg, playerMask);
-
-	fileMsg->detach();
-}
-
-Int ConnectionManager::getFileTransferProgress(Int playerID, AsciiString path)
-{
-	FileCommandMap::iterator commandIt = s_fileCommandMap.begin();
-	while (commandIt != s_fileCommandMap.end())
-	{
-		//DEBUG_LOG(("ConnectionManager::getFileTransferProgress(%s): looking at existing transfer of '%s'\n",
-		//	path.str(), commandIt->second.str()));
-		if (commandIt->second == path)
-		{
-			return s_fileProgressMap[playerID][commandIt->first];
-		}
-		++commandIt;
-	}
-	//DEBUG_LOG(("Falling back to 0, since we couldn't find the map\n"));
-	DEBUG_LOG(("ConnectionManager::getFileTransferProgress: path %s not found\n",path.str()));
-	return 0;
-}
 
 
 void ConnectionManager::voteForPlayerDisconnect(Int slot) {

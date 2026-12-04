@@ -1,6 +1,6 @@
 // termmain.cpp: the program's entry point. Starts the game engine in the terminal.
 //   game                 play (the game data is in the current folder or next to the program)
-//   game --lobby-server  run the online lobby server instead (see lobby_server.h)
+//   game --install-update  install a downloaded update (play.sh / play.bat; see update.h)
 
 #include "compat.h"
 #include <stdlib.h>
@@ -13,6 +13,7 @@
 #include "gameengine.h"
 #include "gamememory.h"
 #include "debug.h"
+#include "p2pnet.h"
 #include "version.h"
 #include "buildversion.h"
 #include "generatedversion.h"
@@ -43,12 +44,9 @@ static Platform::MsgResult terminalMessageBox(const std::string &title, const st
 }
 
 extern void GameMain(int argc, char *argv[]);
-extern int LobbyServerMain(int argc, char *argv[]);
 
 int main(int argc, char *argv[])
 {
-	if (argc > 1 && !strcmp(argv[1], "--lobby-server"))
-		return LobbyServerMain(argc - 1, argv + 1);
 	if (argc > 1 && !strcmp(argv[1], "--install-update"))	// (play.sh / play.bat, before building)
 		return Update::install();
 
@@ -104,6 +102,7 @@ int main(int argc, char *argv[])
 			AsciiString(__TIME__), AsciiString(__DATE__));
 
 		GameMain(n, args);
+		Online::goOffline();	// (the online thread uses the game's memory: it stops first)
 
 		delete TheVersion;
 		TheVersion = NULL;
@@ -111,6 +110,7 @@ int main(int argc, char *argv[])
 		DEBUG_SHUTDOWN();
 	}
 	catch (...) {
+		Online::goOffline();
 		Term::close();
 		fprintf(stderr, "The game stopped because of an unexpected error.\n");
 	}

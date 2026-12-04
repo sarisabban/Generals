@@ -37,9 +37,9 @@
 #include "shell.h"
 #include "gametext.h"
 
-#include "lanapicallbacks.h"
+#include "p2pgame.h"
+#include "p2pengine.h"
 #include "gamemessageparser.h"
-#include "peerdefs.h"
 #include "networkutil.h"
 #include "gamelogic.h"
 #include "randomvalue.h"
@@ -374,6 +374,7 @@ RecorderClass::RecorderClass()
 	m_doingAnalysis = FALSE;
 	m_nextFrame = 0;
 	m_wasDesync = FALSE;
+	m_crcInfo = NULL;
 	//
 
 	init(); // just for the heck of it.
@@ -440,6 +441,11 @@ void RecorderClass::update() {
 void RecorderClass::updatePlayback() {
 	cullBadCommands();	// Remove any bad commands that have been inserted by the local user that shouldn't be
 											// executed during playback.
+	if (P2PEngine::observing()) {	// PORT: watching an online match (the commands come live)
+		P2PEngine::observeAppend(TheGameLogic->getFrame());
+		return;
+	}
+	if (m_file == NULL) { m_nextFrame = -1; return; }	// PORT: (a live feed that stopped: nothing to read)
 
 	if (m_nextFrame == -1) {
 		// This is reached if there are no more commands to be executed.
@@ -607,10 +613,9 @@ void RecorderClass::startRecording(GameDifficulty diff, Int originalGameMode, In
 	Int localIndex = -1;
 	if (TheNetwork)
 	{
-		if (TheLAN)
+		if (TheP2PGame)
 		{
-			GameInfo *game = TheLAN->GetMyGame();
-			DEBUG_ASSERTCRASH(game, ("Starting a LAN game with no LANGameInfo object!"));
+			GameInfo *game = TheP2PGame;
 			theSlotList = GameInfoToAsciiString(game);
 
 			for (Int i=0; i<MAX_SLOTS; ++i)
@@ -621,11 +626,6 @@ void RecorderClass::startRecording(GameDifficulty diff, Int originalGameMode, In
 					break;
 				}
 			}
-		}
-		else
-		{
-			theSlotList = GameInfoToAsciiString(TheGameSpyGame);
-			localIndex = TheGameSpyGame->getLocalSlotNum();
 		}
 	}
 	else
@@ -1053,6 +1053,36 @@ Bool RecorderClass::testVersionPlayback(AsciiString filename)
  * Start playback of the file. Return true or false depending on if the file is
  * a valid replay file or not.
  */
+Bool RecorderClass::startLive(AsciiString gameOptions, Int seed)
+{
+	if (TheGameLogic->isInGame()) TheGameLogic->clearGameData();
+	if (m_file != NULL) { fclose(m_file); m_file = NULL; }
+	m_mode = RECORDERMODETYPE_PLAYBACK;
+	m_gameInfo.reset();
+	m_gameInfo.enterGame();
+	if (!ParseAsciiStringToGameInfo(&m_gameInfo, gameOptions)) {	// (the same checks as a replay's)
+		m_gameInfo.reset();
+		m_mode = RECORDERMODETYPE_RECORD;
+		return FALSE;
+	}
+	m_gameInfo.startGame(0);
+	TheWritableGlobalData->m_pendingFile = m_gameInfo.getMap();
+	if (m_crcInfo) { delete m_crcInfo; m_crcInfo = NULL; }
+	m_crcInfo = NEW CRCInfo;
+	m_crcInfo->setLocalPlayer(-1);
+	REPLAY_CRC_INTERVAL = m_gameInfo.getCRCInterval();
+	m_originalGameMode = GAME_LAN;
+	m_nextFrame = 0;
+	m_currentReplayFilename.clear();
+	GameMessage *msg = TheMessageStream->appendMessage(GameMessage::MSG_NEW_GAME);
+	msg->appendIntegerArgument(GAME_REPLAY);
+	msg->appendIntegerArgument(DIFFICULTY_NORMAL);
+	msg->appendIntegerArgument(0);
+	msg->appendIntegerArgument(LOGICFRAMES_PER_SECOND);
+	InitRandom(seed);
+	return TRUE;
+}
+
 Bool RecorderClass::playbackFile(AsciiString filename) 
 {
 	if (!m_doingAnalysis)
@@ -1190,26 +1220,15 @@ UnicodeString RecorderClass::readUnicodeString() {
  * Read an ascii string from the current file position. The string is assumed to be 0-terminated.
  */
 AsciiString RecorderClass::readAsciiString() {
-	char str[1024] = "";
+	// PORT (ONLINEPLAN 11.3): at most 1023 characters; the original wrote one past the end
+	char str[1024];
 	Int index = 0;
-
-	Int c = fgetc(m_file);
-	if (c == EOF) {
-		str[index] = 0;
+	Int c;
+	while ((c = fgetc(m_file)) != EOF && c != 0) {
+		if (index < (Int)sizeof(str) - 1)
+			str[index++] = (char)c;
 	}
-	str[index] = c;
-
-	while (index < 1024 && str[index] != 0) {
-		++index;
-		Int c = fgetc(m_file);
-		if (c == EOF) {
-			str[index] = 0;
-			break;
-		}
-		str[index] = c;
-	}
-	str[1023] = '\0';
-
+	str[index] = '\0';
 	AsciiString retval(str);
 	return retval;
 }
@@ -1239,16 +1258,8 @@ void RecorderClass::appendNextCommand() {
 	}
 
 	GameMessage *msg = newInstance(GameMessage)(type);
-	if (type == GameMessage::MSG_BEGIN_NETWORK_MESSAGES || type == GameMessage::MSG_CLEAR_GAME_DATA)
-	{
-	}
-	else
-	{
-		if (!m_doingAnalysis)
-		{
-			TheCommandList->appendMessage(msg);
-		}
-	}
+	// PORT (ONLINEPLAN 11.3): the message joins the command list only after it has been read in
+	// full and checked (below): a replay file may come from anyone
 
 #ifdef DEBUG_LOGGING
 	AsciiString commandName = msg->getCommandAsAsciiString();
@@ -1308,6 +1319,8 @@ void RecorderClass::appendNextCommand() {
 		if (argsLeftForType == 0) {
 			DEBUG_ASSERTCRASH(parserArgType != NULL, ("parserArgType was NULL when it shouldn't have been."));
 			if (parserArgType == NULL) {
+				msg->deleteInstance();
+				parser->deleteInstance();
 				return;
 			}
 
@@ -1320,16 +1333,15 @@ void RecorderClass::appendNextCommand() {
 		}
 	}
 
-	if (type == GameMessage::MSG_CLEAR_GAME_DATA || type == GameMessage::MSG_BEGIN_NETWORK_MESSAGES)
+	if (type == GameMessage::MSG_CLEAR_GAME_DATA || type == GameMessage::MSG_BEGIN_NETWORK_MESSAGES || m_doingAnalysis
+		|| !P2PEngine::replayMessageAllowed(msg))
 	{
 		msg->deleteInstance();
 		msg = NULL;
 	}
-
-	if (m_doingAnalysis)
+	else
 	{
-		msg->deleteInstance();
-		msg = NULL;
+		TheCommandList->appendMessage(msg);
 	}
 
 	parser->deleteInstance();
@@ -1502,10 +1514,8 @@ AsciiString RecorderClass::getLastReplayFileName()
 	if (TheNetwork && TheGlobalData->m_saveStats)
 	{
 		GameInfo *game = NULL;
-		if (TheLAN)
-			game = TheLAN->GetMyGame();
-		else if (TheGameSpyInfo)
-			game = TheGameSpyGame;
+		if (TheP2PGame)
+			game = TheP2PGame;
 		if (game)
 		{
 			AsciiString players;

@@ -40,8 +40,6 @@
 #include "animatewindowmanager.h"
 #include "shellmenuscheme.h"
 #include "gamelogic.h"
-#include "gamespyoverlay.h"
-#include "peerdefsimplementation.h"
 
 
 // PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
@@ -270,8 +268,6 @@ void Shell::push( AsciiString filename, Bool shutdownImmediate )
 	// sanity
 	if( filename.isEmpty() )
 		return;
-	if(TheGameSpyInfo)
-			GameSpyCloseAllOverlays();
 
 
 #ifdef DEBUG_LOGGING
@@ -333,8 +329,6 @@ void Shell::push( AsciiString filename, Bool shutdownImmediate )
 void Shell::pop( void )
 {
 	WindowLayout *screen = top();
-	if(TheGameSpyInfo)
-			GameSpyCloseAllOverlays();
 
 
 	// sanity
@@ -615,8 +609,6 @@ void Shell::unlinkScreen( WindowLayout *screen )
 //-------------------------------------------------------------------------------------------------
 void Shell::doPush( AsciiString layoutFile )
 {
-	if(TheGameSpyInfo)
-			GameSpyCloseAllOverlays();
 	WindowLayout *newScreen;
 	
 	// create new layout and load from window manager

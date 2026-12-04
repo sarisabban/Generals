@@ -155,11 +155,6 @@ Bool IsInGameChatActive() {
 }
 
 // Slash commands -------------------------------------------------------------------------
-extern "C" {
-int getQR2HostingStatus(void);
-}
-extern int isThreadHosting;
-
 Bool handleInGameSlashCommands(UnicodeString uText)
 {
 	AsciiString message;
@@ -175,13 +170,7 @@ Bool handleInGameSlashCommands(UnicodeString uText)
 	remainder.nextToken(&token);
 	token.toLower();
 
-	if (token == "host")
-	{
-		UnicodeString s;
-		s.format(u"Hosting qr2:%d thread:%d", getQR2HostingStatus(), isThreadHosting);
-		TheInGameUI->message(s);
-		return TRUE; // was a slash command
-	}
+	// PORT: "/host" showed the GameSpy hosting state, which is gone
 
 	return FALSE; // not a slash command
 }

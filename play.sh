@@ -3,7 +3,6 @@
 #
 #   ./play.sh                                            play
 #   ./play.sh "<expansion folder>" "<Generals folder>"   play with your own copy of the game's data
-#   ./play.sh --server [options]                         run the online lobby server
 #
 # Needs only a C++ compiler: Xcode command line tools (macOS), g++ or clang++ (Linux),
 # w64devkit (Windows, through play.bat). Everything stays in this folder: the program,
@@ -31,9 +30,12 @@ if [ -z "$CXX" ]; then
 fi
 EXE=
 case $(uname -s) in
-	Darwin) LIBS="-framework AudioToolbox -framework CoreFoundation" ;;
-	MINGW* | MSYS* | CYGWIN* | Windows*) LIBS="-static -lws2_32 -liphlpapi -lole32 -lshell32 -lwinmm" EXE=.exe ;;
-	*) LIBS="-ldl -lpthread" ;;
+	Darwin) LIBS="-framework AudioToolbox -framework CoreFoundation"
+		HARD="-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST" ;;
+	MINGW* | MSYS* | CYGWIN* | Windows*) LIBS="-static -lws2_32 -liphlpapi -lole32 -lshell32 -lwinmm -lbcrypt -ladvapi32" EXE=.exe
+		HARD="-fstack-protector-strong -D_GLIBCXX_ASSERTIONS" ;;
+	*) LIBS="-ldl -lpthread -Wl,-z,relro,-z,now"
+		HARD="-fstack-protector-strong -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -D_GLIBCXX_ASSERTIONS -fstack-clash-protection" ;;
 esac
 GAME=$B/game$EXE
 
@@ -63,7 +65,11 @@ case $MEM in '' | max) MEM=${AVAIL:-0} ;; esac
 [ "$JOBS" -ge 1 ] || JOBS=1
 
 # ---------------------------------------------------------------- build (only what changed)
-FLAGS="-std=c++20 -O2 -DNDEBUG -D_RELEASE -DZ_PREFIX -DIG_DEBUG_STACKTRACE -fno-fast-math -ffp-contract=off -fno-finite-math-only -fno-strict-aliasing -fno-delete-null-pointer-checks -Wno-narrowing -w"
+# the bundled libraries' headers (game/vendor)
+VINC="-Ivendor/mbedtls-config -Ivendor/mbedtls/include -Ivendor/secp256k1/include -Ivendor/monocypher"
+VHARD="-fstack-protector-strong"
+# (HARD: the compiler's protections against memory attacks, ONLINEPLAN section 10)
+FLAGS="$HARD -std=c++20 -O2 -DNDEBUG -D_RELEASE -DZ_PREFIX -DIG_DEBUG_STACKTRACE -fno-fast-math -ffp-contract=off -fno-finite-math-only -fno-strict-aliasing -fno-delete-null-pointer-checks -Wno-narrowing -w"
 # another compiler or other options: build everything again
 if [ "$(cat "$B/options" 2>/dev/null)" != "$CXX $FLAGS" ]; then
 	rm -f "$B"/obj/*.o "$GAME"
@@ -82,17 +88,18 @@ if [ ! -f "$GAME" ] || [ -n "$(find game "$B/port_build_id.h" -newer "$GAME" 2>/
 		if [ ! -f "$o" ] || [ ! -f "$B/obj/$n.d" ]; then STALE="$STALE $n"; continue; fi
 		for dep in $(sed -e 's/^[^:]*://' -e 's/\\$//' "$B/obj/$n.d"); do
 			case $dep in /*) f=$dep ;; *) f=game/$dep ;; esac
-			if [ "$f" -nt "$o" ]; then STALE="$STALE $n"; break; fi
+			# (a header that was deleted counts as changed)
+			if [ "$f" -nt "$o" ] || [ ! -e "$f" ]; then STALE="$STALE $n"; break; fi
 		done
 	done
 	if [ -n "$STALE" ]; then
 		TOTAL=$(echo $STALE | wc -w)
 		: > "$B/progress"
 		rm -f "$B/failed"
-		export CXX B FLAGS
+		export CXX B FLAGS VINC
 		# compile in parallel; each finished file adds a line to the progress file
 		( cd game && for n in $STALE; do echo "$n"; done | xargs -P "$JOBS" -n 1 sh -c '
-			if $CXX $FLAGS -I"../$B" -MMD -MF "../$B/obj/$0.d" -c "$0.cpp" -o "../$B/obj/$0.o" 2> "../$B/obj/$0.err"; then
+			if $CXX $FLAGS -I"../$B" $VINC -MMD -MF "../$B/obj/$0.d" -c "$0.cpp" -o "../$B/obj/$0.o" 2> "../$B/obj/$0.err"; then
 				echo "$0" >> "../$B/progress"
 			else
 				echo "$0" >> "../$B/failed"; echo "$0" >> "../$B/progress"
@@ -113,13 +120,30 @@ if [ ! -f "$GAME" ] || [ -n "$(find game "$B/port_build_id.h" -newer "$GAME" 2>/
 			exit 1
 		fi
 	fi
+	# the bundled libraries (game/vendor, unmodified upstream code): sources.txt lists their C
+	# files, one per line, with the compiler options each needs
+	VOBJS=
+	if [ -f game/vendor/sources.txt ]; then
+		mkdir -p "$B/obj/vendor"
+		while read -r src opts; do
+			case $src in '' | '#'*) continue ;; esac
+			o=vendor/$(echo "$src" | tr '/.' '__').o
+			if [ ! -f "$B/obj/$o" ] || [ -n "$(find game/vendor -type f -newer "$B/obj/$o" | head -n 1)" ]; then
+				printf '\rBuilding the libraries... %s\033[K' "${src##*/}"
+				( cd game/vendor && $CXX -x c -std=c11 -O2 $VHARD -w $opts -c "$src" -o "../../$B/obj/$o" ) 2> "$B/obj/vendor.err" || {
+					printf '\r\033[K'; echo "The game could not be built:"; head -n 20 "$B/obj/vendor.err"; undo "$@"; exit 1; }
+			fi
+			VOBJS="$VOBJS $o"
+		done < game/vendor/sources.txt
+		printf '\r\033[K'
+	fi
 	rm -f "$B/game.a" "$GAME"
 	OBJS=
 	for src in game/*.cpp; do
 		n=${src#game/}
 		case $n in termmain.cpp | contentpack.cpp) ;; *) OBJS="$OBJS ${n%.cpp}.o" ;; esac
 	done
-	( cd "$B/obj" && ar rcs ../game.a $OBJS ) &&
+	( cd "$B/obj" && ar rcs ../game.a $OBJS $VOBJS ) &&
 		$CXX -o "$GAME" "$B/obj/termmain.o" "$B/game.a" $LIBS 2> "$B/link.err" &&
 		$CXX -o "$B/contentpack$EXE" "$B/obj/contentpack.o" $LIBS 2>> "$B/link.err" || {
 		echo "The game could not be built:"; head -n 20 "$B/link.err"; undo "$@"; exit 1; }
@@ -131,10 +155,6 @@ if [ ! -f "$B/content.big" ] || [ -n "$(find game/content.big game/content_* "$B
 fi
 
 # ---------------------------------------------------------------- run
-if [ "$1" = "--server" ]; then
-	shift
-	exec "$GAME" --lobby-server "$@"
-fi
 if [ -n "$1" ]; then
 	[ -d "$1" ] || { echo "Folder not found: $1"; exit 1; }
 	if [ -n "$2" ]; then

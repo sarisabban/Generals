@@ -34,18 +34,13 @@
 
 #include "connection.h"
 #include "netcommandlist.h"
-#include "transport.h"
 #include "framedatamanager.h"
 #include "framemetrics.h"
 #include "networkdefs.h"
 #include "disconnectmanager.h"
 
 class GameInfo;
-class NetCommandWrapperList;
 
-typedef std::map<UnsignedShort, AsciiString> FileCommandMap;
-typedef std::map<UnsignedShort, UnsignedByte> FileMaskMap;
-typedef std::map<UnsignedShort, Int> FileProgressMap;
 
 class ConnectionManager
 {
@@ -61,7 +56,6 @@ public:
 
 	void updateRunAhead(Int oldRunAhead, Int frameRate, Bool didSelfSlug, Int nextExecutionFrame);	///< Update the run ahead value.  If we are the current packet router, issue the command.
 
-	void attachTransport(Transport *transport);
 
 	void parseUserList(const GameInfo *game);
 	void sendChat(UnicodeString text, Int playerMask, UnsignedInt executionFrame);
@@ -79,13 +73,9 @@ public:
 	void destroyGameMessages();
 //	void createConnections(UnsignedInt numberOfPlayers, UnsignedInt localSlot);
 	void setLocalAddress(UnsignedInt ip, UnsignedInt port);
-	void initTransport();
 	void processFrameTick(UnsignedInt frame);
 	void handleLocalPlayerLeaving(UnsignedInt frame);
 
-	void sendFile(AsciiString path, UnsignedByte playerMask, UnsignedShort commandID);
-	UnsignedShort sendFileAnnounce(AsciiString path, UnsignedByte playerMask);
-	Int getFileTransferProgress(Int playerID, AsciiString path);
 	Bool areAllQueuesEmpty(void);
 
 	UnsignedInt getLocalPlayerID();
@@ -165,12 +155,8 @@ private:
 	void processProgress( NetProgressCommandMsg *msg );
 	void processLoadComplete( NetCommandMsg *msg );
 	void processTimeOutGameStart( NetCommandMsg *msg );
-	void processWrapper(NetCommandRef *ref);
 	void processFrameResendRequest(NetFrameResendRequestCommandMsg *msg);
 
-	void processFile(NetFileCommandMsg *ref);
-	void processFileAnnounce(NetFileAnnounceCommandMsg *ref);
-	void processFileProgress(NetFileProgressCommandMsg *ref);
 
 	//	void doPerFrameMetrics(UnsignedInt frame);
 	void getMinimumFps(Int &minFps, Int &minFpsPlayer);			///< Returns the smallest FPS in the m_fpsAverages list.
@@ -183,7 +169,6 @@ private:
 	// do not have a player will also be NULL.
 	Connection *m_connections[MAX_SLOTS];
 
-	Transport *m_transport;
 	UnsignedInt m_localSlot;
 	UnsignedInt m_packetRouterSlot;
 	UnsignedInt m_packetRouterFallback[MAX_SLOTS];
@@ -200,8 +185,6 @@ private:
 
 	FrameMetrics m_frameMetrics;
 
-	NetCommandWrapperList *m_netCommandWrapperList;
-
 	// These variables are used to keep track of the other players' average fps and latency.
 	// yup.
 	Real m_latencyAverages[MAX_SLOTS];
@@ -211,11 +194,6 @@ private:
 	UnsignedInt m_smallestPacketArrivalCushion;
 	Bool m_didSelfSlug;
 
-	// -----------------------------------------------------------------------------
-	FileCommandMap s_fileCommandMap;
-	FileMaskMap s_fileRecipientMaskMap;
-	FileProgressMap s_fileProgressMap[MAX_SLOTS];
-	// -----------------------------------------------------------------------------
 };
 
 #endif

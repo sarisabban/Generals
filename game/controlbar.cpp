@@ -1450,7 +1450,7 @@ void ControlBar::update( void )
 			multiSelect = ( drawToEvaluateFor == NULL );
 
 		}  
-		else // get the first and only drawble in the selection list
+		else if (!TheInGameUI->getAllSelectedDrawables()->empty()) // get the first and only drawble in the selection list (PORT: if there is one)
 			drawToEvaluateFor = TheInGameUI->getAllSelectedDrawables()->front();
 		Object *obj = drawToEvaluateFor ? drawToEvaluateFor->getObject() : NULL;
 		setPortraitByObject( obj );

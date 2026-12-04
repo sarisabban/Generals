@@ -29,6 +29,7 @@
 #include "connection.h"
 #include "networkutil.h"
 #include "gamelogic.h"
+#include "p2pengine.h"
 
 enum { MaxQuitFlushTime = 30000 }; // wait this many milliseconds at most to retry things before quitting
 
@@ -36,7 +37,7 @@ enum { MaxQuitFlushTime = 30000 }; // wait this many milliseconds at most to ret
  * The constructor.
  */
 Connection::Connection() {
-	m_transport = NULL;
+	m_slot = -1;
 	m_user = NULL;
 	m_netCommandList = NULL;
 	m_retryTime = 2000; // set retry time to 2 seconds.
@@ -74,7 +75,7 @@ Connection::~Connection() {
  * Initialize the connection and any subsystems.
  */
 void Connection::init() {
-	m_transport = NULL;
+	m_slot = -1;
 
 	if (m_user != NULL) {
 		m_user->deleteInstance();
@@ -116,9 +117,6 @@ void Connection::update() {
 /**
  * Attach the transport object that this connection should use.
  */
-void Connection::attachTransport(Transport *transport) {
-	m_transport = transport;
-}
 
 /**
  * Assign this connection a user.  This is the user to whome we send all our packetized goodies.
@@ -144,64 +142,12 @@ User * Connection::getUser() {
  * The relay mostly has to do with the packet router.
  */
 void Connection::sendNetCommandMsg(NetCommandMsg *msg, UnsignedByte relay) {
-	static NetPacket *packet = NULL;
-
-	// this is done so we don't have to allocate and delete a packet every time we send a message.
-	if (packet == NULL) {
-		packet = newInstance(NetPacket);
-	}
-
-
 	if (m_isQuitting)
 		return;
 
 	if (m_netCommandList != NULL) {
-		// check to see if this command will fit in a packet.  If not, we need to split it up.
-		// we are splitting up the command here so that the retry logic will not try to 
-		// resend the ENTIRE command (i.e. multiple packets work of data) and only do the retry
-		// one wrapper command at a time.
-		packet->reset();
-
-		NetCommandRef *tempref = NEW_NETCOMMANDREF(msg);
-
-		Bool msgFits = packet->addCommand(tempref);
-		tempref->deleteInstance(); // delete the temporary reference.
-		tempref = NULL;
-
-		if (!msgFits) {
-			NetCommandRef *origref = NEW_NETCOMMANDREF(msg);
-			origref->setRelay(relay);
-			// the message doesn't fit in a single packet, need to split it up.
-			NetPacketList packetList = NetPacket::ConstructBigCommandPacketList(origref);
-			NetPacketListIter tempPacketPtr = packetList.begin();
-
-			while (tempPacketPtr != packetList.end()) {
-				NetPacket *tempPacket = (*tempPacketPtr);
-
-				NetCommandList *list = tempPacket->getCommandList();
-				NetCommandRef *ref1 = list->getFirstMessage();
-				while (ref1 != NULL) {
-					NetCommandRef *ref2 = m_netCommandList->addMessage(ref1->getCommand());
-					ref2->setRelay(relay);
-
-					ref1 = ref1->getNext();
-				}
-
-				tempPacket->deleteInstance();
-				tempPacket = NULL;
-				++tempPacketPtr;
-
-				list->deleteInstance();
-				list = NULL;
-			}
-
-			origref->deleteInstance();
-			origref = NULL;
-
-			return;
-		}
-
-		// the message fits in a packet, add to the command list normally.
+		// PORT: the engine used to split a command too big for one packet into "wrapper"
+		// commands; that is gone, so the command is just queued.
 		NetCommandRef *ref = m_netCommandList->addMessage(msg);
 
 		if (ref != NULL) {
@@ -257,81 +203,31 @@ void Connection::setQuitting( void )
 }
 
 /**
- * This is the good part. We take all the network commands queued up for this connection,
- * packetize them and put them on the transport's send queue for actual sending.
+ * Send the network commands queued up for this connection.
  */
 UnsignedInt Connection::doSend() {
-	Int numpackets = 0;
+	// PORT: every command goes to the online module (p2pengine.cpp), which signs it, sends it
+	// encrypted and delivers it reliably and in order: nothing is packed into packets or resent
+	// here any more, and nothing waits for an acknowledgement.
 	time_t curtime = timeGetTime();
-	Bool couldQueue = TRUE;
-
-	// Do this check first, since it's an important fail-safe
 	if (m_isQuitting && curtime > m_quitTime + MaxQuitFlushTime)
 	{
 		DEBUG_LOG(("Timed out a quitting connection.  Deleting all %d messages\n", m_netCommandList->length()));
 		m_netCommandList->reset();
 		return 0;
 	}
-
-	if ((curtime - m_lastTimeSent) < m_frameGrouping) {
-//		DEBUG_LOG(("not sending packet, time = %d, m_lastFrameSent = %d, m_frameGrouping = %d\n", curtime, m_lastTimeSent, m_frameGrouping));
-		return 0;
-	}
-	
-	// iterate through all the messages and put them into a packet(s).
+	UnsignedInt sent = 0;
 	NetCommandRef *msg = m_netCommandList->getFirstMessage();
-
-	while ((msg != NULL) && couldQueue) {
-		NetPacket *packet = newInstance(NetPacket);
-		packet->init();
-		packet->setAddress(m_user->GetIPAddr(), m_user->GetPort());
-
-		Bool notDone = TRUE;
-
-		// add the command messages until either we run out of messages or the packet is full.
-		while ((msg != NULL) && notDone) {
-			NetCommandRef *next = msg->getNext(); // Need this since msg could be deleted
-
-			time_t timeLastSent = msg->getTimeLastSent();
-
-			if (((curtime - timeLastSent) > m_retryTime) || (timeLastSent == -1)) {
-				notDone = packet->addCommand(msg);
-				if (notDone) {
-					// the msg command was added to the packet.
-					if (CommandRequiresAck(msg->getCommand())) {
-						if (timeLastSent != -1) {
-							++m_numRetries;
-						}
-						doRetryMetrics();
-						msg->setTimeLastSent(curtime);
-					} else {
-						m_netCommandList->removeMessage(msg);
-						msg->deleteInstance();
-					}
-				}
-			}
-			msg = next;
-		}
-
-		if (msg != NULL) {
-			DEBUG_LOG(("didn't finish sending all commands in connection\n"));
-		}
-
-		++numpackets;
-
-		/// @todo Make the act of giving the transport object a packet to send more efficient.  Make the transport take a NetPacket object rather than the raw data, thus avoiding an extra memcpy.
-		if (packet->getNumCommands() > 0) {
-			// If the packet actually has any information to give, give it to the transport object
-			// for transmission.
-			couldQueue = m_transport->queueSend(packet->getAddr(), packet->getPort(), packet->getData(), packet->getLength());
-			m_lastTimeSent = curtime;
-		}
-		if (packet != NULL) {
-			packet->deleteInstance(); // delete the packet now that we're done with it.
-		}
+	while (msg != NULL) {
+		NetCommandRef *next = msg->getNext();
+		P2PEngine::send(msg->getCommand(), m_slot, msg->getRelay());
+		m_netCommandList->removeMessage(msg);
+		msg->deleteInstance();
+		msg = next;
+		++sent;
 	}
-
-	return numpackets;
+	m_lastTimeSent = curtime;
+	return sent;
 }
 
 NetCommandRef * Connection::processAck(NetAckStage1CommandMsg *msg) {

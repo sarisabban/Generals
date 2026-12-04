@@ -62,7 +62,7 @@
 #include "gamelogic.h"
 #include "maputil.h"
 #include "networkutil.h"
-#include "lanapicallbacks.h"
+#include "p2pgame.h"
 //-----------------------------------------------------------------------------
 // DEFINES ////////////////////////////////////////////////////////////////////
 //-----------------------------------------------------------------------------
@@ -116,7 +116,7 @@ void StatsCollector::reset( void )
 		playtestDir.concat(statsDir);
 		if (TheNetwork)
 		{
-			if (TheLAN)
+			if (TheP2PGame)
 			{
 				TheFileSystem->createDirectory(playtestDir);
 			}
@@ -322,9 +322,9 @@ void StatsCollector::createFileName( void )
 		
 		if (TheNetwork)
 		{
-			if (TheLAN)
+			if (TheP2PGame)
 			{
-				GameInfo *game = TheLAN->GetMyGame();
+				GameInfo *game = TheP2PGame;
 				AsciiString players;
 				AsciiString full;
 				AsciiString fullPlusNum;

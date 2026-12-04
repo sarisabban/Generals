@@ -38,8 +38,6 @@
 #include "player.h"
 #include "playerlist.h"
 #include "networkinterface.h"
-#include "udp.h"
-#include "transport.h"
 #include "strtok_r.h"
 #include "shell.h"
 #include "crcdebug.h"
@@ -128,9 +126,6 @@ public:
 	void sendChat(UnicodeString text, Int playerMask);
 	void sendDisconnectChat(UnicodeString text);
 
-	void sendFile(AsciiString path, UnsignedByte playerMask, UnsignedShort commandID);
-	UnsignedShort sendFileAnnounce(AsciiString path, UnsignedByte playerMask);
-	Int getFileTransferProgress(Int playerID, AsciiString path);
 	Bool areAllQueuesEmpty(void);
 
 	void quitGame();
@@ -166,8 +161,6 @@ public:
 	Int getAverageFPS() { return m_conMgr->getAverageFPS(); }
 	Int getSlotAverageFPS(Int slot);
 
-	void attachTransport(Transport *transport);
-	void initTransport();
 
 	void setSawCRCMismatch( void );
 	Bool sawCRCMismatch( void ) { return m_sawCRCMismatch; }
@@ -436,22 +429,6 @@ void Network::setLocalAddress(UnsignedInt ip, UnsignedInt port) {
 	}
 }
 
-/**
- * Tell the network to initialize the transport object
- */
-void Network::initTransport() {
-	DEBUG_ASSERTCRASH(m_conMgr != NULL, ("Connection manager does not exist."));
-	if (m_conMgr != NULL) {
-		m_conMgr->initTransport();
-	}
-}
-
-void Network::attachTransport(Transport *transport) {
-	DEBUG_ASSERTCRASH(m_conMgr != NULL, ("Connection manager does not exist."));
-	if (m_conMgr != NULL) {
-		m_conMgr->attachTransport(transport);
-	}
-}
 
 /**
  * Does this command need to be transfered to the other game clients?
@@ -899,23 +876,6 @@ void Network::sendChat(UnicodeString text, Int playerMask) {
  */
 void Network::sendDisconnectChat(UnicodeString text) {
 	m_conMgr->sendDisconnectChat(text);
-}
-
-// send a file.  woohoo.
-void Network::sendFile(AsciiString path, UnsignedByte playerMask, UnsignedShort commandID)
-{
-	m_conMgr->sendFile(path, playerMask, commandID);
-}
-
-// send a file.  woohoo.
-UnsignedShort Network::sendFileAnnounce(AsciiString path, UnsignedByte playerMask)
-{
-	return m_conMgr->sendFileAnnounce(path, playerMask);
-}
-
-Int Network::getFileTransferProgress(Int playerID, AsciiString path)
-{
-	return m_conMgr->getFileTransferProgress(playerID, path);
 }
 
 Bool Network::areAllQueuesEmpty(void)

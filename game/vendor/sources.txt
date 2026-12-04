@@ -1,0 +1,76 @@
+# Generals: the C files of the bundled libraries, built by play.sh (and play.bat) from game/vendor:
+#   $CXX -x c -std=c11 -O2 -fstack-protector-strong -w <options on the line> -c <file>
+# One file per line: <path relative to game/vendor> [compiler options]. Options are split on
+# spaces with no quoting, so none may contain spaces or quotes. Versions: see VERSIONS.md.
+
+# Monocypher: X25519, ChaCha20-Poly1305, BLAKE2b
+monocypher/monocypher.c
+
+# libsecp256k1 (single translation unit + precomputed tables), modules ecdh, extrakeys, schnorrsig
+secp256k1/src/secp256k1.c -Isecp256k1/src -DENABLE_MODULE_ECDH=1 -DENABLE_MODULE_EXTRAKEYS=1 -DENABLE_MODULE_SCHNORRSIG=1
+secp256k1/src/precomputed_ecmult.c -Isecp256k1/src
+secp256k1/src/precomputed_ecmult_gen.c -Isecp256k1/src
+
+# Mbed TLS 3.6 LTS with the game's configuration: mbedtls-config/mbedtls/mbedtls_config.h is found
+# before the upstream file because mbedtls-config comes first on the include path (all files here and
+# every C++ file that includes Mbed TLS headers: see VERSIONS.md); all library files the build
+# needs on any platform are listed (aesni.c is empty on ARM, aesce.c on x86)
+mbedtls/library/aes.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/aesce.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/aesni.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/asn1parse.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/asn1write.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/base64.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/bignum.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/bignum_core.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/chacha20.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/chachapoly.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/cipher.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/cipher_wrap.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/constant_time.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ctr_drbg.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ecdh.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ecdsa.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ecp.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ecp_curves.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/entropy.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/entropy_poll.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/error.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/gcm.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/hkdf.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/md.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/oid.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/pem.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/pk.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/pk_ecc.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/pk_wrap.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/pkparse.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/platform.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/platform_util.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/poly1305.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_aead.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_cipher.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_client.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_driver_wrappers_no_static.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_ecp.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_hash.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_mac.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_random.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_rsa.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_crypto_slot_management.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/psa_util.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/rsa.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/rsa_alt_helpers.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/sha256.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/sha512.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_ciphersuites.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_client.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_msg.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_tls.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_tls12_client.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_tls13_client.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_tls13_generic.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/ssl_tls13_keys.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/x509.c -Imbedtls-config -Imbedtls/include -Imbedtls/library
+mbedtls/library/x509_crt.c -Imbedtls-config -Imbedtls/include -Imbedtls/library

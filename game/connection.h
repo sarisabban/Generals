@@ -40,8 +40,6 @@
 
 #include "netcommandlist.h"
 #include "user.h"
-#include "transport.h"
-#include "netpacket.h"
 
 #define CONNECTION_LATENCY_HISTORY_LENGTH 200
 
@@ -61,7 +59,7 @@ public:
 
 	Bool allCommandsReady(UnsignedInt frame);
 	Bool isQueueEmpty();
-	void attachTransport(Transport *transport);
+	void setSlot(Int slot) { m_slot = slot; }	///< PORT: the player this connection goes to (online play)
 	void setUser(User *user);
 	User *getUser();
 	void setFrameGrouping(time_t frameGrouping);
@@ -89,7 +87,7 @@ protected:
 	Bool m_isQuitting;
 	UnsignedInt m_quitTime;
 
-	Transport *m_transport;
+	Int m_slot;
 	User *m_user;
 
 	NetCommandList *m_netCommandList;

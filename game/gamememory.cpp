@@ -1,4 +1,5 @@
 #include "compat.h"
+#include <new>
 /*
 **	Command & Conquer Generals Zero Hour(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -3160,6 +3161,34 @@ void *operator new[](size_t size)
 	return TheDynamicMemoryAllocator->allocateBytes(size, "global operator new[]");
 }
  
+//-----------------------------------------------------------------------------
+/**
+	The nothrow forms must go to the same allocator, or memory from them (the standard
+	library's temporary buffers, the online code) would later be freed by the wrong one.
+*/
+void *operator new(size_t size, const std::nothrow_t &) noexcept
+{
+	++theLinkTester;
+	preMainInitMemoryManager();
+	return TheDynamicMemoryAllocator ? TheDynamicMemoryAllocator->allocateBytes(size, "global operator new") : NULL;
+}
+void *operator new[](size_t size, const std::nothrow_t &) noexcept
+{
+	++theLinkTester;
+	preMainInitMemoryManager();
+	return TheDynamicMemoryAllocator ? TheDynamicMemoryAllocator->allocateBytes(size, "global operator new[]") : NULL;
+}
+void operator delete(void *p, const std::nothrow_t &) noexcept
+{
+	preMainInitMemoryManager();
+	if (TheDynamicMemoryAllocator) TheDynamicMemoryAllocator->freeBytes(p);
+}
+void operator delete[](void *p, const std::nothrow_t &) noexcept
+{
+	preMainInitMemoryManager();
+	if (TheDynamicMemoryAllocator) TheDynamicMemoryAllocator->freeBytes(p);
+}
+
 //-----------------------------------------------------------------------------
 /**
 	overload for global operator delete; send requests to TheDynamicMemoryAllocator.

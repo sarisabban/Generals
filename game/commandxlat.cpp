@@ -84,8 +84,6 @@
 
 #include "networkinterface.h"
 #include "gameinfo.h"
-#include "gamespyoverlay.h"
-#include "buddythread.h"
 
 #ifdef _INTERNAL
 // for occasional debugging...
@@ -3079,8 +3077,6 @@ GameMessageDisposition CommandTranslator::translateGameMessage(const GameMessage
 			{
 				ToggleDiplomacy( FALSE );
 			}
-			else if( TheShell && TheShell->isShellActive() && TheGameSpyBuddyMessageQueue)
-				GameSpyToggleOverlay(GSOVERLAY_BUDDY);
 			disp = DESTROY_MESSAGE;
 			break;
 

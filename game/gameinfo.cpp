@@ -38,12 +38,9 @@
 #include "multiplayersettings.h"
 #include "playertemplate.h"
 #include "xfer.h"
-#include "filetransfer.h"
 #include "gameinfo.h"
+#include "p2pgame.h"
 #include "threadutils.h"
-#include "stagingroomgameinfo.h"
-#include "lanapi.h"						// for testing packet size
-#include "lanapicallbacks.h"	// for testing packet size
 #include "strtok_r.h"
 
 #ifdef _INTERNAL
@@ -54,6 +51,11 @@
 
 
 GameInfo *TheGameInfo = NULL;
+GameInfo *TheP2PGame = NULL;
+UnicodeString TheP2PDesyncPlayer;
+// PORT: the longest game options string (was in the old LAN code: a LAN packet less its
+// header); it limits how much of the players' names the string holds, as before
+static const Int m_lanMaxOptionsLength = 400;
 
 // GameSlot ----------------------------------------
 
@@ -71,7 +73,6 @@ void GameSlot::reset()
 	m_startPos = -1;
 	m_playerTemplate = -1;
 	m_teamNumber = -1;
-	m_NATBehavior = FirewallHelperClass::FIREWALL_TYPE_SIMPLE;
 	m_lastFrameInGame = 0;
 	m_disconnected = FALSE;
 	m_port = 0;
@@ -207,10 +208,6 @@ void GameSlot::setState( SlotState state, UnicodeString name, UnsignedInt IP )
 		m_playerTemplate = -1;
 		m_teamNumber = -1;
 
-		if (state == SLOT_OPEN && TheGameSpyGame && TheGameSpyGame->getConstSlot(0) == this)
-		{
-			DEBUG_CRASH(("Game Is Hosed!\n"));
-		}
 	}
 	if (state == SLOT_PLAYER)
 	{
@@ -505,6 +502,35 @@ Bool GameInfo::amIHost( void ) const
 
 	return getConstSlot(0)->isPlayer(m_localIP);
 }
+
+// PORT: map file names (these were in the old file transfer code, which is gone)
+static AsciiString GetBasePathFromPath( AsciiString path )
+{
+	const char *s = path.reverseFind('\\');
+	if (s)
+	{
+		Int len = s - path.str();
+
+		AsciiString base;
+		char *buf = base.getBufferForRead(len + 1);
+		memcpy(buf, path.str(), len);
+		buf[len] = 0;
+		return buf;
+	}
+	return AsciiString::TheEmptyString;
+}
+
+static AsciiString GetFileNextToMap( AsciiString path, const char *name )
+{
+	AsciiString out;
+	out.format("%s\\%s", GetBasePathFromPath(path).str(), name);
+	return out;
+}
+
+static AsciiString GetStrFileFromMap( AsciiString path ) { return GetFileNextToMap(path, "map.str"); }
+static AsciiString GetSoloINIFromMap( AsciiString path ) { return GetFileNextToMap(path, "solo.ini"); }
+static AsciiString GetAssetUsageFromMap( AsciiString path ) { return GetFileNextToMap(path, "assetusage.txt"); }
+static AsciiString GetReadmeFromMap( AsciiString path ) { return GetFileNextToMap(path, "readme.txt"); }
 
 void GameInfo::setMap( AsciiString mapName )
 {
@@ -952,7 +978,7 @@ AsciiString GameInfoToAsciiString( const GameInfo *game )
 				(slot->hasMap()?'T':'F'),
 				slot->getColor(), slot->getPlayerTemplate(),
 				slot->getStartPos(), slot->getTeamNumber(),
-				slot->getNATBehavior() );
+				1 );	// PORT: was the slot's NAT behaviour; kept as a constant so the string format (replays) is unchanged
 			//make sure name doesn't cause overflow of m_lanMaxOptionsLength
 			int lenCur = tmp.getLength() + optionsString.getLength() + 2;  //+2 for H and trailing ;
 			int lenRem = m_lanMaxOptionsLength - lenCur;  //length remaining before overflowing
@@ -993,10 +1019,6 @@ AsciiString GameInfoToAsciiString( const GameInfo *game )
 	}
 	optionsString.concat(';');
 
-	DEBUG_ASSERTCRASH(!TheLAN || (optionsString.getLength() < m_lanMaxOptionsLength),
-		("WARNING: options string is longer than expected!  Length is %d, but max is %d!\n",
-		optionsString.getLength(), m_lanMaxOptionsLength));
-	
 	return optionsString;
 }
 
@@ -1071,6 +1093,13 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 				break;
 			}
 			mapContentsMask = grabHexInt(val.str());
+			// PORT (ONLINEPLAN 11.3): a map is a name in the game's map folders, never a path
+			// elsewhere (".." or a drive or an absolute path, from a crafted replay)
+			if (strstr(val.str(), "..") || strchr(val.str(), ':') || val.str()[2] == '\\' || val.str()[2] == '/' || val.getLength() > 200)
+			{
+				optionsOk = FALSE;
+				break;
+			}
 			AsciiString tempstr;
 			AsciiString token;
 			tempstr = val.str()+2;
@@ -1110,6 +1139,8 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 		else if (key.compare("C") == 0)
 		{
 			crc = atoi(val.str());
+			if (crc < 1) crc = 1;	// PORT (ONLINEPLAN 8.1): 0 divided by zero; below 0 turned the sync check off
+			if (crc > 100) crc = 100;
 			sawCRC = TRUE;
 		}
     else if (key.compare("SR") == 0 )
@@ -1120,6 +1151,7 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
     else if (key.compare("SC") == 0 )
     {
       UnsignedInt startingCashAmount = strtoul( val.str(), NULL, 10 );
+      if (startingCashAmount > 1000000) startingCashAmount = 1000000;	// PORT: bounded
       startingCash.init();
       startingCash.deposit( startingCashAmount, FALSE );
       sawStartingCash = TRUE;
@@ -1127,6 +1159,8 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
     else if (key.compare("EF") == 0 )
     {
       economyFactor = atoi(val.str());
+      if (economyFactor < 1) economyFactor = 1;	// PORT: bounded (GAME SPEED: 1..72)
+      if (economyFactor > 100) economyFactor = 100;
     }
     else if (key.compare("O") == 0 )
     {
@@ -1165,6 +1199,8 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 							}
 							UnicodeString name;
               				name.set(MultiByteToWideCharSingleLine(slotValue.str() +1).c_str());
+							if (name.getLength() > 32)	// PORT (ONLINEPLAN 8.1): names are short
+								while (name.getLength() > 32) name.removeLastChar();
 
 							//DEBUG_LOG(("ParseAsciiStringToGameInfo - name is %s\n", slotValue.str()+1));
 							
@@ -1293,7 +1329,8 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 							newSlot[i].setTeamNumber(team);
 							//DEBUG_LOG(("ParseAsciiStringToGameInfo - team number is %d\n", team));
 
-							// Read the NAT behavior
+							// PORT: the slot's NAT behaviour used to follow; it is no longer used, but the
+							// field is still written (as 1) and read so the string format is unchanged
 							slotValue = strtok_r(NULL, ",",&slotPos);
 							if (slotValue.isEmpty())
 							{
@@ -1301,15 +1338,6 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 								DEBUG_LOG(("ParseAsciiStringToGameInfo - NAT behavior is empty, quitting\n"));
 								break;
 							}
-							FirewallHelperClass::FirewallBehaviorType NATType = (FirewallHelperClass::FirewallBehaviorType)atoi(slotValue.str());
-							if ((NATType < FirewallHelperClass::FIREWALL_MIN) ||
-									(NATType > FirewallHelperClass::FIREWALL_MAX)) {
-								optionsOk = false;
-								DEBUG_LOG(("ParseAsciiStringToGameInfo - NAT behavior is invalid, quitting\n"));
-								break;
-							}
-							newSlot[i].setNATBehavior(NATType);
-							DEBUG_LOG(("ParseAsciiStringToGameInfo - NAT behavior is %X\n", NATType));
 						}// case 'H':
 						break;
 						case 'C':
@@ -1405,7 +1433,7 @@ Bool ParseAsciiStringToGameInfo(GameInfo *game, AsciiString options)
 							}
 							for (Int j=0; j<i; ++j)
 							{
-								if (startPos >= 0 && startPos == newSlot[i].getStartPos())
+								if (startPos >= 0 && startPos == newSlot[j].getStartPos())	// PORT: compared slot i with itself
 								{
 									isStartPosBad = TRUE; // can't have multiple people using the same start pos
 								}

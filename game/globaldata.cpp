@@ -56,7 +56,6 @@
 #include "color.h"
 #include "terrainvisual.h"
 
-#include "firewallhelper.h"
 
 // PUBLIC DATA ////////////////////////////////////////////////////////////////////////////////////
 GlobalData* TheWritableGlobalData = NULL;				///< The global data singleton
@@ -67,6 +66,12 @@ GlobalData* GlobalData::m_theOriginal = NULL;
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // PRIVATE DATA ///////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////
+// PORT: reads and ignores the value of a setting that is no longer used
+static void parseIgnoredValue( INI *ini, void * /*instance*/, void * /*store*/, const void * /*userData*/ )
+{
+	ini->getNextToken();
+}
+
 /*static*/ const FieldParse GlobalData::s_GlobalDataFieldParseTable[] = 
 {
 	{ "Windowed",									INI::parseBool,				NULL,			offsetof( GlobalData, m_windowed ) },
@@ -425,9 +430,10 @@ GlobalData* GlobalData::m_theOriginal = NULL;
 	{ "ShellMapOn",									INI::parseBool,				NULL,			offsetof( GlobalData, m_shellMapOn ) },
 	{	"PlayIntro",									INI::parseBool,				NULL,			offsetof( GlobalData, m_playIntro ) },
 
-	{ "FirewallBehavior",						INI::parseInt,				NULL,			offsetof( GlobalData, m_firewallBehavior ) },
-	{ "FirewallPortOverride",				INI::parseInt,				NULL,			offsetof( GlobalData, m_firewallPortOverride ) },
-	{	"FirewallPortAllocationDelta",INI::parseInt,				NULL,			offsetof( GlobalData, m_firewallPortAllocationDelta) },
+	// PORT: the old NAT/firewall settings are no longer used; still accepted in GameData.ini
+	{ "FirewallBehavior",						parseIgnoredValue,		NULL,			0 },
+	{ "FirewallPortOverride",				parseIgnoredValue,		NULL,			0 },
+	{	"FirewallPortAllocationDelta",parseIgnoredValue,		NULL,			0 },
 
 	{	"GroupSelectMinSelectSize",		INI::parseInt,				NULL,			offsetof( GlobalData, m_groupSelectMinSelectSize ) },
 	{	"GroupSelectVolumeBase",			INI::parseReal,				NULL,			offsetof( GlobalData, m_groupSelectVolumeBase ) },
@@ -843,7 +849,6 @@ GlobalData::GlobalData()
 
 	m_netMinPlayers = 1; // allowing sandbox mode
 
-	m_defaultIP = 0;
 
 	m_BuildSpeed = 0.0f;
 	m_MinDistFromEdgeOfMapForBuild = 0.0f;
@@ -913,10 +918,6 @@ GlobalData::GlobalData()
 
 //	m_languageFilterPref = false;
 	m_languageFilterPref = true;
-	m_firewallBehavior = FirewallHelperClass::FIREWALL_TYPE_UNKNOWN;
-	m_firewallSendDelay = FALSE;
-	m_firewallPortOverride = 0;
-	m_firewallPortAllocationDelta = 0;
 	m_loadScreenDemo = FALSE;
 	m_disableRender = false;
 	
@@ -1218,11 +1219,6 @@ void GlobalData::parseGameDataDefinition( INI* ini )
 	TheWritableGlobalData->m_clientRetaliationModeEnabled = optionPref.getRetaliationModeEnabled();
 	TheWritableGlobalData->m_doubleClickAttackMove = optionPref.getDoubleClickAttackMoveEnabled();
 	TheWritableGlobalData->m_keyboardScrollFactor = optionPref.getScrollFactor();
-	TheWritableGlobalData->m_defaultIP = optionPref.getLANIPAddress();
-	TheWritableGlobalData->m_firewallSendDelay = optionPref.getSendDelay();
-	TheWritableGlobalData->m_firewallBehavior = optionPref.getFirewallBehavior();
-	TheWritableGlobalData->m_firewallPortAllocationDelta = optionPref.getFirewallPortAllocationDelta();
-	TheWritableGlobalData->m_firewallPortOverride = optionPref.getFirewallPortOverride();
 	
 	TheWritableGlobalData->m_saveCameraInReplay = optionPref.saveCameraInReplays();
 	TheWritableGlobalData->m_useCameraInReplay = optionPref.useCameraInReplays();
