@@ -80,6 +80,7 @@ static struct State {
 	std::string replayName, saveAs;
 } g;
 
+static bool powerRefused(const Object *src, const SpecialPowerTemplate *sp, const Coord3D &pos, const Object *target, UnsignedInt options);
 enum { PSEUDO_WAYPOINT = 1, PSEUDO_FIREHERE = 2 };
 static int g_pseudo = 0;	// a unit command waiting for a place
 
@@ -369,6 +370,15 @@ static bool hasModule(const Object *o, const char *name)
 	return false;
 }
 
+// can a rally point be set there? The game refuses (silently) a place nobody could walk to from the building
+static bool rallyReachable(const Object *b, const Coord3D &pos)
+{
+	if (!TheAI || !TheLocomotorStore) return true;
+	LocomotorSet ls;
+	ls.addLocomotor(TheLocomotorStore->findLocomotorTemplate(NAMEKEY("BasicHumanLocomotor")));
+	return TheAI->pathfinder()->clientSafeQuickDoesPathExist(ls, b->getPosition(), &pos);
+}
+
 // Enter: what a right click would do at the cursor
 static void smartOrder()
 {
@@ -380,6 +390,7 @@ static void smartOrder()
 	// a building of ours: its rally point
 	if (objs.size() == 1 && lead->isKindOf(KINDOF_STRUCTURE)) {
 		if (lead->getProductionUpdateInterface() || lead->isKindOf(KINDOF_FS_FACTORY)) {
+			if (!rallyReachable(lead, pos)) { note("No way to get there from it: choose an open place.", AMBER); return; }
 			GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_SET_RALLY_POINT);
 			m->appendObjectIDArgument(lead->getID());
 			m->appendLocationArgument(pos);
@@ -621,7 +632,8 @@ static bool available(const CommandButton *b, Object *owner, std::string *why = 
 			const int st = upgradeState(u, owner);
 			if (st == 2) { if (why) *why = upgradeName(u) + " is done: it works by itself, nothing to use."; return false; }
 			if (st == 0 && u->getUpgradeType() == UPGRADE_TYPE_OBJECT) {	// add-ons: one at a time
-				static const char *const GROUPS[][3] = {{"Upgrade_WestBattleDrone", "Upgrade_WestScoutDrone", ""}, {"Upgrade_EastGatlingAddon", "Upgrade_EastBunkerAddon", "Upgrade_EastSpeakerAddon"}};
+				static const char *const GROUPS[][3] = {{"Upgrade_WestBattleDrone", "Upgrade_WestScoutDrone", ""}, {"Upgrade_EastGatlingAddon", "Upgrade_EastBunkerAddon", "Upgrade_EastSpeakerAddon"},
+					{"Upgrade_EastHelixGatlingAddon", "Upgrade_EastHelixBunkerAddon", "Upgrade_EastHelixSpeakerAddon"}};
 				const std::string me(u->getUpgradeName().str());
 				for (auto &grp : GROUPS) {
 					bool in = false;
@@ -633,6 +645,8 @@ static bool available(const CommandButton *b, Object *owner, std::string *why = 
 						if (o && upgradeState(o, owner)) { if (why) *why = "It has the " + upgradeName(o) + " (one at a time)."; return false; }
 					}
 				}
+				// any other choice that rules it out (the game would not research it: ConflictsWith)
+				if (!owner->affectedByUpgrade(u)) { if (why) *why = "It can't have " + upgradeName(u) + " (another choice it has rules it out)."; return false; }
 			}
 			if (st == 1) { if (why) *why = upgradeName(u) + " is being researched (the blue bar)."; return false; }
 			static const char *const NEEDS[][2] = {{"Upgrade_EastSatellite2", "Upgrade_EastSatellite1"}, {"Upgrade_ResistanceAnthraxGamma", "Upgrade_ResistanceAnthraxBeta"}};	// (the second level after the first)
@@ -646,7 +660,12 @@ static bool available(const CommandButton *b, Object *owner, std::string *why = 
 		}
 		case GUI_COMMAND_EVACUATE: {
 			const ContainModuleInterface *c = owner->getContain();
-			if (!c || c->getContainCount() == 0) { if (why) *why = "Nobody is inside. Put infantry in: select them, cursor on it, Enter."; return false; }
+			int riders = c ? (int)c->getContainCount() : 0;
+			if (const ContainedItemsList *items = c ? c->getContainedItemsList() : NULL) {	// (an add-on riding on top is not someone who can get out)
+				riders = 0;
+				for (const Object *r : *items) if (r && !r->isKindOf(KINDOF_PORTABLE_STRUCTURE)) ++riders;
+			}
+			if (riders == 0) { if (why) *why = "Nobody is inside. Put infantry in: select them, cursor on it, Enter."; return false; }
 			return true;
 		}
 		case GUI_COMMAND_SPECIAL_POWER: {
@@ -685,6 +704,16 @@ static void giveCommand(const CommandButton *b, Object *owner)
 		case GUI_COMMAND_UNIT_BUILD: {
 			ProductionUpdateInterface *pu = owner->getProductionUpdateInterface();
 			if (!pu) return;
+			// a unit allowed once at a time (a hero): an order sent this frame is not in any queue yet
+			static const ThingTemplate *s_limitedSent = NULL;
+			static UnsignedInt s_limitedFrame = 0;
+			if (b->getThingTemplate()->getMaxSimultaneousOfType() > 0) {
+				if (s_limitedSent && s_limitedSent->isEquivalentTo(b->getThingTemplate()) && s_limitedFrame == TheGameLogic->getFrame()) {
+					note("You have as many as are allowed.", AMBER);
+					return;
+				}
+				s_limitedSent = b->getThingTemplate(); s_limitedFrame = TheGameLogic->getFrame();
+			}
 			sendSelection({owner});
 			GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_QUEUE_UNIT_CREATE);
 			m->appendIntegerArgument(b->getThingTemplate()->getTemplateID());
@@ -796,6 +825,7 @@ static void placeHere()
 			break;
 		}
 		case GUI_COMMAND_SET_RALLY_POINT: {
+			if (!rallyReachable(objs[0], pos)) { note("No way to get there from it: choose an open place.", AMBER); return; }	// (stay: Esc cancels)
 			GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_SET_RALLY_POINT);
 			m->appendObjectIDArgument(objs[0]->getID());
 			m->appendLocationArgument(pos);
@@ -827,6 +857,7 @@ static void placeHere()
 				note("Not on that: choose " + std::string(b->getOptions() & NEED_TARGET_NEUTRAL_OBJECT ? "an enemy or neutral building." : "an enemy."), AMBER);
 				return;
 			}
+			if (powerRefused(objs[0], b->getSpecialPowerTemplate(), pos, t, b->getOptions())) return;
 			GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_DO_SPECIAL_POWER_AT_OBJECT);
 			m->appendIntegerArgument(b->getSpecialPowerTemplate()->getID());
 			m->appendObjectIDArgument(t->getID());
@@ -1254,6 +1285,19 @@ static void actPower(int i)
 	note(pw.name + ": where? Move the cursor, Enter, or Esc to cancel.", G2);
 }
 
+// would the game do this power there (at that thing)? If not, why, said; the aim stays (Esc cancels)
+static bool powerRefused(const Object *src, const SpecialPowerTemplate *sp, const Coord3D &pos, const Object *target, UnsignedInt options)
+{
+	if (!src || !sp || !TheActionManager) return false;
+	const Bool ok = target ? TheActionManager->canDoSpecialPowerAtObject(src, target, CMD_FROM_PLAYER, sp, options, TRUE)
+		: TheActionManager->canDoSpecialPowerAtLocation(src, &pos, CMD_FROM_PLAYER, sp, NULL, options, TRUE);
+	if (ok) return false;
+	if (shroudAt(target ? target->getPosition()->x : pos.x, target ? target->getPosition()->y : pos.y) == CELLSHROUD_SHROUDED)
+		note("You haven't seen that place yet: this needs sight there (scout it first; fog is fine).", AMBER);
+	else note(target ? "It can't be used on that." : "It can't be used there.", AMBER);
+	return true;
+}
+
 static void firePower()
 {
 	Player *p = me();
@@ -1263,6 +1307,7 @@ static void firePower()
 			const Real dx = pos.x - from->getPosition()->x, dy = pos.y - from->getPosition()->y;
 			if (dx * dx + dy * dy > 250.0f * 250.0f) { note("Too far: choose a place near the " + objName(from->getTemplate()) + ".", AMBER); return; }
 		}
+		if (powerRefused(from, g.pendingPower, pos, NULL, 0)) return;
 		GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_DO_SPECIAL_POWER_AT_LOCATION);
 		m->appendIntegerArgument(g.pendingPower->getID());
 		m->appendLocationArgument(pos);
@@ -1288,6 +1333,7 @@ static void firePower()
 		if (pw.sp->getSpecialPowerType() == SPECIAL_CASH_HACK) {	// at an enemy building
 			Object *t = objectAt(g.curX, g.curY);
 			if (!t || !isEnemy(t) || !t->isKindOf(KINDOF_CASH_GENERATOR)) { note("Choose an enemy supply building (where its money is kept).", AMBER); return; }
+			if (powerRefused(src, pw.sp, pos, t, 0)) return;
 			GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_DO_SPECIAL_POWER_AT_OBJECT);
 			m->appendIntegerArgument(pw.sp->getID());
 			m->appendObjectIDArgument(t->getID());
@@ -1296,7 +1342,8 @@ static void firePower()
 			note(pw.name + ": " + objName(t->getTemplate()) + ".", G1);
 			break;
 		}
-		if (pw.sp->getSpecialPowerType() == SPECIAL_SPECTRE_GUNSHIP) {	// steerable for a while
+		if (powerRefused(src, pw.sp, pos, NULL, 0)) return;
+		if (src->findSpecialPowerWithOverridableDestination(pw.sp->getSpecialPowerType())) {	// steerable for a while (a gunship)
 			g.steerFrom = src->getID(); g.steerType = SPECIAL_SPECTRE_GUNSHIP; g.steerUntil = TheGameLogic->getFrame() + 30 * LOGICFRAMES_PER_SECOND;
 			g.steerX = pos.x; g.steerY = pos.y;
 		}

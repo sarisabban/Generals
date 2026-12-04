@@ -312,7 +312,10 @@ void OverlordContain::addToContain( Object *obj )
 void OverlordContain::removeFromContain( Object *obj, Bool exposeStealthUnits )
 {
 	// Do you mean me the Overlord, or my behavior of passing stuff on to my passengers?
-	if( getRedirectedContain() == NULL )
+	// PORT: the add-on itself (the one thing in my own list) is always removed from my list. It was
+	// passed on to the add-on's own list, which refused it ("not contained by me"): an add-on
+	// destroyed before the tank stayed in the tank's list, and the tank's death then crashed on it.
+	if( getRedirectedContain() == NULL || obj->getContainedBy() == getObject() )
 	{
 		TransportContain::removeFromContain( obj, exposeStealthUnits );
 		return;

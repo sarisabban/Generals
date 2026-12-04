@@ -654,10 +654,14 @@ UpdateSleepTime DumbProjectileBehavior::update()
       //long, blurry projectile graphics which look badly oriented on step 0 of the flight path
       // so lets orient it the same as if it were on frame 1!
     {
-		  Coord3D prevPos = m_flightPath[0];
-		  Coord3D curPos = m_flightPath[1];
+		  // PORT: a shot at something right next to it has a path of one point: there is no [1]
+		  // (the original read past the end of the path). Its direction is then start to end.
+		  Coord3D prevPos = m_flightPath.size() >= 2 ? m_flightPath[0] : m_flightPathStart;
+		  Coord3D curPos = m_flightPath.size() >= 2 ? m_flightPath[1] : m_flightPathEnd;
 
 		  Vector3 curDir(curPos.x - prevPos.x, curPos.y - prevPos.y, curPos.z - prevPos.z);
+		  if (curDir.Length2() < 1e-6f)
+			  curDir.Set(1.0f, 0.0f, 0.0f);	// (start and end the same place: any direction)
 		  curDir.Normalize();	// buildTransformMatrix wants it this way
       Matrix3D orientMtx;
 		  orientMtx.buildTransformMatrix(Vector3(flightStep.x, flightStep.y, flightStep.z), curDir);

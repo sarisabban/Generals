@@ -424,6 +424,7 @@ static void drawLobby(int y, int W0, int H0)
 	const int gw = std::max(40, (W0 - 12) * 3 / 5), pwx = 8 + gw + 2, pw = W0 - 6 - pwx;
 	text(8, y, "GAMES", p.row == 3 ? G1 : DIM, BG);
 	text(pwx, y, "PLAYERS ONLINE", DIM, BG);
+	text(pwx + 15, y, std::to_string(s_snap.players.size() + 1), G1, BG);	// (everyone seen online, you included)
 	++y;
 	const std::vector<Online::GameEntry> games = listedGames();
 	if (s_gameSel >= (int)games.size()) s_gameSel = std::max(0, (int)games.size() - 1);

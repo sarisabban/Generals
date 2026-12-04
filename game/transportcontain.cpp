@@ -537,13 +537,16 @@ void TransportContain::unreserveDoorForExit( ExitDoorType exitDoor )
 void TransportContain::killRidersWhoAreNotFreeToExit()
 {
 	const TransportContainModuleData* d = getTransportContainModuleData();
-	ContainedItemsList::const_iterator it = getContainList().begin();
-	while( it != getContainList().end() )
+	// PORT: the riders listed first and looked up again: a death can take others out of the list
+	// (the old code kept an iterator to the next one across the death)
+	std::vector<ObjectID> ids;
+	for( ContainedItemsList::const_iterator it = getContainList().begin(); it != getContainList().end(); ++it )
+		ids.push_back( (*it)->getID() );
+	for( size_t k = 0; k < ids.size(); ++k )
 	{
-		// get the object
-		Object *obj = *it;
-		// increment the iterator, since death will pull this guy from the list somewhere else
-		++it;
+		Object *obj = TheGameLogic->findObjectByID( ids[k] );
+		if( obj == NULL || obj->isDestroyed() )
+			continue;
 
 		if (!isSpecificRiderFreeToExit(obj)) // only TransportContain has a meaningful failure for isFreeToExit
 		{

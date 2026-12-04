@@ -31,6 +31,7 @@
 #include "terrainvisual.h"
 #include "gamelogic.h"
 #include "object.h"
+#include "actionmanager.h"
 #include "polygontrigger.h"
 #include "terrainlogic.h"
 #include "gameinfo.h"
@@ -83,6 +84,9 @@
 #include <array>
 #include "physicsupdate.h"
 #include "ai.h"
+#include "aipathfind.h"
+#include "locomotor.h"
+#include "locomotorset.h"
 #include "scorekeeper.h"
 #include <math.h>
 

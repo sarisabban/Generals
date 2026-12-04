@@ -451,6 +451,11 @@ void OpenContain::killAllContained( void )
 	    rider->onRemovedFrom( getObject() );
       rider->kill();
 
+			// PORT: the kill can take others out of this list (as in harmAndForceExitAllContained, patch
+			// 1.03): start again from the front rather than follow an iterator that may now be stale.
+			// (each pass has already taken one rider off the list: this ends)
+			it = m_containList.begin();
+
     }
     else
       ++it;
@@ -1446,17 +1451,18 @@ void OpenContain::processDamageToContained(Real percentDamage)
 	const ContainedItemsList* items = getContainedItemsList();
 	if( items )
 	{
-		ContainedItemsList::const_iterator it;
-		it = items->begin();
+		// PORT: the occupants are listed first and looked up again one by one. Damage to one can
+		// remove another from the list (a dying add-on takes its passengers with it), and the old
+		// code then followed a stale iterator into a deleted object (a crash, seen in play).
+		std::vector<ObjectID> ids;
+		for( ContainedItemsList::const_iterator it = items->begin(); it != items->end(); ++it )
+			ids.push_back( (*it)->getID() );
 
-		while( it != items->end() )
+		for( size_t k = 0; k < ids.size(); ++k )
 		{
-			Object *object = *it;
-
-			//Advance to the next iterator before we apply the damage.
-			//It's possible that the damage will kill the unit and foobar
-			//the iterator list.
-			++it;
+			Object *object = TheGameLogic->findObjectByID( ids[k] );
+			if( object == NULL || object->isDestroyed() )
+				continue;	// (gone meanwhile)
 
 			//Calculate the damage to be inflicted on each unit.
 			Real damage = object->getBodyModule()->getMaxHealth() * percentDamage;

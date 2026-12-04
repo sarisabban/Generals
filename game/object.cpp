@@ -1743,6 +1743,13 @@ void Object::reactToTurretChange( WhichTurretType turret, Real oldRotation, Real
 void Object::reactToTransformChange(const Matrix3D* oldMtx, const Coord3D* oldPos, Real oldAngle)
 {
 	//USE_PERF_TIMER(Object_reactToTransformChange)
+
+	// PORT: a destroyed object (deleted at the end of this frame) can still be moved along by the
+	// container it was in (a supply convoy's emptied crate): its partition data and drawable are
+	// being torn down, and touching them crashed. It is leaving the game: nothing to update.
+	if (isDestroyed())
+		return;
+
 	if(_isnan(getPosition()->x) || _isnan(getPosition()->y) || _isnan(getPosition()->z)) {
 		DEBUG_CRASH(("Object pos is nan."));
 		TheGameLogic->destroyObject(this);

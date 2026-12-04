@@ -481,6 +481,12 @@ void ParachuteContain::onRemoving( Object *rider )
 	rider->clearDisabled( DISABLED_HELD );
 	rider->clearStatus( MAKE_OBJECT_STATUS_MASK( OBJECT_STATUS_PARACHUTING ) );
 
+	// PORT: the rider is being deleted (the game is being cleared: leaving a match with a parachute
+	// in the air): no landing, no orders, no "landed on impassable ground" kill. That kill ran its
+	// death effects on a game that was already half torn down and crashed.
+	if( rider->isDestroyed() )
+		return;
+
 	// mark parachute as "no-collisions"... it is just ephemeral at this point,
 	// and having the chute collide with the soldier (and both bounce apart) is
 	// just dumb-lookin'...

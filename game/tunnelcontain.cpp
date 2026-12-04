@@ -159,9 +159,11 @@ void TunnelContain::killAllContained( void )
 	while( it != (*fullList).end() )
 	{
 		obj = *it;
-		it++;
 		removeFromContain( obj, true );
     obj->kill();
+		// PORT: as in harmAndForceExitAllContained (patch 1.01): a death can take others out of the
+		// list, so start again from the front (this one is already off the list: it ends)
+		it = (*fullList).begin();
 	}
 }
 //-------------------------------------------------------------------------------------------------
