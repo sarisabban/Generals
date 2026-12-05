@@ -401,8 +401,18 @@ void ActiveBody::attemptDamage( DamageInfo *damageInfo )
 				{
 
 					AIUpdateInterface *ai = obj->getAI();
+					const ContainedItemsList *riders = contain->getContainedItemsList();
+					Object *rider = (riders && !riders->empty()) ? riders->front() : NULL;
 
-					if( ai->isMoving() )
+					// (no rider aboard, or no AI: there is no pilot to remove, so it is just destroyed;
+					// taking the first rider of an empty list crashed here)
+					if( ai == NULL || rider == NULL || rider->isEffectivelyDead() )
+					{
+						if (damager)
+							damager->scoreTheKill( obj );
+						obj->kill();
+					}
+					else if( ai->isMoving() )
 					{
 						//Bike is moving, so just blow it up instead.
 						if (damager)
@@ -412,7 +422,6 @@ void ActiveBody::attemptDamage( DamageInfo *damageInfo )
 					else
 					{
 						//Removing the rider will scuttle the bike.
-						Object *rider = *(contain->getContainedItemsList()->begin());
 						ai->aiEvacuateInstantly( TRUE, CMD_FROM_AI );
 
 						//Kill the rider.
