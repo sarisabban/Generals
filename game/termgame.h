@@ -78,6 +78,12 @@ static struct State {
 	int endChoice = 0;			// 0 save the replay, 1 continue
 	bool naming = false;		// typing the replay's name
 	std::string replayName, saveAs;
+	// online
+	std::string endWhy;				// why it ended (who left), under VICTORY / DEFEAT
+	bool neutral = false;			// ended with no winner (the games went out of step): MATCH ENDED
+	std::vector<std::string> left;	// the players who left the match (they lost)
+	std::string request;			// hosting: a request to watch, shown at the top until answered
+	int requestAnswer = 0;			// A: 1 (accept), D: -1 (decline); taken by termonline.h
 } g;
 
 static bool powerRefused(const Object *src, const SpecialPowerTemplate *sp, const Coord3D &pos, const Object *target, UnsignedInt options);
@@ -931,6 +937,37 @@ static void cancelLastProduction()
 // ------------------------------------------------------------------------------------------------
 // the game's life: start, the end, leaving
 // ------------------------------------------------------------------------------------------------
+static void endGame(bool victory);
+
+/// Online: a player left the match (they lose; the host has the engine destroy their side).
+static void playerLeft(const std::string &name)
+{
+	g.left.push_back(name);
+	note(name + " left the game: they lose.", AMBER);
+}
+
+/// Online: the match can't go on (the host left): over now, won or lost, and why.
+static void endNow(bool victory, const std::string &why)
+{
+	if (g.ended) return;
+	g.endWhy = why;
+	endGame(victory);
+}
+
+/// Online: the match can't go on and nobody won (the computers' games went out of step).
+static void endNeutral(const std::string &why)
+{
+	if (g.ended) return;
+	g.endWhy = why;
+	g.neutral = true;
+	endGame(false);
+}
+
+/// Online, hosting: a request to watch, shown at the top of the map until answered (empty: none).
+static void setRequest(const std::string &text) { g.request = text; }
+/// The answer to it (A: 1, D: -1, else 0), once.
+static int takeRequestAnswer() { const int a = g.requestAnswer; g.requestAnswer = 0; return a; }
+
 static void begin()
 {
 	g = State();
@@ -1213,27 +1250,36 @@ static void update()
 		g.queues.swap(queues);
 	}
 	if (!g.ended && TheVictoryConditions) {
-		if (TheVictoryConditions->isLocalAlliedVictory()) { g.ended = true; g.victory = true; }
-		else if (TheVictoryConditions->isLocalAlliedDefeat()) { g.ended = true; g.victory = false; }
-		if (g.ended) {
-			g.menu = false; g.mode = MODE_NONE; g.endFrame = Term::frame(); g.endChoice = 0; g.naming = false;
-			// the replay's name to suggest: the map and the time
-			std::string map = "Battle";
-			if (TheMapCache) {
-				AsciiString m = TheGlobalData->m_mapName;
-				m.toLower();
-				if (const MapMetaData *md = TheMapCache->findMap(m)) {
-					map = toUtf8(md->m_displayName);
-					const size_t k = map.rfind(" (");
-					if (k != std::string::npos) map.resize(k);
-				}
-			}
-			time_t now = time(NULL);
-			char t[32];
-			strftime(t, sizeof(t), " %Y-%m-%d %H%M", localtime(&now));
-			g.replayName = map + t + (g.victory ? " won" : " lost");
+		if (TheVictoryConditions->isLocalAlliedVictory()) endGame(true);
+		else if (TheVictoryConditions->isLocalAlliedDefeat()) endGame(false);
+	}
+}
+
+/// The game is over (won or lost): the end panel. (Online, when players left: who, under the title.)
+static void endGame(bool victory)
+{
+	if (g.ended) return;
+	g.ended = true; g.victory = victory;
+	if (g.endWhy.empty() && !g.left.empty() && victory) {	// (who left: why we won; not why we lost)
+		for (size_t i = 0; i < g.left.size(); ++i) g.endWhy += (i ? (i + 1 == g.left.size() ? " and " : ", ") : "") + g.left[i];
+		g.endWhy += " left the game.";
+	}
+	g.menu = false; g.mode = MODE_NONE; g.endFrame = Term::frame(); g.endChoice = 0; g.naming = false;
+	// the replay's name to suggest: the map and the time
+	std::string map = "Battle";
+	if (TheMapCache) {
+		AsciiString m = TheGlobalData->m_mapName;
+		m.toLower();
+		if (const MapMetaData *md = TheMapCache->findMap(m)) {
+			map = toUtf8(md->m_displayName);
+			const size_t k = map.rfind(" (");
+			if (k != std::string::npos) map.resize(k);
 		}
 	}
+	time_t now = time(NULL);
+	char t[32];
+	strftime(t, sizeof(t), " %Y-%m-%d %H%M", localtime(&now));
+	g.replayName = map + t + (g.victory ? " won" : " lost");
 }
 
 static uint8_t healthColor(Real f) { return f > 0.6f ? 40 : f > 0.3f ? 214 : 196; }
@@ -1564,6 +1610,10 @@ static std::vector<Object *> ownBuildings()
 static void key(int k)
 {
 	if (!g.started) { if (k == KEY_ESC) leave(); return; }
+	if (!g.request.empty() && (k == 'a' || k == 'A' || k == 'd' || k == 'D')) {	// (online: someone asks to watch)
+		g.requestAnswer = k == 'a' || k == 'A' ? 1 : -1;
+		return;
+	}
 	if (g.ended) {
 		if (Term::frame() < g.endFrame + 45) return;	// (keys still pressed for the battle do not choose)
 		if (g.naming) {
@@ -2420,8 +2470,14 @@ static void drawMap()
 		const char32_t ch = u && u->ch != U' ' && !isBraille(u->ch) ? u->ch : (g.mode == MODE_TARGET ? U'◎' : U'+');
 		put(cxs, cys, ch, MAPBG, (Term::frame() / 8) % 2 ? G1 : 250, BOLD);
 	}
-	// messages at the top of the map (the map shows behind the words)
+	// messages at the top of the map (the map shows behind the words); first, a request to watch
 	int ny = 1;
+	if (!g.request.empty()) {
+		const std::string t = " " + g.request + " ";
+		const int tx = L + (R - L - utf8Length(t)) / 2;
+		for (int i = 0; i < utf8Length(t); ++i) put(tx + i, ny, (char32_t)(unsigned char)t[i], G1, MAPBG, BOLD);
+		++ny;
+	}
 	for (auto it = g.notes.begin(); it != g.notes.end();) {
 		if (it->until < Term::frame()) { it = g.notes.erase(it); continue; }
 		const std::string t = " " + it->text + " ";
@@ -2827,14 +2883,15 @@ static void drawEnd()
 		if (armyName(pl) == "Observer") continue;
 		players.push_back(pl);
 	}
-	const int w = std::min(width() - 2, 112), h = 13 + (int)players.size(), x = (width() - w) / 2, y = std::max(1, (mapRows() - h) / 2 + 1);
+	const int w = std::min(width() - 2, 116), h = 13 + (int)players.size(), x = (width() - w) / 2, y = std::max(1, (mapRows() - h) / 2 + 1);
 	fill(x, y, w, h, U' ', TEXT, BAR);
 	box(x, y, w, h, g.victory ? G1 : AMBER, BAR);
-	centerIn(x, w, y + 1, g.victory ? "V I C T O R Y" : "D E F E A T", g.victory ? G1 : AMBER);
+	centerIn(x, w, y + 1, g.neutral ? "M A T C H   E N D E D" : g.victory ? "V I C T O R Y" : "D E F E A T", g.victory ? G1 : AMBER, BAR);
 	char t[200];
 	const UnsignedInt secs = TheGameLogic->getFrame() / LOGICFRAMES_PER_SECOND;
 	snprintf(t, sizeof(t), "Game time %02u:%02u:%02u", secs / 3600, (secs / 60) % 60, secs % 60);
-	centerIn(x, w, y + 2, t, DIM);
+	centerIn(x, w, y + 2, t, DIM, BAR);
+	if (!g.endWhy.empty()) centerIn(x, w, y + 3, g.endWhy, g.victory ? G1 : AMBER, BAR);
 	// columns: name, army, score, units built/lost/destroyed, buildings built/lost/destroyed, captured, money in/spent
 	const int nameW = std::max(8, w - 4 - 92);
 	snprintf(t, sizeof(t), "%-*s %-10s %7s  %-17s  %-17s  %8s  %8s %8s", nameW, "PLAYER", "ARMY", "SCORE", "UNITS made/lost/", "BUILDINGS made/", "CAPTURED", "MONEY in", "spent");
@@ -2856,7 +2913,7 @@ static void drawEnd()
 	}
 	if (p) {
 		snprintf(t, sizeof(t), "Your general: rank %d", p->getRankLevel());
-		centerIn(x, w, row + 1, t, DIM);
+		centerIn(x, w, row + 1, t, DIM, BAR);
 	}
 	const int by = y + h - 3;
 	if (g.naming) {	// the replay's name
@@ -2894,6 +2951,8 @@ static void draw()
 			std::string n = toUtf8(md->m_displayName);
 			const size_t k = n.rfind(" (");	// (without the engine's " (players)")
 			if (k != std::string::npos) n.resize(k);
+			const int watching = Online::watcherCount();	// (online: how many watch; everyone sees it)
+			if (watching >= 0) right.push_back({std::to_string(watching) + " WATCHING", DIM});
 			right.push_back({upper(n), DIM});
 		}
 	}

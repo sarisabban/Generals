@@ -3,8 +3,8 @@
 **	Licensed under GPL v3 (see LICENSE.md).
 **
 **	p2pnet.h: online play (ONLINEPLAN.md). Nothing here touches the network until the player
-**	presses GO ONLINE (goOnline()); goOffline(), leaving the PLAY ONLINE tab or the Play page,
-**	and exiting close everything at once.
+**	presses GO ONLINE (goOnline()); it stays online until GO OFFLINE (goOffline()) or the game
+**	is closed.
 **
 **	All network work runs on one online thread. The UI (termui.cpp) talks to it with the
 **	calls below and reads a copy of its state (snapshot()). During a match the engine's
@@ -40,13 +40,13 @@ struct Setup {
 	uint8_t mapHash[32] = {};	///< SHA-256 of the map file (each side checks its own copy)
 	std::string mapName;
 	uint8_t cash = 0, speed = 0, superweapons = 0;
-	uint8_t maxObservers = 0;	///< 0..4
+	uint8_t maxObservers = 0;	///< always MAX_OBSERVERS (watchers are not limited)
 	SetupSlot slots[8];
 	std::vector<std::pair<std::string, std::string>> observers;	///< name, key
 	bool operator==(const Setup &o) const;
 };
 static const uint8_t RANDOM_MAP = 255;
-static const int MAX_OBSERVERS = 4;
+static const int MAX_OBSERVERS = 120;	// (no limit is set by the host: this is only a safety ceiling, with the transport's sessions)
 
 // ---------------------------------------------------------------- state for the UI
 enum State {
@@ -63,7 +63,7 @@ enum State {
 
 struct PlayerEntry {
 	std::string name, key, fingerprint;	///< fingerprint: 16 hex digits
-	std::string status;					///< idle / hosting / in a game / watching
+	std::string status;					///< online / idle (no key for 3 minutes) / hosting / in a game / watching
 	bool known = false, newKey = false;	///< known player; a known name with another key
 };
 struct GameEntry {
@@ -72,6 +72,7 @@ struct GameEntry {
 	std::string mapName;
 	int players = 0, maxPlayers = 0, observers = 0, maxObservers = 0;
 	bool inMatch = false;
+	int64_t startedAt = 0;			///< the match's start (unix time), when inMatch
 	bool compatible = true;			///< same version and content
 	std::string version;
 };
@@ -84,7 +85,9 @@ struct Request {
 struct Snapshot {
 	State state = OFFLINE;
 	std::string message;			///< the latest status or error, for the status line
+	std::string publicIp;			///< your public IPv4 address as a STUN server saw it (empty: still asking; "unknown")
 	int relaysConnected = 0, relaysTotal = 0;
+	std::vector<std::string> relaysDown;	///< the relays not connected (their host names)
 	int clockSkewMinutes = 0;		///< non-zero: "your clock is wrong by about N minutes"
 	std::string myKey, myFingerprint;
 	std::vector<PlayerEntry> players;
@@ -95,6 +98,7 @@ struct Snapshot {
 	std::vector<Request> requests;	///< waiting for accept / decline
 	Setup setup;
 	int mySlot = -1;				///< -1: observer or not in a game
+	int watchers = 0;				///< how many watch the game now
 	bool observer = false;
 	std::vector<std::string> chat;	///< the latest lobby chat lines, sanitised
 	bool askPortMapping = false;	///< the host must answer "open a port on your router?"
@@ -104,14 +108,18 @@ struct Snapshot {
 
 /// Start online play (GO ONLINE): reads or creates the identity, starts the online thread.
 /// False (with snapshot().message) if online play can't start.
-bool goOnline(const std::string &name, bool appearOnline);
+bool goOnline(const std::string &name);
 /// GO OFFLINE: stops the thread, closes every socket, removes router mappings.
 void goOffline();
 bool isOnline();
+/// Your public IPv4 address as a STUN server saw it on going online (empty: not known yet).
+std::string publicIp();
+/// In an online match (playing or watching): how many are watching it; else -1.
+int watcherCount();
 Snapshot snapshot();
 
 void setName(const std::string &name);
-void setAppearOnline(bool on);
+void setIdle(bool idle);	///< no key pressed for 3 minutes: shown as idle to the others
 /// Host a game with this setup (slot 0 is the host). The map hash must be filled in.
 void host(const Setup &setup, bool privateGame);
 /// The host changes the setup (the players' own choices are merged in by the online thread).
@@ -154,6 +162,8 @@ void matchSend(int destSlot, P2P::WireCmd &cmd);
 /// The next command from another player: checked, verified, its slot proven by signature.
 bool matchReceive(P2P::WireCmd &cmd);
 /// Why the match connection ended ("" while it is fine): e.g. "host left".
+/// A player who left the match (the host: destroy their side, Network::selfDestructPlayer); false: none.
+bool takeDeparture(int &slot, std::string &name);
 std::string matchProblem();
 /// The match is over (back to the lobby).
 void matchEnded();

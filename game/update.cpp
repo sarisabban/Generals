@@ -654,18 +654,15 @@ void checkOnExit()
 		const char *over = getenv("PORT_UPDATE_URL");
 		const std::string base = over && *over ? over : RELEASE_URL;
 
-		printf("Checking for a new version of the game... ");
-		fflush(stdout);
 		std::string manifest, sig;
 		if (!download(base + "manifest.txt", d / "manifest.txt", 4096, 30) ||
 			!download(base + "manifest.txt.sig", d / "manifest.txt.sig", 16384, 30) ||
 			!readFile(d / "manifest.txt", manifest, 4096) || !readFile(d / "manifest.txt.sig", sig, 16384)) {
-			printf("no answer (no connection, or no release yet).\n");
 			fs::remove_all(d, ec);
 			return;
 		}
 		if (!verifySignature(manifest, sig)) {
-			printf("a release was found, but its signature is not valid: it was ignored.\n");
+			printf("Update check: a release was found, but its signature is not valid: it was ignored.\n");
 			fs::remove_all(d, ec);
 			return;
 		}
@@ -683,12 +680,11 @@ void checkOnExit()
 		readFile(u / "skip", skip, 64);	// a version that did not build on this computer
 		if (compareVersions(version, "") <= 0 || size <= 0 || size > MAX_PACKAGE || sha.size() != 128 ||
 			compareVersions(version, installedVersion()) <= 0 || trim(skip) == version) {
-			printf("this is the newest version.\n");
 			fs::remove_all(d, ec);
 			return;
 		}
 
-		printf("version %s found.\nDownloading it (%.1f MB)... ", version.c_str(), size / 1048576.0);
+		printf("A new version of the game (%s) was found.\nDownloading it (%.1f MB)... ", version.c_str(), size / 1048576.0);
 		fflush(stdout);
 		std::string package;
 		if (!download(base + "Generals.tar.gz", d / "Generals.tar.gz", size, 1800) ||
@@ -730,7 +726,7 @@ void checkOnExit()
 		printf("done.\nVersion %s will be installed the next time you start the game.\n", version.c_str());
 	}
 	catch (...) {
-		printf("the update check stopped because of an error.\n");
+		printf("The update check stopped because of an error.\n");
 	}
 	fflush(stdout);
 }

@@ -14,6 +14,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -442,6 +443,10 @@ AddrClass classify(const Addr &a)
 
 bool acceptableRemote(const Addr &a)
 {
+	// (tests only, PORT_TEST_LOOPBACK=1: two copies of the game on one computer reach each other
+	// through 127.0.0.1; a player can't turn this on in someone else's game)
+	static const bool loopback = getenv("PORT_TEST_LOOPBACK") != NULL;
+	if (loopback && a.valid() && a.port >= 1024 && classify(a) == ADDR_LOOPBACK) return true;
 	return a.valid() && a.port >= 1024 && classify(a) == ADDR_GLOBAL;
 }
 

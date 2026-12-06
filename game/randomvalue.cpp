@@ -147,6 +147,13 @@ UnsignedInt GetGameLogicRandomSeed( void )
 	return theGameLogicBaseSeed;
 }
 
+// PORT: the logic's random numbers as they are now, and back to them: the game screen asks the
+// logic questions that may draw them (a Locomotor made for a path query draws three); those draws
+// are on one computer only and not in the replay, so the screen puts them back (else online games
+// go out of step, and replays differ from the game)
+void SaveGameLogicRandomState( UnsignedInt out[6] ) { memcpy(out, theGameLogicSeed, sizeof(theGameLogicSeed)); }
+void RestoreGameLogicRandomState( const UnsignedInt in[6] ) { memcpy(theGameLogicSeed, in, sizeof(theGameLogicSeed)); }
+
 UnsignedInt GetGameLogicRandomSeedCRC( void )
 {
 	CRC c;
@@ -203,6 +210,7 @@ DEBUG_LOG(( "InitRandom Logic %08lx\n",seed));
 //
 Int GetGameLogicRandomValue( int lo, int hi, char *file, int line )
 {
+	{ static const bool tr = getenv("PORT_TRACE_RNG") != NULL; if (tr) fprintf(stderr, "[rng] %s:%d\n", file, line); }	// PORT: who draws (determinism tests)
 	//Int delta = hi - lo + 1;
 	//Int rval;
 
@@ -285,6 +293,7 @@ DEBUG_LOG(( "%d: GetGameAudioRandomValue = %d (%d - %d), %s line %d\n",
 //
 Real GetGameLogicRandomValueReal( Real lo, Real hi, char *file, int line )
 {
+	{ static const bool tr = getenv("PORT_TRACE_RNG") != NULL; if (tr) fprintf(stderr, "[rng] %s:%d\n", file, line); }
 	Real delta = hi - lo;
 	Real rval;
 

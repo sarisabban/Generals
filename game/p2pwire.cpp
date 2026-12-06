@@ -385,4 +385,15 @@ std::string sanitize(const std::string &in, size_t max)
 	return out;
 }
 
+std::string sanitizeText(const std::string &in, size_t max)
+{
+	std::string out;
+	for (unsigned char ch : in) {
+		if (out.size() >= max) break;
+		if (ch >= 0x20 && ch < 0x7F) out += (char)ch;
+		else if (ch == '\t') out += ' ';
+	}
+	return out;
+}
+
 } // namespace P2P

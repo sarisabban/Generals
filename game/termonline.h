@@ -15,31 +15,25 @@ namespace OnlineUI {
 
 static Online::Snapshot s_snap;
 static int s_snapVersion = -1;
-static bool s_appear = true;
-static int s_gameSel = 0;
+static bool s_userIdle = false;	// no key pressed for 3 minutes (termui)
+static int s_gameSel = 0, s_playerSel = 0;	// the lobby's two lists: the chosen game, the chosen player (0: you)
+static int s_listFocus = 0;					// which list the arrows move in: 0 the games, 1 the players
 static enum { TYPE_NONE, TYPE_CHAT, TYPE_CODE } s_typing = TYPE_NONE;
 static std::string s_typed;
 static bool s_codeWatch = false;
-static int s_maxObservers = 2;		// hosting: the observer places (0..4)
+static int s_maxObservers = Online::MAX_OBSERVERS;	// (watchers: not limited)
 static bool s_private = false;
 static uint8_t s_lastHash[32];		// joined: the setup's map we checked
 static int s_lastHashKey = -2;
 static uint32_t s_lastHashSeed = 0;
 static int s_lastHashSize = 0, s_lastHashPlayers = 0;
 static bool s_matchRunning = false;
+static Online::Setup s_matchSetup;	// the match being played (its teams: who wins if the host leaves)
+static int s_matchSlot = -1;		// our place in it (-1: watching)
+static bool s_hostGone = false;		// the host left it: ended here
+static bool s_outOfStep = false;	// the games went out of step: ended here
+static int s_shownRequest = -1;		// hosting: the request to watch shown in the game
 static std::string s_ending;		// why the match ended, shown when back on the Play page
-
-// the one-time note before the first GO ONLINE (plan 12): user/online/noted
-static bool noteShown()
-{
-	return Platform::FileExists((Platform::DataRoot() + "/online/noted").c_str());
-}
-static void setNoteShown()
-{
-	Platform::CreateDirectory((Platform::DataRoot() + "/online").c_str());
-	FILE *f = fopen((Platform::DataRoot() + "/online/noted").c_str(), "w");
-	if (f) { fputs("The note about going online was shown.\n", f); fclose(f); }
-}
 
 static bool online() { return s_snap.state != Online::OFFLINE; }
 static bool inSetup() { return s_snap.state == Online::HOSTING || s_snap.state == Online::JOINED || s_snap.state == Online::STARTING; }
@@ -47,7 +41,8 @@ static bool hosting() { return s_snap.amHost && inSetup(); }
 static bool joined() { return !s_snap.amHost && inSetup(); }
 static int mySlot() { return s_snap.mySlot; }
 static bool hasRequests() { return !s_snap.requests.empty(); }
-static int lobbyButtonsRow() { return 4; }	// (rows: 0 tabs, 1 name, 2 appear online, 3 the games, 4 the buttons)
+static int lobbyButtonsRow() { return 3; }	// (rows: 0 tabs, 1 name, 2 the games and the players, 3 the buttons)
+static const int LOBBY_LISTS_ROW = 2;
 
 // ---------------------------------------------------------------- the map's hash
 static void lightingBytes(MapGen::Bytes &lighting)
@@ -124,6 +119,13 @@ static Online::Setup setupFromPlay()
 	return s;
 }
 
+// joined: our own place's last edit (steady ms). Until the host's answer to it can have come, the
+// host's older copies of our place don't undo it (quick edits were lost: each push carried the
+// fields an older echo had put back); after that the host's copy counts again (it may refuse a
+// colour or start position someone else has).
+static long long s_myEditMs = 0;
+static long long steadyMs() { return (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
 /// The table as the online setup says (joined: all of it; hosting: the players who joined).
 static void playFromSetup(const Online::Setup &s, int mySlot, bool everything)
 {
@@ -153,6 +155,7 @@ static void playFromSetup(const Online::Setup &s, int mySlot, bool everything)
 		}
 		sl.remoteName = o.name;
 		sl.remoteKey = o.key;
+		if (me && everything && s_myEditMs && steadyMs() - s_myEditMs < 2000) continue;	// (our edit is on its way)
 		sl.army = std::min<int>(o.army, NUM_ARMIES - 1);
 		sl.color = std::max(-1, std::min<int>(o.color, NUM_COLORS - 1));
 		sl.team = std::min<int>(o.team, 4);
@@ -173,6 +176,7 @@ static void pushMyChoices()
 	if (!joined() || s_snap.observer || s_snap.mySlot < 1) return;
 	const Slot &sl = s_play.slots[s_snap.mySlot];
 	Online::setMyChoices((uint8_t)sl.army, (int8_t)sl.color, (uint8_t)sl.team, (uint8_t)sl.start);
+	s_myEditMs = steadyMs();
 }
 
 static void afterEdit()
@@ -191,6 +195,7 @@ static void poll()
 		if (s_snap.state != Online::OFFLINE) { s_snap = Online::Snapshot(); s_snapVersion = -1; }
 		return;
 	}
+	if (s_myEditMs && steadyMs() - s_myEditMs >= 2000) { s_myEditMs = 0; s_snapVersion = -1; }	// (the host's copy of our place counts again)
 	Online::Snapshot s = Online::snapshot();
 	if (s.version != s_snapVersion) {
 		const bool wasSetup = inSetup();
@@ -226,23 +231,13 @@ static void poll()
 // ---------------------------------------------------------------- going online and offline
 static void goOnline()
 {
-	if (!noteShown()) {
-		tell("Going online",
-			"Going online connects to public Nostr relays (servers run by volunteers). Their operators see "
-			"your IP address, when you are online, and who you send join requests to, and they can keep "
-			"that history. When you connect to a game, a STUN server may see your IP address. Players and "
-			"observers you accept see your IP address. Your name and online status are public unless "
-			"APPEAR ONLINE is No. Press GO ONLINE again to go online.");
-		setNoteShown();
-		return;
-	}
-	if (!Online::goOnline(s_play.name, s_appear)) {
+	if (!Online::goOnline(s_play.name)) {
 		const std::string why = Online::snapshot().message;
 		tell("Online", "Online play could not start" + (why.empty() ? std::string(".") : ": " + why));
 		return;
 	}
 	s_snapVersion = -1;
-	s_gameSel = 0;
+	s_gameSel = 0; s_playerSel = 0; s_listFocus = 0;
 	poll();
 }
 
@@ -262,13 +257,42 @@ static std::vector<std::string> buttons()
 	if (hosting()) return {"START", "LEAVE"};
 	if (joined()) return {"LEAVE"};
 	if (s_snap.state == Online::JOINING) return {"CANCEL"};
-	return {"GO OFFLINE", "HOST GAME", "HOST PRIVATE", "JOIN", "WATCH", "JOIN CODE", "BACK"};
+	return {"HOST GAME", "JOIN GAME", "HOST PRIVATE", "JOIN PRIVATE", "WATCH", "GO OFFLINE", "BACK"};
 }
 
+static std::string lowerText(std::string s) { for (char &c : s) c = (char)tolower((unsigned char)c); return s; }
+
+/// The games: open ones first, then full ones, then started ones; each by host name.
+static int gameGroup(const Online::GameEntry &g) { return g.inMatch ? 2 : g.players >= g.maxPlayers ? 1 : 0; }
 static std::vector<Online::GameEntry> listedGames()
 {
-	std::vector<Online::GameEntry> v;
-	for (const Online::GameEntry &g : s_snap.games) v.push_back(g);
+	std::vector<Online::GameEntry> v(s_snap.games.begin(), s_snap.games.end());
+	std::stable_sort(v.begin(), v.end(), [](const Online::GameEntry &a, const Online::GameEntry &b) {
+		const int ga = gameGroup(a), gb = gameGroup(b);
+		if (ga != gb) return ga < gb;
+		return lowerText(a.hostName) < lowerText(b.hostName);
+	});
+	return v;
+}
+
+/// The players (you too): active ones first, then idle ones; each by name.
+struct ListedPlayer { std::string name, key, fingerprint, status; bool idle = false, me = false, newKey = false; };
+static std::vector<ListedPlayer> listedPlayers()
+{
+	std::vector<ListedPlayer> v;
+	ListedPlayer me;
+	me.name = s_play.name; me.key = s_snap.myKey; me.fingerprint = s_snap.myFingerprint; me.idle = s_userIdle; me.me = true;
+	me.status = s_userIdle ? "idle" : "online";
+	v.push_back(me);
+	for (const Online::PlayerEntry &pe : s_snap.players) {
+		ListedPlayer l;
+		l.name = pe.name; l.key = pe.key; l.fingerprint = pe.fingerprint; l.status = pe.status; l.idle = pe.status == "idle"; l.newKey = pe.newKey;
+		v.push_back(l);
+	}
+	std::stable_sort(v.begin(), v.end(), [](const ListedPlayer &a, const ListedPlayer &b) {
+		if (a.idle != b.idle) return !a.idle;
+		return lowerText(a.name) < lowerText(b.name);
+	});
 	return v;
 }
 
@@ -290,13 +314,14 @@ static void button(const std::string &name)
 	else if (name == "GO OFFLINE") { goOffline(); s_play.row = 0; }
 	else if (name == "HOST GAME") hostGame(false);
 	else if (name == "HOST PRIVATE") hostGame(true);
-	else if (name == "JOIN" || name == "WATCH") {
+	else if (name == "JOIN GAME" || name == "WATCH") {
 		if (!haveGame) { tell("Online", "Choose a game in the list first (up and down)."); return; }
 		const Online::GameEntry &g = games[(size_t)s_gameSel];
 		if (!g.compatible) { tell("Online", "That game runs another version of the game. Quit the game to update, then try again."); return; }
-		if (name == "JOIN" && g.inMatch) { tell("Online", "That match has already started: you can watch it."); return; }
+		if (name == "JOIN GAME" && g.inMatch) { tell("Online", "That match has already started: you can watch it."); return; }
+		if (name == "JOIN GAME" && g.maxPlayers > 0 && g.players >= g.maxPlayers) { tell("Online", "That game is full: you can watch it."); return; }
 		Online::join(g.id, name == "WATCH");
-	} else if (name == "JOIN CODE") { s_typing = TYPE_CODE; s_typed.clear(); s_codeWatch = false; }
+	} else if (name == "JOIN PRIVATE") { s_typing = TYPE_CODE; s_typed.clear(); s_codeWatch = false; }
 	else if (name == "LEAVE" || name == "CANCEL") { Online::leave(); s_play.row = 0; }
 	else if (name == "START") {
 		// the random armies are picked here (the main thread knows the armies); the host checks the rest
@@ -304,7 +329,7 @@ static void button(const std::string &name)
 		for (int i = 0; i < MAX_SLOTS; ++i)
 			if (resolved.slots[i].army == 0) resolved.slots[i].army = (uint8_t)(1 + (GetTickCount() / 7 + i * 13) % (NUM_ARMIES - 1));
 		Online::start(resolved);
-	} else if (name == "BACK") { goOffline(); savePlayPrefs(); go(HOME); }
+	} else if (name == "BACK") { savePlayPrefs(); go(HOME); }	// (online stays online: only GO OFFLINE goes offline)
 }
 
 // ---------------------------------------------------------------- keys
@@ -345,38 +370,44 @@ static bool key(int key)
 		s_typing = TYPE_CHAT; s_typed.clear(); return true;
 	}
 	if (inSetup()) return false;	// (the setup: the table, termui)
-	// the lobby: rows 0 tabs, 1 name, 2 appear online, 3 the games, 4 the buttons
+	// the lobby: rows 0 tabs, 1 name, 2 the games and the players (online), 3 the buttons
 	const std::vector<std::string> bs = buttons();
 	const int nb = (int)bs.size();
-	const int ngames = (int)listedGames().size();
-	if (key == KEY_ESC) { if (online()) { goOffline(); p.row = 0; } else button("BACK"); return true; }
-	if (p.row == 3 && (key == KEY_UP || key == KEY_DOWN)) {
-		if (key == KEY_UP && s_gameSel <= 0) { p.row = 2; return true; }
-		if (key == KEY_DOWN && s_gameSel >= ngames - 1) { p.row = 4; p.button = 0; return true; }
-		s_gameSel += key == KEY_UP ? -1 : 1;
+	const std::vector<Online::GameEntry> games = listedGames();
+	const std::vector<ListedPlayer> players = listedPlayers();
+	const int ngames = (int)games.size(), nplayers = (int)players.size();	// (the players: you too)
+	if (key == KEY_ESC) { button("BACK"); return true; }
+	if (p.row == LOBBY_LISTS_ROW && online()) {
+		int &sel = s_listFocus == 0 ? s_gameSel : s_playerSel;
+		const int n = s_listFocus == 0 ? ngames : nplayers;
+		if (key == KEY_LEFT || key == KEY_RIGHT || key == KEY_TAB || key == KEY_BACKTAB) { s_listFocus = 1 - s_listFocus; return true; }
+		if (key == KEY_UP) { if (sel <= 0) p.row = 1; else --sel; return true; }
+		if (key == KEY_DOWN) { if (sel >= n - 1) { p.row = lobbyButtonsRow(); p.button = 0; } else ++sel; return true; }
+		if (key == KEY_PAGEUP || key == KEY_PAGEDOWN) { sel = std::max(0, std::min(n - 1, sel + (key == KEY_PAGEUP ? -8 : 8))); return true; }
+		if (key == KEY_ENTER && s_listFocus == 0 && ngames) { p.row = lobbyButtonsRow(); p.button = 1; return true; }	// (Enter on a game: the JOIN GAME button)
+		if ((key == 'b' || key == 'B') && (s_listFocus == 0 ? sel < ngames : sel < nplayers && !players[(size_t)sel].me)) {	// (block: a game's host, or a player)
+			std::string k, who, fp;
+			if (s_listFocus == 0) { const Online::GameEntry &g = games[(size_t)sel]; k = g.hostKey; who = g.hostName; fp = g.hostFingerprint; }
+			else { const ListedPlayer &pe = players[(size_t)sel]; k = pe.key; who = pe.name; fp = pe.fingerprint; }
+			FILE *f = fopen((Platform::DataRoot() + "/online/blocked.txt").c_str(), "a");
+			if (f) { fprintf(f, "%s %s\n", k.c_str(), who.c_str()); fclose(f); }
+			tell("Blocked", who + " (" + fp + ") is blocked from the next time you go online.");
+			return true;
+		}
 		return true;
 	}
-	if (key == KEY_UP) { p.row = std::max(0, p.row - 1); if (p.row == 3 && !ngames) p.row = 2; return true; }
-	if (key == KEY_DOWN) { p.row = std::min(4, p.row + 1); if (p.row == 3 && !ngames) p.row = 4; return true; }
+	if (key == KEY_UP) { p.row = std::max(0, p.row - 1); if (p.row == LOBBY_LISTS_ROW && !online()) p.row = 1; return true; }
+	if (key == KEY_DOWN) { p.row = std::min(lobbyButtonsRow(), p.row + 1); if (p.row == LOBBY_LISTS_ROW && !online()) p.row = lobbyButtonsRow(); return true; }
 	if (p.row == 0) return false;	// (the tabs: termui)
-	if (p.row == 4) {
+	if (p.row == lobbyButtonsRow()) {
 		if (key == KEY_LEFT || key == KEY_BACKTAB) cycle(p.button, nb, -1);
 		else if (key == KEY_RIGHT || key == KEY_TAB) cycle(p.button, nb, 1);
 		else if (key == KEY_ENTER || key == ' ') { click(); button(bs[(size_t)std::min(p.button, nb - 1)]); }
 		return true;
 	}
 	if (p.row == 1) {
-		if (key == KEY_ENTER) { Online::setName(p.name); savePlayPrefs(); p.row = 4; return true; }
+		if (key == KEY_ENTER) { Online::setName(p.name); savePlayPrefs(); p.row = lobbyButtonsRow(); return true; }
 		typeName(key);
-		return true;
-	}
-	if (p.row == 2 && (key == KEY_LEFT || key == KEY_RIGHT || key == KEY_ENTER || key == ' ')) { s_appear = !s_appear; Online::setAppearOnline(s_appear); return true; }
-	if (p.row == 3 && key == KEY_ENTER) { p.row = 4; p.button = 3; return true; }	// (Enter on a game: the JOIN button)
-	if (p.row == 3 && (key == 'b' || key == 'B') && s_gameSel < ngames) {
-		const Online::GameEntry &g = listedGames()[(size_t)s_gameSel];
-		FILE *f = fopen((Platform::DataRoot() + "/online/blocked.txt").c_str(), "a");
-		if (f) { fprintf(f, "%s %s\n", g.hostKey.c_str(), g.hostName.c_str()); fclose(f); }
-		tell("Blocked", g.hostName + " (" + g.hostFingerprint + ") is blocked from the next time you go online.");
 		return true;
 	}
 	return true;
@@ -386,32 +417,70 @@ static bool key(int key)
 static std::string stateText()
 {
 	switch (s_snap.state) {
-		case Online::OFFLINE: return "You are offline. Nothing is sent until you press GO ONLINE.";
-		case Online::CONNECTING: return "Connecting to the relays...";
+		case Online::OFFLINE: return "You are offline.";
+		case Online::CONNECTING: return "Online · connecting to the relays...";
 		case Online::FAILED: return s_snap.message;
 		default: break;
 	}
 	char t[160];
-	snprintf(t, sizeof(t), "Online · %d of %d relays", s_snap.relaysConnected, s_snap.relaysTotal);
+	snprintf(t, sizeof(t), "Online · connected to %d of %d relays", s_snap.relaysConnected, s_snap.relaysTotal);
 	std::string s = t;
+	if (!s_snap.relaysDown.empty()) {	// (the ones not answering: tried again now and then)
+		s += " · not answering:";
+		for (const std::string &r : s_snap.relaysDown) s += " " + r;
+	}
 	if (s_snap.clockSkewMinutes) { snprintf(t, sizeof(t), " · your computer's clock is wrong by about %d minutes", std::abs(s_snap.clockSkewMinutes)); s += t; }
 	return s;
 }
 
-/// The lobby (offline or online, not in a game): rows 1 name, 2 appear online, 3 games.
+/// The frame's address label: your public address while online (a STUN server tells it when
+/// you go online; nothing is asked while offline).
+static std::string ipText()
+{
+	if (!Online::isOnline()) return "IP: offline";
+	const std::string ip = Online::publicIp();
+	return "IP: " + (ip.empty() ? std::string("finding...") : ip);
+}
+
+/// A list in a box: its lines (text on the left; on the right, aligned to the box's edge), the
+/// chosen one (sel), scrolled to keep it in sight; ▲ ▼ on the right edge when there is more
+/// above or below.
+static const uint8_t GOLD = 220, RED = 196;
+struct ListLine { std::string left; uint8_t leftColor; std::string right; uint8_t rightColor; };
+static void listBox(int x, int y, int w, int h, const std::vector<ListLine> &lines, int sel, bool focused, const std::string &empty)
+{
+	box(x, y, w, h, focused ? G3 : FRAMEC, BG);
+	const int rows = std::max(1, h - 2), inner = w - 4;
+	if (lines.empty()) { text(x + 2, y + 1, empty, DIM, BG, NORMAL, inner); return; }
+	int top = std::max(0, std::min(sel - rows / 2, (int)lines.size() - rows));
+	for (int k = 0; k < rows && top + k < (int)lines.size(); ++k) {
+		const ListLine &l = lines[(size_t)(top + k)];
+		const bool chosen = top + k == sel;
+		if (chosen && focused) put(x + 1, y + 1 + k, U'▸', G1, BG);
+		std::string right = l.right;
+		if (!right.empty() && inner < utf8Length(right) + 10) right = right.substr(0, 9);	// (narrow: the fingerprint's first half)
+		const int rw = utf8Length(right);
+		const int lw = right.empty() ? inner : std::max(0, inner - rw - 1);
+		text(x + 2, y + 1 + k, l.left, chosen && focused ? G1 : l.leftColor, BG, NORMAL, lw);
+		if (!right.empty()) text(x + 2 + inner - rw, y + 1 + k, right, l.rightColor, BG, NORMAL, rw);
+	}
+	if (top > 0) put(x + w - 2, y, U'▲', G2, BG);
+	if (top + rows < (int)lines.size()) put(x + w - 2, y + h - 1, U'▼', G2, BG);
+}
+
+/// The lobby (offline or online, not in a game): rows 1 name, 2 the games and the players.
 static void drawLobby(int y, int W0, int H0)
 {
 	Play &p = s_play;
-	const bool fName = p.row == 1, fAppear = p.row == 2;
+	const bool fName = p.row == 1;
 	if (fName) put(4, y, U'▸', G1, BG);
 	text(8, y, "YOUR NAME", DIM, BG);
 	field(26, y, 26, p.name + (fName && (Term::frame() / 15) % 2 ? "_" : ""), fName, G2);
-	if (online()) text(54, y, s_snap.myFingerprint, DIM, BG, NORMAL, W0 - 58);
-	y += 1;
-	if (fAppear) put(4, y, U'▸', G1, BG);
-	text(8, y, "APPEAR ONLINE", DIM, BG);
-	field(26, y, 26, s_appear ? "Yes" : "No", fAppear);
-	y += 2;
+	if (online()) {	// (your player ID: see the players' list and the requests to join)
+		text(8, y + 1, "YOUR FINGERPRINT", DIM, BG);
+		text(28, y + 1, s_snap.myFingerprint, TEXT, BG, NORMAL, W0 - 32);
+	}
+	y += 3;
 	text(8, y, stateText(), online() ? TEXT : DIM, BG, NORMAL, W0 - 14);
 	if (!s_snap.message.empty() && online() && s_snap.state != Online::FAILED) text(8, y + 1, s_snap.message, DIM, BG, NORMAL, W0 - 14);
 	if (!online()) {
@@ -419,54 +488,71 @@ static void drawLobby(int y, int W0, int H0)
 		return;
 	}
 	y += 3;
-	// the games (left) and the players (right)
-	const int listH = std::max(3, H0 - 6 - y);
-	const int gw = std::max(40, (W0 - 12) * 3 / 5), pwx = 8 + gw + 2, pw = W0 - 6 - pwx;
-	text(8, y, "GAMES", p.row == 3 ? G1 : DIM, BG);
-	text(pwx, y, "PLAYERS ONLINE", DIM, BG);
-	text(pwx + 15, y, std::to_string(s_snap.players.size() + 1), G1, BG);	// (everyone seen online, you included)
-	++y;
+	// the games (left) and the players (right), each in a box that scrolls
+	const bool lists = p.row == LOBBY_LISTS_ROW;
+	const int boxH = std::max(3, H0 - 7 - (y + 1));
+	const int gw = std::max(40, std::min((W0 - 12) * 3 / 5, W0 - 12 - 60)), pwx = 8 + gw + 2, pw = W0 - 6 - pwx;
 	const std::vector<Online::GameEntry> games = listedGames();
-	if (s_gameSel >= (int)games.size()) s_gameSel = std::max(0, (int)games.size() - 1);
-	const int top = std::max(0, s_gameSel - listH + 2);
-	if (games.empty()) text(8, y, "No games yet. Host one, or wait for someone to.", DIM, BG);
-	for (int k = 0; k < listH - 1 && top + k < (int)games.size(); ++k) {
-		const Online::GameEntry &g = games[(size_t)(top + k)];
-		const bool sel = top + k == s_gameSel;
-		char t[200];
-		snprintf(t, sizeof(t), "%-16s %-14s %d/%d %s%s", g.hostName.c_str(), g.mapName.c_str(), g.players, g.maxPlayers,
-			g.inMatch ? "in match" : "setting up", g.compatible ? "" : "  other version");
-		if (sel && p.row == 3) put(6, y + k, U'▸', G1, BG);
-		text(8, y + k, t, !g.compatible ? DIM : sel ? (p.row == 3 ? G1 : TEXT) : TEXT, BG, NORMAL, gw);
+	const std::vector<ListedPlayer> players = listedPlayers();
+	const int nplayers = (int)players.size();
+	s_gameSel = std::max(0, std::min(s_gameSel, (int)games.size() - 1));
+	s_playerSel = std::max(0, std::min(s_playerSel, nplayers - 1));
+	text(8, y, "GAMES", lists && s_listFocus == 0 ? G1 : DIM, BG);
+	text(15, y, std::to_string(games.size()), G1, BG);
+	text(pwx, y, "PLAYERS ONLINE", lists && s_listFocus == 1 ? G1 : DIM, BG);
+	text(pwx + 15, y, std::to_string(nplayers), G1, BG);	// (everyone seen online, you included)
+	std::vector<ListLine> gl, pl;
+	const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+	for (const Online::GameEntry &g : games) {
+		// open (green, can be joined), full (gold), started (red, with how long it has gone on)
+		const int group = gameGroup(g);
+		char t[200], r[48];
+		snprintf(t, sizeof(t), "%-20s %-14s %d/%d%s", g.hostName.c_str(), g.mapName.c_str(), g.players, g.maxPlayers, g.compatible ? "" : "  other version");
+		if (group == 2) {
+			const long long secs = std::max<long long>(0, now - g.startedAt);
+			if (secs >= 3600) snprintf(r, sizeof(r), "started %lld:%02lld:%02lld", secs / 3600, (secs / 60) % 60, secs % 60);
+			else snprintf(r, sizeof(r), "started %02lld:%02lld", secs / 60, secs % 60);
+		} else snprintf(r, sizeof(r), "%s", group == 1 ? "full" : "open");
+		const uint8_t c = group == 0 ? G2 : group == 1 ? GOLD : RED;
+		gl.push_back({t, c, r, c});
 	}
-	int py = y;
-	for (const Online::PlayerEntry &pe : s_snap.players) {
-		if (py >= y + listH - 1) break;
-		std::string t = pe.name + " " + pe.fingerprint.substr(0, 9) + " · " + pe.status;
-		text(pwx, py++, t, pe.newKey ? AMBER : TEXT, BG, NORMAL, pw);
-		if (pe.newKey) text(pwx + std::min(pw - 8, utf8Length(t) + 1), py - 1, "NEW KEY", AMBER, BG);
-	}
-	if (s_snap.players.empty()) text(pwx, py, "Nobody else yet.", DIM, BG, NORMAL, pw);
-	if (p.row == 3 && s_gameSel < (int)games.size()) {
+	for (const ListedPlayer &pe : players)	// active: the name green, the fingerprint gold; idle: both grey
+		pl.push_back({(pe.idle ? "(idle) " : "") + pe.name + (pe.me ? " (Me)" : "") + (pe.newKey ? "  NEW KEY" : ""), pe.idle ? DIM : G2, pe.fingerprint, pe.idle ? DIM : GOLD});
+	listBox(6, y + 1, gw + 1, boxH, gl, s_gameSel, lists && s_listFocus == 0, "No games yet. Host one, or wait for someone to.");
+	listBox(pwx - 1, y + 1, pw + 1, boxH, pl, s_playerSel, lists && s_listFocus == 1, "");
+	// the chosen one in full, under the boxes
+	if (lists && s_listFocus == 0 && s_gameSel < (int)games.size()) {
 		const Online::GameEntry &g = games[(size_t)s_gameSel];
 		text(8, H0 - 6, "Host " + g.hostName + " · " + g.hostFingerprint + (g.observers ? " · watching " + std::to_string(g.observers) : ""), DIM, BG, NORMAL, W0 - 14);
+	} else if (lists && s_listFocus == 1 && s_playerSel < nplayers) {
+		const ListedPlayer &pe = players[(size_t)s_playerSel];
+		text(8, H0 - 6, pe.name + (pe.me ? " (Me)" : "") + " · " + pe.fingerprint + " · " + pe.status, DIM, BG, NORMAL, W0 - 14);
 	}
 }
 
-/// Hosting or joined: above the buttons, the join code, the requests, the chat.
+/// A request to join or watch, as the host sees it: NAME [FINGERPRINT] wants to ... (NEW KEY: a
+/// name seen before with another key: maybe someone else using that name)
+static std::string requestText(const Online::Request &r)
+{
+	return r.name + " [" + r.fingerprint + "]" + (r.newKey ? " (NEW KEY)" : "") + " wants to " + (r.watch ? "watch the game" : "join") + ":  A accept  D decline";
+}
+
+/// Hosting or joined: the join code (in the frame's top edge); above the buttons, a request to
+/// join, else the last chat line or the latest message (the row between the settings and the
+/// buttons: the settings and the map end above it)
 static void drawSetupExtras(int W0, int H0)
 {
-	int y = H0 - 6;
+	const int y = H0 - 5;
 	if (hosting() && s_snap.privateGame && !s_snap.joinCode.empty()) {
-		text(8, 2, "JOIN CODE " + s_snap.joinCode, G1, BG, NORMAL, W0 - 12);
+		const std::string t = " JOIN CODE: " + s_snap.joinCode + " ";
+		text((W0 - utf8Length(t)) / 2, 2, t, G1, BG);
 	}
 	if (hosting() && !s_snap.requests.empty()) {
 		const Online::Request &r = s_snap.requests[0];
-		std::string t = r.name + " " + r.fingerprint + (r.known ? " (KNOWN)" : r.newKey ? " (NEW KEY)" : "") +
-			(r.watch ? " wants to watch" : " wants to join") + ":  A accept  D decline";
+		std::string t = requestText(r);
 		if (s_snap.requests.size() > 1) t += "  (+" + std::to_string(s_snap.requests.size() - 1) + ")";
 		text(8, y, t, r.newKey ? AMBER : G1, BG, NORMAL, W0 - 12);
-		--y;
+		return;
 	}
 	const std::vector<std::string> &chat = s_snap.chat;
 	if (!chat.empty()) text(8, y, chat.back(), TEXT, BG, NORMAL, W0 - 12);
@@ -570,7 +656,13 @@ static void startMatch(const Online::MatchStart &ms)
 	if (ms.observer) {
 		// watching (plan 9): the replay player, fed the host's delayed command stream
 		if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }
-		P2PEngine::beginObserve();
+		int elapsed = 0;	// (a late watcher: the match started this long ago, by its game card)
+		for (const Online::GameEntry &g : s_snap.games)
+			if (g.inMatch && g.startedAt > 0 && g.hostKey == s.slots[0].key) {
+				const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+				elapsed = (int)std::max<int64_t>(0, std::min<int64_t>(180, now - g.startedAt));
+			}
+		P2PEngine::beginObserve(elapsed);
 		if (!TheRecorder->startLive(GameInfoToAsciiString(gi), (Int)ms.seed)) {
 			P2PEngine::end();
 			Online::matchEnded();
@@ -582,6 +674,11 @@ static void startMatch(const Online::MatchStart &ms)
 		go(WATCH);
 		return;
 	}
+	s_matchSetup = s;
+	s_matchSlot = ms.localSlot;
+	s_hostGone = false;
+	s_outOfStep = false;
+	s_shownRequest = -1;
 	// the engine's lockstep network, on the online module instead of its old packet layer
 	if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }
 	TheNetwork = NetworkInterface::createNetwork();
@@ -601,17 +698,81 @@ static void startMatch(const Online::MatchStart &ms)
 	go(GAME);
 }
 
-/// Every frame during an online match: the host's frame for the observers; the end.
+/// Every frame during an online match: the host's frame for the observers; players who left;
+/// the host leaving; requests to watch; the end.
 static void matchFrame()
 {
 	if (!s_matchRunning) return;
-	if (P2PEngine::observing()) P2PEngine::observeFeed();
+	const bool watching = P2PEngine::observing();
+	const bool host = s_matchSlot == 0;
+	if (watching) P2PEngine::observeFeed();
 	else if (TheGameLogic && TheGameLogic->isInGame()) Online::matchFrame(TheGameLogic->getFrame());
+	if (const char *d = getenv("PORT_TEST_DESYNC")) {	// (tests: this computer's game goes out of step at that frame)
+		static UnsignedInt done = 0;
+		if (TheGameLogic && TheGameLogic->getFrame() == (UnsignedInt)atoi(d) && done != TheGameLogic->getFrame()) { done = TheGameLogic->getFrame(); GameLogicRandomValue(0, 1); }
+	}
+	// players who left: they lose (the host has the engine destroy their side, on every computer
+	// on the same frame); the others are told who
+	int slot;
+	std::string who;
+	while (Online::takeDeparture(slot, who)) {
+		if (watching || s_hostGone) continue;
+		if (host && TheNetwork) TheNetwork->selfDestructPlayer(slot);
+		Game::playerLeft(who);
+	}
 	const std::string problem = Online::matchProblem();
-	if (!problem.empty() && s_ending.empty()) {
+	if (getenv("PORT_ONLINE_TRACE")) {	// (the tests: what the match sees)
+		static std::string lastProblem; static bool lastLeft = false;
+		if (problem != lastProblem || (bool)P2PEngine::routerLeft() != lastLeft) {
+			lastProblem = problem; lastLeft = P2PEngine::routerLeft();
+			fprintf(stderr, "[online] match frame %u: problem '%s' router left %d host %d watching %d\n", TheGameLogic ? TheGameLogic->getFrame() : 0u, problem.c_str(), (int)lastLeft, (int)host, (int)watching);
+		}
+	}
+	// the host left: with no host the match can't go on (it passes everyone's orders). Ended
+	// here: the host's team loses, every other player wins.
+	if (!host && !watching && !s_hostGone && (P2PEngine::routerLeft() || problem == "host left")) {
+		s_hostGone = true;
+		P2PEngine::end();
+		if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }
+		if (TheGameLogic && TheGameLogic->isInGame()) TheGameLogic->setGamePaused(TRUE);
+		const int hostTeam = s_matchSetup.slots[0].team, myTeam = s_matchSlot >= 0 && s_matchSlot < MAX_SLOTS ? s_matchSetup.slots[s_matchSlot].team : 0;
+		const bool won = hostTeam == 0 || myTeam != hostTeam;
+		Game::endNow(won, "The host " + s_matchSetup.slots[0].name + " left the game.");
+		s_ending = "The match ended: the host left the game.";
+		return;
+	}
+	// the games went out of step (each computer's CRC of its game differs: a bug): it can't go on,
+	// and nobody wins; said, not left frozen
+	if (!watching && !s_outOfStep && !s_hostGone && TheNetwork && TheNetwork->sawCRCMismatch()) {
+		s_outOfStep = true;
+		Game::endNeutral("The players' games went out of step (they differ): the match can't go on.");
+		s_ending = "The match ended: the players' games went out of step.";
+		return;
+	}
+	if (!problem.empty() && s_ending.empty() && !s_hostGone) {
 		s_ending = "The match ended: " + problem + ".";
-		if (P2PEngine::observing()) tell("Online", s_ending + " Press ESC to stop watching.");
+		if (watching) tell("Online", s_ending + " Press ESC to stop watching.");
 		else Game::note(s_ending, AMBER);
+	}
+	// hosting: requests to watch, at the top of the map (A accepts, D declines); a request to join
+	// a match already being played is declined
+	if (host && !watching && Term::frame() % 10 == 0) {
+		const Online::Snapshot sn = Online::snapshot();
+		const Online::Request *shown = NULL;
+		for (const Online::Request &r : sn.requests) {
+			if (!r.watch) { Online::decline(r.id); continue; }
+			if (!shown) shown = &r;
+		}
+		if (shown) { s_shownRequest = shown->id; Game::setRequest(requestText(*shown)); }
+		else { s_shownRequest = -1; Game::setRequest(""); }
+	}
+	if (host && s_shownRequest >= 0) {
+		const int answer = Game::takeRequestAnswer();
+		if (answer) {
+			if (answer > 0) Online::accept(s_shownRequest); else Online::decline(s_shownRequest);
+			s_shownRequest = -1;
+			Game::setRequest("");
+		}
 	}
 }
 

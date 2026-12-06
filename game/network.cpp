@@ -38,6 +38,7 @@
 #include "player.h"
 #include "playerlist.h"
 #include "networkinterface.h"
+#include "networkutil.h"
 #include "strtok_r.h"
 #include "shell.h"
 #include "crcdebug.h"
@@ -366,6 +367,7 @@ void Network::init()
 void Network::setSawCRCMismatch( void )
 {
 	m_sawCRCMismatch = TRUE;
+	if (getenv("PORT_ONLINE_TRACE")) fprintf(stderr, "[online] CRC mismatch at frame %u\n", TheGameLogic ? (unsigned)TheGameLogic->getFrame() : 0u);	// PORT: the tests look for it
 
 	TheScriptActions->closeWindows( TRUE );
 	m_messageWindow = TheWindowManager->winCreateFromScript("Menus/CRCMismatch.wnd");
@@ -900,9 +902,25 @@ void Network::quitGame() {
 	DEBUG_LOG(("Network::quitGame - quitting game..."));
 }
 
+/**
+ * PORT: the packet router (the online host) removes a player who left the match: a DestroyPlayer
+ * command for the next execution frame, so that every computer destroys that player's side on
+ * the same frame (as DisconnectManager::sendPlayerDestruct). Only the packet router sends it.
+ */
 void Network::selfDestructPlayer(Int index)
 {
-	m_playersToDisconnect.push_back(index);
+	if (m_conMgr == NULL || !m_conMgr->isPacketRouter() || index < 0 || index >= MAX_SLOTS)
+		return;
+	UnsignedShort id = 0;
+	if (DoesCommandRequireACommandID(NETCOMMANDTYPE_DESTROYPLAYER))
+		id = GenerateNextCommandID();
+	NetDestroyPlayerCommandMsg *msg = newInstance(NetDestroyPlayerCommandMsg);
+	msg->setExecutionFrame(getExecutionFrame() + 1);
+	msg->setPlayerID(m_conMgr->getLocalPlayerID());
+	msg->setID(id);
+	msg->setPlayerIndex(index);
+	m_conMgr->sendLocalCommand(msg);
+	msg->detach();
 }
 
 

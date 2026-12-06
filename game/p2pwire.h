@@ -102,6 +102,9 @@ bool checkGameCommand(WireCmd &c, std::string &why);
 
 /// Text from another player made safe for the terminal: only [A-Za-z0-9 ._-], at most `max`.
 std::string sanitize(const std::string &in, size_t max);
+/// Chat and messages: printable ASCII only (no control characters: nothing that moves the
+/// terminal's cursor or changes its colours), at most `max` bytes. Names use sanitize().
+std::string sanitizeText(const std::string &in, size_t max);
 
 } // namespace P2P
 

@@ -59,7 +59,14 @@ public:
 	/// Joiner side: connect to a host at its candidate addresses. Returns the connection's ID
 	/// (0 on the same limits as expect()). CONNECTED comes once both sides have proved their
 	/// keys; CLOSED(REASON_CONNECT_FAILED) after 10 s without success.
-	int connect(const uint8_t peerStatic[32], const uint8_t psk[32], const std::vector<Addr> &hostCandidates);
+	/// holdMs: no handshake message for this long (or until the host's first punch packet comes):
+	/// the host's punches must leave its router first. (A Linux router that sees our packets
+	/// before its host has sent any keeps a record of them, and then sends the host's packets
+	/// from another port, which our router refuses: the two never meet.)
+	int connect(const uint8_t peerStatic[32], const uint8_t psk[32], const std::vector<Addr> &hostCandidates, uint64_t holdMs = 0);
+	/// Joiner: hold the handshake messages for `ms` from now (as connect's holdMs), if they have
+	/// not started yet.
+	void holdInits(int id, uint64_t ms);
 	/// Candidates learned later (through Nostr), for a connection that is not open yet. Host
 	/// (expect()): starts or restarts the punch packets towards them (10 s, 3 s silent rule).
 	/// Joiner (connect()): adds host candidates to send handshake messages to (each new one is

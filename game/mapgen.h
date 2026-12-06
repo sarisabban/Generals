@@ -27,6 +27,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <queue>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -235,9 +236,9 @@ struct Pt { float x, y; };
 enum Style { LAND = 0, COAST = 1, ISLAND = 2 };
 enum Look { GREEN = 0, DESERT = 1, SNOW = 2, CITY = 3 };	// the game screen's colours (and what grows there)
 enum Weather { CLEAR = 0, RAIN = 1, SNOWFALL = 2 };	// LAND: inland (maybe a river); COAST: a sea along one side; ISLAND: sea all round
-struct Spec { const char *folder, *display; int players, cells; uint32_t seed; bool river; int style, lakes, look, weather; bool rail; };
+struct Spec { const char *folder, *display; int players, cells; uint32_t seed; bool river; int style, lakes, look, weather; bool rail; bool simple; };	// simple: only the ground, the bases, two supply piles and an oil derrick
 static const Spec MAPS[] = {
-	{"Map01", "Map 1", 2, 120, 101, true, LAND, 0, GREEN, CLEAR, false}, {"Map02", "Map 2", 2, 140, 202, true, LAND, 1, GREEN, CLEAR, false},
+	{"Map01", "Map 1", 2, 120, 111, false, LAND, 0, GREEN, CLEAR, false, true}, {"Map02", "Map 2", 2, 120, 101, true, LAND, 0, GREEN, CLEAR, false},
 	{"Map03", "Map 3", 3, 170, 303, false, ISLAND, 0, DESERT, CLEAR, false}, {"Map04", "Map 4", 3, 170, 404, true, LAND, 0, DESERT, CLEAR, false},
 	{"Map05", "Map 5", 4, 170, 505, true, LAND, 0, SNOW, CLEAR, false}, {"Map06", "Map 6", 4, 220, 606, false, LAND, 0, CITY, CLEAR, true},
 	{"Map07", "Map 7", 6, 210, 707, true, LAND, 1, GREEN, CLEAR, false}, {"Map08", "Map 8", 6, 230, 808, false, LAND, 2, SNOW, CLEAR, true},
@@ -320,6 +321,15 @@ struct Variety {
 	float ridgeLen = 1;		// how long
 	bool chain = false;		// a long mountain chain across the map, with passes
 	float forestMul = 1;	// how much forest
+	// (random maps only; all off for the ten fixed maps, so they stay as they are)
+	bool centralLake = false;	// a great lake in the middle, the bases round it (on an island: an atoll)
+	int craters = 0;		// rings of cliffs with a few gates (the first round the middle: a fortress to take)
+	int mesas = 0;			// plateaus: cliffs all round but a ramp or two, something worth having on top
+	int peaks = 0;			// mountains: a steep core nothing gets over
+	int mazes = 0;			// canyon lands: a maze of cliff walls
+	int spirals = 0;		// arms of cliffs spiralling out of the middle
+	int boulders = 0;		// fields of short cliff walls
+	bool repair = false;	// make sure every base, supply pile, derrick and tech building can be reached by ground
 };
 
 inline Map generate(int players, int cells, uint32_t seed, bool river, bool turned, int style = LAND, int lakes = 0, int look = GREEN, int weather = CLEAR, bool rail = false, const Variety &var = Variety())
@@ -367,6 +377,14 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			const float a = turn;
 			const float x = u - size / 2, y = v - size / 2;
 			p = {rnd(size / 2 + x * Det::cos(a) - y * Det::sin(a)), rnd(size / 2 + x * Det::sin(a) + y * Det::cos(a))};
+		} else if (var.layout == 4 && players >= 4) {	// in pairs: two bases side by side, the pairs evenly round
+			const int pairs = (players + 1) / 2, j = (k - 1) / 2;
+			const bool alone = (k - 1) % 2 == 0 && k == players;	// (an odd one out: on its own)
+			const double a = 3.14159265358979 * (1.25 + 2.0 * j / pairs) + turn;
+			const double rad = baseRad > 0 ? baseRad : 0.39;
+			const float cx = (float)(size / 2 + rad * size * Det::cos(a)), cy = (float)(size / 2 - rad * size * Det::sin(a));
+			const float off = alone ? 0 : ((k - 1) % 2 ? 1.0f : -1.0f) * 0.10f * size;
+			p = {rnd(cx + off * (float)Det::sin(a)), rnd(cy + off * (float)Det::cos(a))};
 		} else if (var.layout == 3) {	// scattered: anywhere, but well apart
 			const float lim = baseRad > 0 ? (float)baseRad * size : 0.38f * size;
 			for (int tries = 0; tries < 400; ++tries) {
@@ -385,6 +403,21 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	// lakes: round-ish, away from the bases, the middle and the ways between them
 	struct Lake { Pt c; float rad[33]; };
 	std::vector<Lake> lakeList;
+	float lakeR = 0;	// the great lake's radius (0: none)
+	if (var.centralLake) {
+		float nearest = 1e9f;
+		for (const Pt &s : m.starts) nearest = std::min(nearest, dist(s, mid));
+		const float R0 = std::min(r.range(0.10f, style == ISLAND ? 0.13f : 0.17f) * size, nearest - 0.16f * size), ph = r.range(0, 6.28f), ph2 = r.range(0, 6.28f);
+		if (R0 > 0.05f * size) {
+			Lake L;
+			L.c = mid;
+			for (int k = 0; k <= 32; ++k) L.rad[k] = R0 * (1 + 0.12f * Det::sin(2 * pi * k / 32 * 2 + ph) + 0.07f * Det::sin(2 * pi * k / 32 * 5 + ph2));
+			L.rad[32] = L.rad[0];
+			lakeList.push_back(L);
+			lakeR = R0 * 1.2f;
+			river = false;
+		}
+	}
 	for (int tries = 0; tries < 300 && (int)lakeList.size() < lakes; ++tries) {
 		Lake L;
 		L.c = {r.range(0.12f * size, 0.88f * size), r.range(0.12f * size, 0.88f * size)};
@@ -394,7 +427,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		bool ok = seaLand(L.c) > R0 * 1.3f + 120;
 		for (const Pt &s : m.starts) if (dist(s, L.c) < 0.24f * size + R0 || segDist(L.c, s, mid) < R0 * 1.3f + 70) ok = false;
 		if (dist(L.c, mid) < 0.14f * size + R0) ok = false;
-		for (const Lake &o : lakeList) if (dist(o.c, L.c) < R0 * 3) ok = false;
+		for (const Lake &o : lakeList) if (dist(o.c, L.c) < R0 * 3 + (lakeR > 0 && &o == &lakeList[0] ? lakeR : 0)) ok = false;
 		if (ok) lakeList.push_back(L);
 	}
 	auto lakeRad = [&](const Lake &L, Pt p) { float a = Det::atan2(p.y - L.c.y, p.x - L.c.x); if (a < 0) a += 2 * pi; const float t = a / (2 * pi) * 32; const int i = std::min(31, (int)t); const float f = t - i; return L.rad[i] * (1 - f) + L.rad[i + 1] * f; };
@@ -548,10 +581,12 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	} else {
 		for (const Pt &s : m.starts) {
 			const float dx = mid.x - s.x, dy = mid.y - s.y, d = std::max(1.0f, std::sqrt(dx * dx + dy * dy));
-			road(fromBase(s, mid), {mid.x - dx / d * 45, mid.y - dy / d * 45});
+			const float stop = lakeR > 0 ? lakeR + 70 : 45;	// (to the great lake's shore)
+			road(fromBase(s, mid), {mid.x - dx / d * stop, mid.y - dy / d * stop});
 		}
 	}
 
+	const size_t mainRoads = m.roads.size();	// (the roads from the bases; the streets of villages and cities come later)
 	// supply piles: one by each base, toward the middle; and some in the middle, worth fighting for
 	for (const Pt &s : m.starts) {
 		const float dx = mid.x - s.x, dy = mid.y - s.y, d = std::max(1.0f, std::sqrt(dx * dx + dy * dy));
@@ -560,7 +595,7 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	const int middle = std::max(1, players / 2);
 	for (int k = 0; k < middle; ++k) {
 		const double a = 3.14159265358979 * (0.25 + 2.0 * k / middle) + turn;
-		const float rr = middle == 1 ? 0 : 0.12f * size;
+		const float rr = lakeR > 0 ? lakeR + 160 : middle == 1 ? 0 : 0.12f * size;
 		m.supplies.push_back(dry({rnd(mid.x + rr * (float)Det::cos(a)), rnd(mid.y + rr * (float)Det::sin(a))}, 50));
 	}
 	// a big map: more supply piles spread over it (about one for every 2500 x 2500)
@@ -782,6 +817,170 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 		if (ok) m.ridges.push_back({{rnd(a.x), rnd(a.y)}, {rnd(b.x), rnd(b.y)}});
 	}
 
+	// the bigger features of a random map: cliff rings, plateaus, mountains, canyon mazes, spirals,
+	// boulder fields. Each wall is made of short pieces, and a piece that would cut a road or come
+	// near a base, a supply pile, a derrick or a tech building is left out: so there are always ways
+	// through. Houses, trees, people and cars in their way are taken away.
+	struct Mesa { Pt c; float R, lift; int ramps; float rampA[2]; };
+	struct Peak { Pt c; float R, top; };
+	std::vector<Mesa> mesaList;
+	std::vector<Peak> peakList;
+	std::vector<std::vector<Pt>> walls;	// (the new walls: they become ridges)
+	Rng fr(seed ^ 0xa11ce5u);	// (their own random numbers)
+	auto clearOf = [&](Pt p, float fromBase, float fromThings) {
+		if (!inside(p, 0.04f * size) || inWater(p, 50)) return false;
+		for (const Pt &s : m.starts) if (dist(p, s) < fromBase) return false;
+		for (const auto *v : {&m.supplies, &m.derricks}) for (const Pt &o : *v) if (dist(p, o) < fromThings) return false;	// (houses, trees and the like give way)
+		for (const auto &o : m.tech) if (dist(p, o.first) < fromThings) return false;
+		for (size_t k = 0; k < mainRoads; ++k) if (lineDist(p, m.roads[k]) < 30) return false;
+		if (nearRail(p, 50)) return false;
+		for (const Mesa &q : mesaList) if (dist(p, q.c) < q.R + 70) return false;
+		for (const Peak &q : peakList) if (dist(p, q.c) < q.R + 50) return false;
+		return true;
+	};
+	auto wall = [&](Pt a, Pt b, float fromBase) {
+		const int n = std::max(1, (int)(dist(a, b) / 50));
+		for (int i = 0; i < n; ++i) {
+			const Pt p0 = {a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n}, p1 = {a.x + (b.x - a.x) * (i + 1) / n, a.y + (b.y - a.y) * (i + 1) / n};
+			const Pt pm = {(p0.x + p1.x) / 2, (p0.y + p1.y) / 2};
+			if (!clearOf(p0, fromBase, 60) || !clearOf(p1, fromBase, 60) || !clearOf(pm, fromBase, 60)) continue;
+			bool old = false;
+			for (const auto &rg : m.ridges) if (lineDist(pm, rg) < 40) old = true;
+			if (!old) walls.push_back({{rnd(p0.x), rnd(p0.y)}, {rnd(p1.x), rnd(p1.y)}});
+		}
+	};
+	auto prize = [&](Pt c) {	// something worth having (inside a ring, on a plateau)
+		const float what = fr.f();
+		const Pt q = {rnd(c.x), rnd(c.y)};
+		if (what < 0.45f) m.supplies.push_back(q); else if (what < 0.75f) m.derricks.push_back(q); else m.tech.push_back({q, fr.below(5)});
+	};
+	for (int c = 0; c < var.craters; ++c) {	// rings of cliffs
+		const bool middle = c == 0 && lakeR == 0;
+		Pt ctr = mid;
+		float nearest = 1e9f;
+		for (const Pt &s : m.starts) nearest = std::min(nearest, dist(s, mid));
+		float R = fr.range(0.42f, 0.58f) * nearest;
+		if (!middle) {
+			bool found = false;
+			for (int t = 0; t < 80 && !found; ++t) {
+				R = std::max(170.0f, fr.range(0.035f, 0.07f) * size);
+				ctr = {fr.range(0.12f, 0.88f) * size, fr.range(0.12f, 0.88f) * size};
+				found = clearOf(ctr, 0.18f * size + R, R + 30);
+			}
+			if (!found) continue;
+		}
+		const int gates = middle ? 3 + fr.below(3) : 1 + fr.below(2);
+		float gateA[5];
+		for (int g = 0; g < gates; ++g) gateA[g] = fr.range(0, 2 * pi);
+		const float ph = fr.range(0, 6.28f);
+		const int seg = std::max(12, (int)(2 * pi * R / 50));
+		auto ringAt = [&](float a) { const float rr = R * (1 + 0.06f * Det::sin(3 * a + ph)); return Pt{ctr.x + Det::cos(a) * rr, ctr.y + Det::sin(a) * rr}; };
+		for (int k = 0; k < seg; ++k) {
+			const float a0 = 2 * pi * k / seg, a1 = 2 * pi * (k + 1) / seg;
+			bool gate = false;
+			for (int g = 0; g < gates; ++g) if (std::fabs(std::remainder(a0 - gateA[g], 2 * pi)) * R < 75) gate = true;
+			if (!gate) wall(ringAt(a0), ringAt(a1), middle ? std::min(0.16f * size, nearest - R - 60) : 0.14f * size);
+		}
+		if (!middle) prize(ctr);
+	}
+	for (int k = 0, t = 0; k < var.mesas && t < 60 * var.mesas; ++t) {	// plateaus
+		Mesa q;
+		q.R = fr.range(110, 150 + std::min(250.0f, size / 50));
+		q.lift = fr.range(22, 42);
+		q.c = {fr.range(0.1f, 0.9f) * size, fr.range(0.1f, 0.9f) * size};
+		bool ok = clearOf(q.c, 0.13f * size + q.R, q.R + 60);
+		for (int a = 0; a < 16 && ok; ++a) { const float an = 2 * pi * a / 16; if (!clearOf({q.c.x + Det::cos(an) * (q.R + 20), q.c.y + Det::sin(an) * (q.R + 20)}, 0.13f * size, 60)) ok = false; }
+		for (const Mesa &o : mesaList) if (dist(o.c, q.c) < o.R + q.R + 80) ok = false;
+		for (const auto &rg : m.ridges) if (ok && lineDist(q.c, rg) < q.R + 50) ok = false;
+		for (const auto &w : walls) if (ok && lineDist(q.c, w) < q.R + 50) ok = false;
+		if (!ok) continue;
+		q.ramps = 1 + fr.below(2);
+		q.rampA[0] = fr.range(0, 2 * pi);
+		q.rampA[1] = q.rampA[0] + pi + fr.range(-0.8f, 0.8f);
+		mesaList.push_back(q);
+		++k;
+		prize(q.c);
+	}
+	for (int k = 0, t = 0; k < var.peaks && t < 60 * var.peaks; ++t) {	// mountains
+		Peak q;
+		q.R = fr.range(90, 140 + std::min(300.0f, size / 40));
+		q.top = fr.range(50, 110);
+		q.c = {fr.range(0.1f, 0.9f) * size, fr.range(0.1f, 0.9f) * size};
+		bool ok = clearOf(q.c, 0.13f * size + q.R, q.R + 60);
+		for (int a = 0; a < 16 && ok; ++a) { const float an = 2 * pi * a / 16; if (!clearOf({q.c.x + Det::cos(an) * q.R, q.c.y + Det::sin(an) * q.R}, 0.13f * size, 50)) ok = false; }
+		for (const Peak &o : peakList) if (dist(o.c, q.c) < o.R + q.R + 60) ok = false;
+		for (const auto &rg : m.ridges) if (ok && lineDist(q.c, rg) < q.R + 40) ok = false;
+		for (const auto &w : walls) if (ok && lineDist(q.c, w) < q.R + 40) ok = false;
+		if (!ok) continue;
+		peakList.push_back(q);
+		++k;
+	}
+	for (int z = 0; z < var.mazes; ++z) {	// canyon lands: a maze (every part reachable), turned, some walls knocked out
+		const float step = fr.range(90, 140);
+		const int n = std::min(16, std::max(4, (int)(fr.range(0.3f, 0.6f) * size / step)));
+		const float L = n * step;
+		if (L > 0.84f * size) continue;
+		const Pt C = {fr.range(0.08f * size + L / 2, 0.92f * size - L / 2), fr.range(0.08f * size + L / 2, 0.92f * size - L / 2)};
+		const float ang = fr.range(0, pi / 2), ca = Det::cos(ang), sa = Det::sin(ang);
+		auto at = [&](float u, float v) { u -= L / 2; v -= L / 2; return Pt{C.x + u * ca - v * sa, C.y + u * sa + v * ca}; };
+		std::vector<uint8_t> wallE((size_t)n * n, 1), wallN((size_t)n * n, 1), seen((size_t)n * n, 0);
+		std::vector<int> stack(1, fr.below(n * n));
+		seen[(size_t)stack[0]] = 1;
+		while (!stack.empty()) {
+			const int c = stack.back(), cx = c % n, cy = c / n;
+			int opts[4], no = 0;
+			if (cx + 1 < n && !seen[(size_t)c + 1]) opts[no++] = 0;
+			if (cx > 0 && !seen[(size_t)c - 1]) opts[no++] = 1;
+			if (cy + 1 < n && !seen[(size_t)(c + n)]) opts[no++] = 2;
+			if (cy > 0 && !seen[(size_t)(c - n)]) opts[no++] = 3;
+			if (!no) { stack.pop_back(); continue; }
+			const int d = opts[fr.below(no)], nc = d == 0 ? c + 1 : d == 1 ? c - 1 : d == 2 ? c + n : c - n;
+			if (d == 0) wallE[(size_t)c] = 0; else if (d == 1) wallE[(size_t)c - 1] = 0; else if (d == 2) wallN[(size_t)c] = 0; else wallN[(size_t)(c - n)] = 0;
+			seen[(size_t)nc] = 1;
+			stack.push_back(nc);
+		}
+		for (int c = 0; c < n * n; ++c) {
+			const int cx = c % n, cy = c / n;
+			const float x0 = cx * step, y0 = cy * step;
+			if (cx + 1 < n && wallE[(size_t)c] && fr.f() > 0.2f) wall(at(x0 + step, y0), at(x0 + step, y0 + step), 0.17f * size);
+			if (cy + 1 < n && wallN[(size_t)c] && fr.f() > 0.2f) wall(at(x0, y0 + step), at(x0 + step, y0 + step), 0.17f * size);
+		}
+	}
+	if (var.spirals > 0) {	// arms of cliffs spiralling out of the middle, broken now and then
+		const float a0 = fr.range(0, 2 * pi), turns = fr.range(0.3f, 0.7f) * (fr.f() < 0.5f ? 1 : -1);
+		for (int arm = 0; arm < var.spirals; ++arm) {
+			const int pieces = 48;
+			auto P = [&](float t) { const float rr = (0.09f + 0.3f * t) * size, a = a0 + 2 * pi * arm / var.spirals + turns * 2 * pi * t; return Pt{mid.x + Det::cos(a) * rr, mid.y + Det::sin(a) * rr}; };
+			for (int i = 0; i < pieces; ++i) if (i % 8 != 5) wall(P((float)i / pieces), P((float)(i + 1) / pieces), 0.16f * size);
+		}
+	}
+	for (int z = 0, t = 0; z < var.boulders && t < 12 * var.boulders; ++t) {	// boulder fields
+		const Pt c = {fr.range(0.08f, 0.92f) * size, fr.range(0.08f, 0.92f) * size};
+		if (!clearOf(c, 0.2f * size, 120)) continue;
+		++z;
+		const int n = 4 + fr.below(7);
+		for (int i = 0; i < n; ++i) {
+			const float a = fr.range(0, 2 * pi), d = 140 * std::sqrt(fr.f()), b = fr.range(0, pi), len = fr.range(25, 60);
+			const Pt p = {c.x + Det::cos(a) * d, c.y + Det::sin(a) * d};
+			wall(p, {p.x + Det::cos(b) * len, p.y + Det::sin(b) * len}, 0.18f * size);
+		}
+	}
+	if (!walls.empty() || !mesaList.empty() || !peakList.empty()) {	// (no trees, people or cars on them)
+		auto onFeature = [&](Pt p) {
+			for (const Mesa &q : mesaList) if (dist(p, q.c) < q.R + 25) return true;
+			for (const Peak &q : peakList) if (dist(p, q.c) < q.R + 10) return true;
+			for (const auto &w : walls) if (std::fabs(p.x - w[0].x) < 100 && std::fabs(p.y - w[0].y) < 100 && segDist(p, w[0], w[1]) < 40) return true;
+			return false;
+		};
+		for (auto *v : {&m.trees, &m.people, &m.cars, &m.houses}) v->erase(std::remove_if(v->begin(), v->end(), onFeature), v->end());
+		for (size_t k = m.roads.size(); k-- > mainRoads;) {	// (and the streets they cut)
+			bool cut = false;
+			for (const Pt &p : m.roads[k]) if (onFeature(p)) cut = true;
+			if (cut) m.roads.erase(m.roads.begin() + (long)k);
+		}
+		for (const auto &w : walls) m.ridges.push_back(w);
+	}
+
 	// the heights: gentle hills, flat where the bases, supplies, houses, roads are; ridges high and
 	// steep; the river's bed low
 	const int W = m.w, H = m.h, S = std::max(6, (int)var.hillScale);	// hill noise: one random value every S cells
@@ -860,6 +1059,97 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 			if (shore < 8) { hgt = std::min(hgt, BED + (GROUND - BED) * smooth(-16, 8, shore)); m.cliff[(size_t)y * W + x] = 0; }
 			m.height[(size_t)y * W + x] = (uint8_t)std::max(1.0f, std::min(250.0f, std::round(hgt)));
 		}
+	// the plateaus (a flat top, cliffs round it but where the ramps go up) and the mountains
+	for (const Mesa &q : mesaList) {
+		const float E = 16, RAMP = 100, top = GROUND + q.lift;
+		stamp(q.c.x - q.R - RAMP, q.c.y - q.R - RAMP, q.c.x + q.R + RAMP, q.c.y + q.R + RAMP, [&](size_t i, Pt p) {
+			const float d = dist(p, q.c);
+			if (d > q.R + RAMP) return;
+			uint8_t &h = m.height[i];
+			if (d <= q.R - E) { h = (uint8_t)std::round(top); m.cliff[i] = 0; return; }
+			const float a = Det::atan2(p.y - q.c.y, p.x - q.c.x);
+			bool ramp = false;
+			for (int k = 0; k < q.ramps; ++k) if (std::fabs(std::remainder(a - q.rampA[k], 2 * pi)) * d < 45) ramp = true;
+			if (ramp) {
+				const float t = smooth(0, 1, (d - (q.R - E)) / (RAMP + E));
+				h = (uint8_t)std::round(top + (std::max<float>(h, GROUND) - top) * t);
+				m.cliff[i] = 0;
+			} else if (d <= q.R) {
+				const float t = (d - (q.R - E)) / E;
+				h = (uint8_t)std::round(top + (std::max<float>(h, GROUND) - top) * t);
+				m.cliff[i] = 1;
+			}
+		});
+	}
+	for (const Peak &q : peakList)
+		stamp(q.c.x - q.R, q.c.y - q.R, q.c.x + q.R, q.c.y + q.R, [&](size_t i, Pt p) {
+			const float d = dist(p, q.c);
+			if (d > q.R) return;
+			const float t = 1 - d / q.R;
+			m.height[i] = (uint8_t)std::min(250.0f, m.height[i] + q.top * t * t * (3 - 2 * t));
+			if (d < 0.7f * q.R) m.cliff[i] = 1;
+		});
+	// every base, supply pile, derrick and tech building reachable by ground from the first base:
+	// where one is shut in by cliffs, the cheapest way through them is opened
+	if (var.repair && !m.starts.empty()) {
+		const int X0 = BORDER, X1 = BORDER + m.cells - 1;
+		auto cellOf = [&](Pt p) {
+			const int x = std::max(X0, std::min(X1, (int)std::round(p.x / CELL) + BORDER)), y = std::max(X0, std::min(X1, (int)std::round(p.y / CELL) + BORDER));
+			return (size_t)y * W + x;
+		};
+		auto dryCell = [&](size_t i) { return m.height[i] >= 28; };	// (lower: under the water)
+		std::vector<size_t> targets;
+		for (const auto *v : {&m.starts, &m.supplies, &m.derricks}) for (const Pt &o : *v) targets.push_back(cellOf(o));
+		for (const auto &o : m.tech) targets.push_back(cellOf(o.first));
+		const size_t from = targets[0];
+		const int dx4[4] = {1, -1, 0, 0}, dy4[4] = {0, 0, 1, -1};
+		for (int round = 0; round < 4; ++round) {
+			std::vector<uint8_t> seen((size_t)W * H, 0);
+			std::vector<size_t> q(1, from);
+			seen[from] = 1;
+			for (size_t qi = 0; qi < q.size(); ++qi) {
+				const int x = (int)(q[qi] % W), y = (int)(q[qi] / W);
+				for (int d = 0; d < 4; ++d) {
+					const int nx = x + dx4[d], ny = y + dy4[d];
+					if (nx < X0 || ny < X0 || nx > X1 || ny > X1) continue;
+					const size_t ni = (size_t)ny * W + nx;
+					if (!seen[ni] && !m.cliff[ni] && dryCell(ni)) { seen[ni] = 1; q.push_back(ni); }
+				}
+			}
+			std::vector<size_t> shut;
+			for (size_t t : targets) if (!seen[t]) shut.push_back(t);
+			if (shut.empty()) break;
+			// the cheapest ways (a cliff cell costs much more than open ground; water cannot be crossed)
+			std::vector<int> cost((size_t)W * H, 0x7fffffff), pred((size_t)W * H, -1);
+			std::priority_queue<std::pair<long long, long long>, std::vector<std::pair<long long, long long>>, std::greater<std::pair<long long, long long>>> pq;
+			cost[from] = 0;
+			pq.push({0, (long long)from});
+			while (!pq.empty()) {
+				const long long c = pq.top().first;
+				const size_t i = (size_t)pq.top().second;
+				pq.pop();
+				if (c != cost[i]) continue;
+				const int x = (int)(i % W), y = (int)(i / W);
+				for (int d = 0; d < 4; ++d) {
+					const int nx = x + dx4[d], ny = y + dy4[d];
+					if (nx < X0 || ny < X0 || nx > X1 || ny > X1) continue;
+					const size_t ni = (size_t)ny * W + nx;
+					if (!dryCell(ni)) continue;
+					const int nc = (int)c + (m.cliff[ni] ? 40 : 1);
+					if (nc < cost[ni]) { cost[ni] = nc; pred[ni] = (int)i; pq.push({nc, (long long)ni}); }
+				}
+			}
+			for (size_t t : shut) {
+				if (pred[t] < 0 && t != from) continue;	// (only water between: nothing to open)
+				for (long long i = (long long)t; i >= 0; i = pred[(size_t)i]) {
+					if (!m.cliff[(size_t)i]) continue;
+					const int x = (int)(i % W), y = (int)(i / W);
+					for (int yy = y - 2; yy <= y + 2; ++yy) for (int xx = x - 2; xx <= x + 2; ++xx)	// (a pass five cells wide)
+						if (xx >= 0 && yy >= 0 && xx < W && yy < H) m.cliff[(size_t)yy * W + xx] = 0;
+				}
+			}
+		}
+	}
 	// the standing water's areas (the engine's water: ground units keep out) and shores
 	const float B = BORDER * CELL;
 	auto rays = [&](float a) {	// where the ray from the middle at angle a leaves the whole map (its border included)
@@ -908,7 +1198,51 @@ inline Map generate(int players, int cells, uint32_t seed, bool river, bool turn
 	return m;
 }
 
-inline Map generate(const Spec &s) { return generate(s.players, s.cells, s.seed, s.river, false, s.style, s.lakes, s.look, s.weather, s.rail); }
+// the simplest map: gentle ground, the bases in opposite corners, a supply pile by each, an oil
+// derrick in the middle; nothing else (no water, ridges, roads, villages or trees)
+inline Map generateSimple(int players, int cells, uint32_t seed, int look)
+{
+	Map m;
+	m.players = players; m.cells = cells; m.seed = seed; m.look = look;
+	m.size = cells * CELL;
+	m.w = m.h = cells + 2 * BORDER;
+	const float size = m.size;
+	Rng r(seed);
+	const Pt mid = {size / 2, size / 2};
+	for (int k = 1; k <= players; ++k) m.starts.push_back(startPos(k, players, size));
+	for (const Pt &s : m.starts) {
+		const float dx = mid.x - s.x, dy = mid.y - s.y, d = std::max(1.0f, std::sqrt(dx * dx + dy * dy));
+		m.supplies.push_back({rnd(s.x + dx / d * 170), rnd(s.y + dy / d * 170)});
+	}
+	m.derricks.push_back({rnd(mid.x), rnd(mid.y)});
+	// the ground: low, broad hills, flat round the bases and the resources
+	const int W = m.w, H = m.h, S = 22, nw = W / S + 3, nh = H / S + 3;
+	std::vector<float> noise((size_t)nw * nh);
+	for (float &v : noise) v = r.range(-1, 1);
+	m.height.assign((size_t)W * H, GROUND);
+	m.cliff.assign((size_t)W * H, 0);
+	for (int y = 0; y < H; ++y)
+		for (int x = 0; x < W; ++x) {
+			const float fx0 = (float)x / S, fy0 = (float)y / S;
+			const int ix = (int)fx0, iy = (int)fy0;
+			const float fx = smooth(0, 1, fx0 - ix), fy = smooth(0, 1, fy0 - iy);
+			auto at = [&](int a, int b) { return noise[(size_t)b * nw + a]; };
+			const float n = (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
+			const Pt p = {(x - BORDER) * CELL, (y - BORDER) * CELL};
+			float flat = 1;
+			for (const Pt &s : m.starts) flat = std::min(flat, smooth(0.12f * size, 0.28f * size, dist(p, s)));
+			for (const auto *v : {&m.supplies, &m.derricks}) for (const Pt &o : *v) flat = std::min(flat, smooth(60, 120, dist(p, o)));
+			const float hgt = GROUND + 18 * std::max(0.0f, n) * flat;
+			m.height[(size_t)y * W + x] = (uint8_t)std::max(1.0f, std::min(250.0f, std::round(hgt)));
+		}
+	return m;
+}
+
+inline Map generate(const Spec &s)
+{
+	if (s.simple) return generateSimple(s.players, s.cells, s.seed, s.look);
+	return generate(s.players, s.cells, s.seed, s.river, false, s.style, s.lakes, s.look, s.weather, s.rail);
+}
 
 // a random map: its size from the number of players, the rest from the seed
 // cells: its size (each side; 0: from the number of players)
@@ -936,6 +1270,25 @@ inline Map generateRandom(int players, uint32_t seed, int cells = 0)
 	v.ridgeLen = r.range(0.7f, 1.6f);
 	v.chain = r.f() < 0.35f;
 	v.forestMul = r.range(0.2f, 2.5f);
+	// the bigger features: a theme or two for a small map, many of them on a big one (by its area)
+	Rng t(seed ^ 0x7e3a1u);
+	const float area = (float)c * c / (180.0f * 180.0f);	// (1: a small map; 100: the biggest)
+	const int lots = std::min(30, (int)area);
+	v.layout = t.f() < 0.15f ? 4 : v.layout;	// (sometimes: the bases in pairs)
+	v.centralLake = t.f() < 0.2f;
+	if (t.f() < 0.2f) { v.hillAmp = t.range(45, 75); v.hillCut = t.range(-0.1f, 0.15f); }	// (sometimes: wild highlands)
+	if (t.f() < 0.15f) { v.hillAmp = t.range(4, 10); v.forestMul *= 0.4f; }			// (or a near flat plain)
+	const int themes = 2 + t.below(2) + std::min(6, (int)(area / 4));
+	for (int k = 0; k < themes; ++k)
+		switch (t.below(6)) {
+			case 0: v.craters += 1 + t.below(1 + lots / 4); break;
+			case 1: v.mesas += 1 + t.below(2 + lots / 2); break;
+			case 2: v.peaks += 1 + t.below(2 + lots / 2); break;
+			case 3: v.mazes += 1 + t.below(1 + lots / 8); break;
+			case 4: v.spirals = std::max(v.spirals, 2 + t.below(3)); break;
+			default: v.boulders += 2 + t.below(3 + lots); break;
+		}
+	v.repair = true;
 	return generate(players, c, seed, river, true, style, std::max(0, lakes), look, weather, rail, v);
 }
 

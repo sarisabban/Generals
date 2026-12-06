@@ -44,6 +44,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <chrono>
 #include <deque>
 #include <map>
 #include <new>
@@ -80,6 +81,7 @@ static_assert(MAX_FRAGS <= 255, "fragment count is one byte");
 const uint8_t F_REL = 1, F_CLOSE = 2, F_ANSWER = 4;
 
 const uint64_t PUNCH_INTERVAL = 200, TRY_TIME = 10000, SILENT_TIME = 3000;
+const uint64_t HELD_TRY_TIME = 4000;	// a held attempt (connect holdMs), after the hold
 const uint64_t KEEPALIVE = 5000, IDLE_TIMEOUT = 30000, HALF_OPEN_LIFE = 10000;
 const uint64_t COOKIE_ROTATE = 120000, COOKIE_VALID = 110000;
 const uint64_t OVERLOAD_TIME = 10000, MAX_AGE = 24ull * 3600 * 1000;
@@ -89,7 +91,7 @@ const uint32_t WINDOW = 256;
 const size_t MAX_UNACKED = 1 << 20;
 const uint64_t REPLAY_BITS = 2048;
 const int LOAD_THRESHOLD = 32, RATE_PER_IP = 20;
-const size_t MAX_SESSIONS = 16, MAX_CANDIDATES = 4, MAX_PRFLX = 2, MAX_HALF_PER_EXPECT = 4;
+const size_t MAX_SESSIONS = 128, MAX_CANDIDATES = 4, MAX_PRFLX = 2, MAX_HALF_PER_EXPECT = 4;
 const size_t MAX_RATE_ENTRIES = 1024;
 const int READ_BUDGET = 1024;
 const uint8_t STUN_COOKIE[4] = { 0x21, 0x12, 0xA4, 0x42 };
@@ -225,6 +227,8 @@ struct Attempt {
 	uint64_t start = 0, deadline = 0;
 	std::vector<Cand> cands;
 	size_t given = 0;	///< candidates from the caller (the rest are learned from punches)
+	bool holding = false;	///< no handshake messages before holdUntil (or the host's first punch)
+	uint64_t holdUntil = 0;
 	~Attempt() { Crypto::wipe(msg, sizeof(msg)); }
 };
 
@@ -303,7 +307,10 @@ struct Transport::Impl {
 	UdpSocket *sockFor(const Addr &a) const { return a.family == 4 ? v4 : a.family == 6 ? v6 : nullptr; }
 	bool sendRaw(const Addr &to, const uint8_t *p, size_t n) {
 		UdpSocket *s = sockFor(to);
-		return s && s->sendTo(to, p, n);
+		const bool ok = s && s->sendTo(to, p, n);
+		static const bool tr = getenv("PORT_TRANSPORT_TRACE") != nullptr;	// (tests: every packet but data)
+		if (tr && n && p[0] != T_DATA) fprintf(stderr, "[udp] %llu send %02x to %s ok=%d\n", (unsigned long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() % 1000000, p[0], to.str().c_str(), ok);
+		return ok;
 	}
 	size_t pending() const {
 		size_t n = expects.size() + attempts.size();
@@ -409,8 +416,11 @@ struct Transport::Impl {
 			if (n >= 20 && memcmp(p + 4, STUN_COOKIE, 4) == 0 && self->onStun) self->onStun(from, p, n);
 			return;
 		}
+		static const bool unreachable = getenv("PORT_TEST_UNREACHABLE") != nullptr;	// (tests: no player can reach this copy)
+		if (unreachable) return;
 		if (p[1] || p[2] || p[3]) return;
 		uint64_t t = now();
+		{ static const bool tr = getenv("PORT_TRANSPORT_TRACE") != nullptr; if (tr && p[0] != T_DATA) fprintf(stderr, "[udp] %llu recv %02x from %s n=%zu\n", (unsigned long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() % 1000000, p[0], from.str().c_str(), n); }
 		switch (p[0]) {
 		case T_INIT: if (n == INIT_LEN) onInit(from, p, t); break;
 		case T_RESP: if (n == RESP_LEN) onResp(from, p, t); break;
@@ -561,6 +571,7 @@ struct Transport::Impl {
 		for (auto &it : attempts) {
 			Attempt *a = it.second.get();
 			if (a->keys.token != token || !macOk(a->keys.punch, p, 16, p + 16)) continue;
+			if (a->holding) a->holdUntil = t;	// (the host has sent first: our handshake may go now)
 			bool sameIp = false, exact = false;
 			size_t prflx = 0;
 			for (Cand &c : a->cands) {
@@ -870,6 +881,12 @@ struct Transport::Impl {
 		std::vector<int> failed;
 		for (auto &it : attempts) {
 			Attempt &a = *it.second;
+			if (a.holding) {
+				if (t < a.holdUntil) continue;
+				a.holding = false;	// (the candidates' time starts now)
+				for (Cand &c : a.cands) c.start = std::max(c.start, t);
+				a.deadline = t + HELD_TRY_TIME;	// (the host has been punching: it answers at once, or not at all)
+			}
 			if (t >= a.deadline) { failed.push_back(a.id); continue; }
 			for (Cand &c : a.cands)
 				if (c.active(t) && (!c.lastSent || t - c.lastSent >= PUNCH_INTERVAL)) sendInit(a, c, t);
@@ -987,7 +1004,7 @@ int Transport::expect(const uint8_t peerStatic[32], const uint8_t psk[32], const
 	} catch (...) { return 0; }
 }
 
-int Transport::connect(const uint8_t peerStatic[32], const uint8_t psk[32], const std::vector<Addr> &hostCandidates) {
+int Transport::connect(const uint8_t peerStatic[32], const uint8_t psk[32], const std::vector<Addr> &hostCandidates, uint64_t holdMs) {
 	if (!m) return 0;
 	try {
 		if (m->pending() >= (size_t)MAX_PENDING_HANDSHAKES || m->sessions.size() >= MAX_SESSIONS) return 0;
@@ -1014,10 +1031,18 @@ int Transport::connect(const uint8_t peerStatic[32], const uint8_t psk[32], cons
 		int id = a->id;
 		m->indexes[a->localIdx] = Ref{ REF_ATTEMPT, id };
 		Attempt *ap = a.get();
+		if (holdMs) { ap->holding = true; ap->holdUntil = t + std::min<uint64_t>(holdMs, 20000); }
 		m->attempts[id] = std::move(a);
-		for (Cand &c : ap->cands) m->sendInit(*ap, c, t);
+		if (!ap->holding) for (Cand &c : ap->cands) m->sendInit(*ap, c, t);
 		return id;
 	} catch (...) { return 0; }
+}
+
+void Transport::holdInits(int id, uint64_t ms) {
+	if (!m) return;
+	auto a = m->attempts.find(id);
+	if (a == m->attempts.end() || !a->second->holding) return;
+	a->second->holdUntil = now() + std::min<uint64_t>(ms, 20000);
 }
 
 bool Transport::punchTo(int id, const std::vector<Addr> &peerCandidates) {
@@ -1037,7 +1062,7 @@ bool Transport::punchTo(int id, const std::vector<Addr> &peerCandidates) {
 			bool any = false;
 			for (const Addr &x : peerCandidates) for (Cand &c : at.cands) any |= c.addr == x && c.start == t;
 			if (any) at.deadline = std::max(at.deadline, t + TRY_TIME);
-			for (size_t i = before; i < at.cands.size(); ++i) m->sendInit(at, at.cands[i], t);
+			if (!at.holding) for (size_t i = before; i < at.cands.size(); ++i) m->sendInit(at, at.cands[i], t);
 			return true;
 		}
 		return false;

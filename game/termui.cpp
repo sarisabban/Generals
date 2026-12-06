@@ -1,4 +1,5 @@
 #include "compat.h"
+#include <chrono>
 // termui.cpp: the game's screens in the terminal. See termui.h.
 //
 // Every screen is drawn from scratch each frame into the terminal's back buffer
@@ -130,9 +131,9 @@ static std::string upper(std::string s) { for (char &c : s) c = (char)toupper((u
 // the game has three sounds only: under attack, a building done, a unit ready (Game::alertSound); no clicks
 static void click() {}
 
-static void centerIn(int x0, int w, int y, const std::string &s, uint8_t fg)
+static void centerIn(int x0, int w, int y, const std::string &s, uint8_t fg, uint8_t bg = BG)
 {
-	text(x0 + (w - utf8Length(s)) / 2, y, s, fg, BG);
+	text(x0 + (w - utf8Length(s)) / 2, y, s, fg, bg);
 }
 
 static void centerText(int y, const std::string &s, uint8_t fg, uint8_t bg, uint8_t attr = NORMAL)
@@ -192,17 +193,15 @@ static void keyBar(const std::vector<std::pair<std::string, std::string>> &keys)
 		text(width() - (int)strlen(v) - 2, y, v, DIM, BAR);
 }
 
-// the frame around the screen (rows 2 to height-3), with labels set into its top edge
-static void screenFrame(const std::string &left, const TermStats::Snapshot &st)
+namespace OnlineUI { static std::string ipText(); }
+// the frame around the screen (rows 2 to height-3), with labels set into its top edge: the
+// page's name on the left, your public address on the right (known only while online)
+static void screenFrame(const std::string &left, const TermStats::Snapshot &)
 {
 	box(1, 2, width() - 2, height() - 4, FRAMEC, BG);
 	if (!left.empty()) text(4, 2, " " + left + " ", DIM, BG);
-	std::string t;	// the local network address
-	if (!st.localAddress.empty()) t = "LAN " + st.localAddress;
-	if (!t.empty()) {
-		t = " " + t + " ";
-		text(width() - 4 - utf8Length(t), 2, t, DIM, BG);
-	}
+	const std::string t = " " + OnlineUI::ipText() + " ";
+	text(width() - 4 - utf8Length(t), 2, t, DIM, BG);
 }
 
 // a graph in braille dots: two samples per character, filled from the bottom (4 heights)
@@ -603,11 +602,11 @@ static void playOpen()
 	loadSound();
 	SkirmishPreferences prefs;
 	if (p.name.empty()) {
-		// the saved name, or the computer's name (as the original): without the network domain, 12 letters at most
+		// the saved name, or the computer's name (as the original): without the network domain, 20 letters at most
 		p.name = toUtf8(prefs.getUserName());
 		const size_t dot = p.name.find('.');
 		if (dot != std::string::npos) p.name.resize(dot);
-		if (p.name.size() > 12) p.name.resize(12);
+		if (p.name.size() > 20) p.name.resize(20);
 	}
 	if (p.name.empty()) p.name = "General";
 	p.map = 0;
@@ -732,7 +731,8 @@ static void typeName(int key)
 {
 	std::string &n = s_play.name;
 	if (key == KEY_BACKSPACE || key == KEY_DELETE) { if (!n.empty()) n.pop_back(); }
-	else if (key >= 32 && key < 127 && n.size() < 12) n += (char)key;
+	else if (((key >= 'A' && key <= 'Z') || (key >= 'a' && key <= 'z') || (key >= '0' && key <= '9') || key == ' ' || key == '.' || key == '_' || key == '-') && n.size() < 20)
+		n += (char)key;	// (names: at most 20 characters, the ones the others see too: letters, digits, space . _ -)
 }
 
 static void playKeyInner(int key);
@@ -771,9 +771,9 @@ static void playKeyInner(int key)
 		if (key == KEY_LEFT || key == KEY_RIGHT || key == KEY_TAB || key == KEY_BACKTAB) {
 			int m = p.mode;
 			cycle(m, NUM_MODES, (key == KEY_LEFT || key == KEY_BACKTAB) ? -1 : 1);
+			if (p.mode == MODE_ONLINE && OnlineUI::inSetup()) { tell("Online", "Leave the game first (LEAVE)."); return; }
 			savePlayPrefs();	// (keeps the AI setup for when you come back to it)
-			if (p.mode == MODE_ONLINE) OnlineUI::goOffline();	// (leaving the tab: offline at once)
-			p.mode = (PlayMode)m;
+			p.mode = (PlayMode)m;	// (online stays online: only GO OFFLINE goes offline)
 			playOpen();
 		}
 		return;
@@ -991,7 +991,8 @@ static void mapPreview(int x0, int y0, int w, int h)
 }
 
 static int templateFor(const struct Army &a);
-namespace Game { static void note(const std::string &text, uint8_t color); }
+namespace Game { static void note(const std::string &text, uint8_t color); static void playerLeft(const std::string &name); static void endNow(bool victory, const std::string &why); static void endNeutral(const std::string &why);
+	static void setRequest(const std::string &text); static int takeRequestAnswer(); }
 #include "termonline.h"
 
 static void playDraw()
@@ -1039,7 +1040,8 @@ static void playDraw()
 		if (pw < 14) pw = 0;
 		const int tableW = total - (pw ? pw + 3 : 0);
 		const int extra = std::max(0, tableW - TABLE_MIN);
-		const int wName = 16 + extra * 30 / 100, wCol = 10 + extra * 20 / 100, wArmy = 14 + extra * 25 / 100, wTeam = 5 + extra * 10 / 100;
+		const int nameGrow = std::min(9, extra), rest = extra - nameGrow;	// (the name column first: up to 20 characters and the cursor)
+		const int wName = 16 + nameGrow + rest * 25 / 100, wCol = 10 + rest * 20 / 100, wArmy = 14 + rest * 25 / 100, wTeam = 5 + rest * 10 / 100;
 		const int cName = left, cCol = cName + wName, cArmy = cCol + wCol, cTeam = cArmy + wArmy, cStart = cTeam + wTeam;
 		const int wStart = left + tableW - cStart;
 		// players: name, colour, army, team, start position
@@ -1108,7 +1110,7 @@ static void playDraw()
 	}
 	// the keys for what has the focus
 	if (p.mode == MODE_ONLINE && OnlineUI::drawInput(W0, H0)) return;	// (typing, or a router question)
-	if (p.mode == MODE_ONLINE && OnlineUI::online() && !showingSetup() && p.row == 3) keyBar({{"↑↓", "game"}, {"ENTER", "join"}, {"B", "block host"}, {"ESC", "go offline"}});
+	if (p.mode == MODE_ONLINE && OnlineUI::online() && !showingSetup() && p.row == OnlineUI::LOBBY_LISTS_ROW) keyBar({{"↑↓", "choose"}, {"←→", "games / players"}, {"ENTER", "join"}, {"B", "block"}, {"ESC", "back"}});
 	else if (p.mode == MODE_ONLINE && showingSetup() && OnlineUI::hosting() && OnlineUI::hasRequests()) keyBar({{"A", "accept"}, {"D", "decline"}, {"T", "chat"}, {"↑↓", "row"}, {"ESC", "leave"}});
 	else if (p.mode == MODE_ONLINE && showingSetup()) keyBar({{"↑↓", "row"}, {"TAB", "field"}, {"←→", "change"}, {"T", "chat"}, {"ESC", "leave"}});
 	else if (p.row == 0) keyBar({{"←→", "single player / online"}, {"↓", "settings"}, {"ESC", "back"}});
@@ -1393,6 +1395,7 @@ static MapView s_view;
 static bool s_leavingReplay = false;
 static bool s_replayStarted = false;	// the replay's game has begun
 static unsigned s_replayStartFrame = 0;
+static std::chrono::steady_clock::time_point s_lastKey = std::chrono::steady_clock::now();	// (idle: no key for 3 minutes)
 
 static uint8_t terrainColor(TerrainClass c, int height)
 {
@@ -1501,30 +1504,44 @@ static void watchDraw()
 	if (fresh) { buildTerrain(); fitMap(); }
 	Game::drawReplayMap(s_view.cx, s_view.cy, s_view.unitsPerCol, fresh);	// (as the game's map: termgame.h)
 	// the top bar: the map, the replay's time and its state
-	std::string where = P2PEngine::observing() ? "LIVE · 3 MINUTES BEHIND" : "REPLAY";
+	std::vector<Item> right0;
+	std::string where = P2PEngine::observing() ? "LIVE · 3 MINUTES BEHIND" : "REPLAY", mapText;
 	if (TheGlobalData && TheMapCache) {
 		AsciiString mapName = TheGlobalData->m_mapName;
 		mapName.toLower();
 		const MapMetaData *md = TheMapCache->findMap(mapName);
-		if (md) where += " · " + upper(toUtf8(md->m_displayName));
+		if (md) mapText = upper(toUtf8(md->m_displayName));
 	}
+	const int watching = P2PEngine::observing() ? Online::watcherCount() : -1;	// (watching online: how many watch, left of the map)
+	if (watching >= 0) { right0.push_back({where, DIM}); right0.push_back({std::to_string(watching) + " WATCHING", DIM}); where = mapText; }
+	else if (!mapText.empty()) where += " · " + mapText;
 	const UnsignedInt seconds = TheGameLogic->getFrame() / LOGICFRAMES_PER_SECOND;
 	char t[32];
 	snprintf(t, sizeof(t), "T+%02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60, seconds % 60);
-	std::vector<Item> right;
+	std::vector<Item> right = right0;
 	right.push_back({where, DIM});
 	if (TheGameLogic->isGamePaused()) right.push_back({"PAUSED", AMBER});
-	else if (TheGameLogic->isInGame() && P2PEngine::observeWaiting(TheGameLogic->getFrame())) right.push_back({"WAITING FOR THE HOST", AMBER});
 	if (TheGlobalData->m_TiVOFastMode) right.push_back({"FAST", G1});
 	right.push_back({t, TEXT});
 	right.push_back({clock24(), TEXT});
 	topBar("", right);
+	const int left = TheGameLogic->isInGame() ? P2PEngine::observeCountdown() : -1;
+	if (left >= 0) {	// watching: the match shows 3 minutes after it started; until then a countdown on the map
+		char c[16];
+		snprintf(c, sizeof(c), "%d:%02d", left / 60, left % 60);
+		const int bw = 30, bh = 5, bx = (width() - bw) / 2, by = (height() - bh) / 2;
+		fill(bx, by, bw, bh, U' ', TEXT, BAR);
+		box(bx, by, bw, bh, G3, BAR);
+		centerIn(bx, bw, by + 1, "live game will show in", TEXT, BAR);
+		centerIn(bx, bw, by + 3, c, G1, BAR);
+	}
 	keyBar({{"ARROWS", "scroll"}, {"+/-", "zoom"}, {"SPACE", "pause"}, {"F", "fast"}, {"0", "whole map"}, {"ESC", "leave"}});
 }
 
 static void leaveReplay()
 {
 	s_leavingReplay = true;
+	if (P2PEngine::observing()) P2PEngine::observeLeave();	// (still in the countdown: the logic waits for the host; not any more)
 	if (TheGameLogic->isGamePaused()) TheGameLogic->setGamePaused(FALSE);
 	TheWritableGlobalData->m_TiVOFastMode = FALSE;
 	if (TheGameLogic->isInGame())
@@ -1711,13 +1728,22 @@ void service()
 	if (s_started) Term::beginFrame();
 }
 
+/// The game screen only asks the logic questions and sends orders as messages; whatever logic
+/// random numbers its questions draw (a Locomotor made for a path query draws three) go back
+/// (SaveGameLogicRandomState): they would be on this computer only, and not in the replay.
+struct LogicRandomKept {
+	UnsignedInt state[6];
+	LogicRandomKept() { SaveGameLogicRandomState(state); }
+	~LogicRandomKept() { RestoreGameLogicRandomState(state); }
+};
+
 void frame()
 {
 	if (!s_started) return;
 	if (!s_sound.loaded && TheAudio) loadSound();	// (sound settings from the start: no music)
 	// a replay that ended (or was left) goes back to the replay list
 	if (s_screen == GAME) {
-		Game::update();
+		{ LogicRandomKept kept; Game::update(); }
 		OnlineUI::matchFrame();
 		if (Game::g.leaving && !TheGameLogic->isInGame()) {
 			Game::g.active = false;
@@ -1760,6 +1786,7 @@ void frame()
 		}
 	}
 	for (int key; (key = readKey()) != KEY_NONE;) {
+		s_lastKey = std::chrono::steady_clock::now();
 		if (key == KEY_CLOSED) { TheGameEngine->setQuitting(TRUE); break; }
 		if (key == KEY_INTERRUPT) {
 			if (s_dialog.open) { s_dialog.open = false; continue; }
@@ -1773,9 +1800,14 @@ void frame()
 			case PLAY: playKey(key); break;
 			case REPLAYS: replaysKey(key); break;
 			case CREDITS: go(HOME); break;
-			case WATCH: watchKey(key); break;
-			case GAME: Game::key(key); break;
+			case WATCH: { LogicRandomKept kept; watchKey(key); break; }
+			case GAME: { LogicRandomKept kept; Game::key(key); break; }
 		}
+	}
+	{	// idle: no key pressed for 3 minutes (the others see it in the players' list)
+		static const long long IDLE_S = getenv("PORT_TEST_IDLE_SECONDS") ? std::max(1, atoi(getenv("PORT_TEST_IDLE_SECONDS"))) : 180;
+		const bool idle = std::chrono::steady_clock::now() - s_lastKey > std::chrono::seconds(IDLE_S);
+		if (idle != OnlineUI::s_userIdle) { OnlineUI::s_userIdle = idle; Online::setIdle(idle); }
 	}
 	if (!tooSmall()) {
 		switch (s_screen) {
@@ -1783,8 +1815,8 @@ void frame()
 			case PLAY: playDraw(); break;
 			case REPLAYS: replaysDraw(); break;
 			case CREDITS: creditsDraw(); break;
-			case WATCH: watchDraw(); break;
-			case GAME: Game::draw(); break;
+			case WATCH: { LogicRandomKept kept; watchDraw(); break; }
+			case GAME: { LogicRandomKept kept; Game::draw(); break; }
 		}
 		if (s_dialog.open) drawDialog();
 	}

@@ -2573,6 +2573,13 @@ void GameLogic::processCommandList( CommandList *list )
 
 		if (sawCRCMismatch)
 		{
+			if (getenv("PORT_ONLINE_TRACE"))	// PORT: what was compared (the tests)
+			{
+				fprintf(stderr, "[online] CRC check frame %u: %d players connected, %d CRCs:", getFrame(), numPlayers, (int)m_cachedCRCs.size());
+				for (std::map<Int, UnsignedInt>::const_iterator crcIt = m_cachedCRCs.begin(); crcIt != m_cachedCRCs.end(); ++crcIt)
+					fprintf(stderr, " player %d 0x%08x", crcIt->first, crcIt->second);
+				fprintf(stderr, " (mine now 0x%08x)\n", m_CRC);
+			}
 #ifdef DEBUG_LOGGING
 			DEBUG_LOG(("CRC Mismatch - saw %d CRCs from %d players\n", m_cachedCRCs.size(), numPlayers));
 			for (std::map<Int, UnsignedInt>::const_iterator crcIt = m_cachedCRCs.begin(); crcIt != m_cachedCRCs.end(); ++crcIt)

@@ -22,6 +22,8 @@
 #include "messagestream.h"
 
 #include <cstring>
+#include <chrono>
+#include <algorithm>
 #include <deque>
 #include "playerlist.h"
 #include "player.h"
@@ -45,13 +47,16 @@ namespace P2PEngine {
 
 static bool s_active = false;
 static int s_localSlot = -1;
+static bool s_routerLeft = false;
 
-void begin(int localSlot) { s_active = true; s_localSlot = localSlot; }
+void begin(int localSlot) { s_active = true; s_localSlot = localSlot; s_routerLeft = false; }
 static bool s_observing = false;
 static std::deque<WireCmd> s_observed;	// (by arrival: nearly by frame)
 static UnsignedInt s_sealed = 0;
+static bool s_observeLeaving = false;	// (leaving: the logic stops waiting for the host's commands)
 
-void end() { s_active = false; s_localSlot = -1; s_observing = false; s_observed.clear(); s_sealed = 0; }
+void end() { s_active = false; s_localSlot = -1; s_observing = false; s_observed.clear(); s_sealed = 0; s_routerLeft = false; }
+Bool routerLeft() { return s_routerLeft ? TRUE : FALSE; }
 bool active() { return s_active; }
 
 static void textToWire(const UnicodeString &t, WireCmd &c)
@@ -235,6 +240,8 @@ NetCommandRef *receive()
 	WireCmd c;
 	while (Online::matchReceive(c)) {
 		if (c.type == 0) continue;	// (observer frame markers are for the replay feed)
+		if (c.type == P2P::W_PLAYERLEAVE && c.slotArg == 0 && s_localSlot != 0) { s_routerLeft = true; continue; }	// (the host left: see routerLeft())
+		if (s_routerLeft) continue;
 		NetCommandMsg *m = fromWire(c);
 		if (!m) continue;
 		NetCommandRef *ref = NEW_NETCOMMANDREF(m);	// (attaches)
@@ -247,7 +254,14 @@ NetCommandRef *receive()
 
 // ---- observing
 
-void beginObserve() { s_observing = true; s_observed.clear(); s_sealed = 0; }
+static std::chrono::steady_clock::time_point s_observeStart;
+void beginObserve(int elapsedSeconds) { s_observeLeaving = false; s_observing = true; s_observed.clear(); s_sealed = 0; s_observeStart = std::chrono::steady_clock::now() - std::chrono::seconds(std::max(0, std::min(180, elapsedSeconds))); }
+int observeCountdown()
+{
+	if (!s_observing || s_sealed > 0) return -1;	// (the match is showing: no countdown)
+	const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - s_observeStart).count();
+	return (int)std::max(0LL, (180000 - ms + 999) / 1000);	// (the host holds the match back 3 minutes from its start)
+}
 Bool observing() { return s_observing ? TRUE : FALSE; }
 void observeSealForTest(UnsignedInt frame) { if (frame > s_sealed) s_sealed = frame; }
 
@@ -257,19 +271,29 @@ void observeFeed()
 	WireCmd c;
 	while (Online::matchReceive(c)) {
 		if (c.type == 0) { if (c.frame > s_sealed) s_sealed = c.frame; continue; }	// (a frame marker)
-		if (c.type != P2P::W_GAMECOMMAND || c.frame <= s_sealed || s_observed.size() > 200000) continue;	// (late or too much: dropped)
+		if ((c.type != P2P::W_GAMECOMMAND && c.type != P2P::W_DESTROYPLAYER) || c.frame <= s_sealed || s_observed.size() > 200000) continue;	// (late or too much: dropped)
 		s_observed.push_back(c);
 	}
 }
 
-Bool observeWaiting(UnsignedInt frame) { return s_observing && frame > 0 && frame > s_sealed ? TRUE : FALSE; }
+void observeLeave() { s_observeLeaving = true; }
+Bool observeWaiting(UnsignedInt frame) { return s_observing && !s_observeLeaving && frame > 0 && frame > s_sealed ? TRUE : FALSE; }
 
 void observeAppend(UnsignedInt frame)
 {
 	if (!s_observing || !ThePlayerList) return;
 	for (auto it = s_observed.begin(); it != s_observed.end();) {
 		if (it->frame > frame) { ++it; continue; }
-		if (it->frame == frame && it->slot < 8 && it->gameType != GameMessage::MSG_LOGIC_CRC) {	// (the players' CRCs: not compared here)
+		if (it->frame == frame && it->type == P2P::W_DESTROYPLAYER) {	// (a player who left: destroyed, as for the players)
+			AsciiString name;
+			name.format("player%d", (Int)it->u32);
+			if (Player *p = it->u32 < 8 ? ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(name)) : NULL) {
+				GameMessage *msg = newInstance(GameMessage)(GameMessage::MSG_SELF_DESTRUCT);
+				msg->appendBooleanArgument(FALSE);
+				msg->friend_setPlayerIndex(p->getPlayerIndex());
+				TheCommandList->appendMessage(msg);
+			}
+		} else if (it->frame == frame && it->slot < 8 && it->gameType != GameMessage::MSG_LOGIC_CRC) {	// (the players' CRCs: not compared here)
 			AsciiString name;
 			name.format("player%d", (Int)it->slot);
 			Player *p = ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(name));

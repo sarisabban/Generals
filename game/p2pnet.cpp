@@ -87,9 +87,11 @@ const int POW_CARD = 18, POW_WRAP = 16, POW_PRESENCE = 14;
 const int PRESENCE_EVERY_MS = 60000, PRESENCE_FORGET_MS = 180000;
 const int CARD_EVERY_MS = 60000, CARD_LIFETIME_S = 300;
 const int REQUEST_TIMEOUT_MS = 60000;
+const uint64_t HOLD_FOR_HOST_MS = 2500;	// the first way: a joiner's handshake waits for the host's punches (Transport::connect)
+const uint64_t ACCEPT_WINDOW_MS = 40000;	// a host waits this long for an accepted player (both ways: 10 s each, STUN, the relays)
 const size_t MAX_PLAYERS_LISTED = 500, MAX_GAMES_LISTED = 200;
 const int MAX_PENDING_REQUESTS = 20;
-const int NAME_LEN = 16;
+const int NAME_LEN = 20;
 const int OBSERVER_DELAY_FRAMES = 5400;	// 3 minutes at 30 frames a second (plan 9)
 const size_t OBSERVER_STORE_MAX = 32u << 20;
 
@@ -276,7 +278,7 @@ std::vector<std::string> stunList()
 	const std::string path = onlineDir() + "/stun.txt";
 	std::error_code ec;
 	if (!fs::exists(path, ec)) {
-		std::string text = "# STUN servers: asked for your public address only when you connect to a game.\n";
+		std::string text = "# STUN servers: asked for your public address when you go online and when you connect to a game.\n";
 		for (const char *r : DEFAULT_STUN) text += std::string(r) + "\n";
 		writeFileReplace(path, text);
 	}
@@ -397,7 +399,8 @@ enum Msg : uint8_t {
 	M_CMDS,			// match: u8 destination slot, u16 count, commands (p2pwire)
 	M_OBSERVE,		// host -> observer: u16 count, commands, delayed (plan 9)
 	M_FRAME,		// host -> observer: u32 frame: every command up to this frame has been sent
-	M_END			// host -> all: the match is over (str reason)
+	M_END,			// host -> all: the match is over (str reason)
+	M_LEFT			// host -> all: u8 slot: that player left the match (the host destroys their side)
 };
 
 struct Peer {
@@ -430,6 +433,7 @@ struct GameCard {
 };
 struct PlayerSeen {
 	PlayerEntry e;
+	int64_t createdAt = 0;	// (its latest presence)
 	uint64_t seenMs = 0;
 	bool knownKey = false;
 };
@@ -507,6 +511,7 @@ public:
 	std::deque<std::pair<int, WireCmd>> m_out;
 	std::deque<WireCmd> m_in;
 	std::string m_problem;
+	std::deque<std::pair<int, std::string>> m_departed;	// (under m_lock) players who left the match: slot, name; for the main thread
 	bool m_haveStart = false;
 	MatchStart m_start;
 
@@ -515,7 +520,6 @@ public:
 
 	// ---- online thread only
 	std::string m_name;
-	bool m_appear = true;
 	State m_state = CONNECTING;
 	std::string m_message;
 	std::unique_ptr<NostrRelays> m_relays;
@@ -539,10 +543,12 @@ public:
 	std::string m_gameId;
 	uint8_t m_codeSecret[16] = {};
 	std::string m_codeHashHex;
+	std::string m_codeText;		// hosting a private game: its join code
+	std::string m_publicIp;		// as a STUN server saw it ("unknown" if none answered; empty: still asking)
 	Setup m_setup;
 	std::map<int, Peer> m_peers;	// by transport ID
 	std::map<int, PendingRequest> m_requests;
-	std::map<std::string, uint64_t> m_requestTimes;	// joiner key -> last request time
+	std::map<std::string, uint64_t> m_requestTimes;	// joiner key ":join" / ":watch" -> last request time (each kind once in 30 s)
 	int m_nextRequest = 1;
 	bool m_askMapping = false, m_askPermanent = false;
 	// players who could not reach us, waiting for the router question (plan 14.3)
@@ -557,6 +563,7 @@ public:
 	std::string m_joinCodeHash;	// private game: H(secret)
 	uint8_t m_joinSecret[16] = {};
 	uint64_t m_joinSentMs = 0;
+	std::map<std::string, uint64_t> m_askedAt;	// host key ":join" / ":watch" -> our last such request to it (a host hears one of each in 30 s: plan 13.5)
 	int m_hostTid = 0;
 	uint8_t m_joinPsk[32] = {};
 	bool m_joined = false;
@@ -569,6 +576,8 @@ public:
 
 	// match
 	bool m_inMatch = false, m_starting = false;
+	int64_t m_matchStartedAt = 0;	// (unix time: in the game card, for the lobby's timer)
+	bool m_userIdle = false;	// no key pressed for 3 minutes (the UI says): "idle" in the presence
 	uint8_t m_matchId[32] = {};
 	uint32_t m_seed = 0;
 	Setup m_matchSetup;
@@ -615,14 +624,14 @@ public:
 	// connecting
 	std::unique_ptr<NatHelper> m_nat;
 
-	Engine(const std::string &name, bool appear) : m_name(name), m_appear(appear) {}
+	explicit Engine(const std::string &name) : m_name(name) {}
 
 	void run();
 	void post(std::function<void()> fn) { std::lock_guard<std::mutex> g(m_lock); m_actions.push_back({std::move(fn)}); }
 	void publishSnapshot();
 	void say(const std::string &text) { m_message = text; m_snapDirty = true; trace("say: " + text); }
 	/// PORT_ONLINE_TRACE=1: the connection steps on stderr (for tests; off otherwise)
-	static void trace(const std::string &t) { static const bool on = getenv("PORT_ONLINE_TRACE") != NULL; if (on) fprintf(stderr, "[online] %s\n", t.c_str()); }
+	static void trace(const std::string &t) { static const bool on = getenv("PORT_ONLINE_TRACE") != NULL; if (on) fprintf(stderr, "[online] %llu %s\n", (unsigned long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() % 1000000, t.c_str()); }
 
 	// nostr
 	void startRelays();
@@ -641,6 +650,7 @@ public:
 	void publishCard();
 	void deleteCard();
 	std::map<std::string, int64_t> m_deleted;	// game ID -> the newest deletion seen
+	std::map<std::string, int64_t> m_wentOffline;	// player key -> when they last said they went offline
 	std::string statusWord() const;
 	Json cardContent() const;
 
@@ -661,6 +671,12 @@ public:
 	void mappingProgress();
 	void stunProgress();
 	bool m_stunReported = false;
+	// joining, two ways to meet the host (see retryJoinerFirst): first the host sends first; then,
+	// from a new socket, we do
+	bool m_triedSecondWay = false, m_retryPending = false;
+	std::vector<Addr> m_joinHostAddrs;
+	std::map<std::string, NostrEvent> m_privateCards;	// d tag -> the latest private card seen (the relays send each event once: a second try with the code finds it here)
+	void retryJoinerFirst();
 	void acceptAgain(const Unreachable &u);
 	void refuseUnreachable(const std::string &why);
 	void broadcastSetup();
@@ -694,10 +710,14 @@ void Engine::publishSnapshot()
 	s.message = m_message;
 	if (m_relays) {
 		s.relaysConnected = m_relays->connectedCount();
-		s.relaysTotal = (int)m_relays->status().size();
+		const std::vector<NostrRelays::Status> st = m_relays->status();
+		s.relaysTotal = (int)st.size();
+		for (const NostrRelays::Status &r : st)
+			if (!r.connected) { std::string h = r.url; if (h.compare(0, 6, "wss://") == 0) h = h.substr(6); s.relaysDown.push_back(h.substr(0, h.find('/'))); }
 		const int64_t skew = m_relays->clockSkew();
 		if (skew > 300 || skew < -300) s.clockSkewMinutes = (int)(skew / 60);
 	}
+	s.publicIp = m_publicIp;
 	s.myKey = g_id.keyHex;
 	s.myFingerprint = g_id.fingerprint;
 	for (auto &kv : m_players) s.players.push_back(kv.second.e);
@@ -715,25 +735,10 @@ void Engine::publishSnapshot()
 	s.amHost = m_hosting;
 	s.privateGame = m_private;
 	s.autoAccept = m_autoAccept;
-	if (m_private && m_hosting) {
-		// the join code: the secret in base32 (26 characters) and a 2-character checksum
-		static const char *const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-		std::string code;
-		uint32_t acc = 0; int bits = 0;
-		for (int i = 0; i < 16; ++i) {
-			acc = (acc << 8) | m_codeSecret[i]; bits += 8;
-			while (bits >= 5) { code += B32[(acc >> (bits - 5)) & 31]; bits -= 5; }
-		}
-		if (bits) code += B32[(acc << (5 - bits)) & 31];
-		uint8_t h[32];
-		Crypto::sha256(m_codeSecret, 16, h);
-		code += B32[h[0] & 31]; code += B32[h[1] & 31];
-		std::string grouped;
-		for (size_t i = 0; i < code.size(); ++i) { if (i && i % 4 == 0) grouped += '-'; grouped += code[i]; }
-		s.joinCode = grouped;
-	}
+	if (m_private && m_hosting) s.joinCode = m_codeText;
 	for (auto &kv : m_requests) s.requests.push_back(kv.second.r);
 	s.setup = m_inMatch || m_starting ? m_matchSetup : m_setup;
+	s.watchers = (int)m_setup.observers.size();	// (now: the match's setup keeps who watched at its start)
 	s.mySlot = m_hosting ? 0 : m_mySlot;
 	s.observer = m_watch && !m_hosting;
 	s.chat = m_chat;
@@ -773,8 +778,16 @@ void Engine::run()
 		if (fs::exists(rec, ec) && fs::file_size(rec, ec) > 0) PortMapper::deleteRecorded(rec, Addr());
 	}
 	startRelays();
-	m_state = LOBBY;
-	say("Online. Relays: connecting...");
+	if (m_state != FAILED) m_state = CONNECTING;	// (online once a relay answers: timers())
+	// your public address, for the screen's frame: asked of a STUN server once, on a socket of
+	// its own (nothing else is sent on it)
+	std::unique_ptr<UdpSocket> ipSock = openUdp(Addr::v4(0, 0, 0, 0, 0));
+	std::unique_ptr<StunClient> ipStun;
+	if (ipSock) {
+		ipStun.reset(new StunClient(*ipSock));
+		if (!ipStun->start(resolveServers(stunList(), 4, 1500), nowMs())) ipStun.reset();
+	}
+	if (!ipStun) { m_publicIp = "unknown"; m_snapDirty = true; }
 	while (!m_stop) {
 		// the UI's requests
 		std::deque<Action> actions;
@@ -817,7 +830,12 @@ void Engine::run()
 					if (ev.id == m_hostTid && (m_joining || m_joined)) onHostMessage(ev.data);
 					else if (m_peers.count(ev.id)) onPeerMessage(m_peers[ev.id], ev.data);
 				} else if (ev.type == Transport::Event::CLOSED) {
-					if (ev.id == m_hostTid && m_joining && !m_joined && ev.reason == Transport::REASON_CONNECT_FAILED) {
+					if (ev.id == m_hostTid && m_joining && !m_joined && ev.reason == Transport::REASON_CONNECT_FAILED && !m_triedSecondWay) {
+						m_triedSecondWay = true;
+						m_retryPending = true;	// (after this loop: the transport is replaced)
+						m_hostTid = 0;
+						break;
+					} else if (ev.id == m_hostTid && m_joining && !m_joined && ev.reason == Transport::REASON_CONNECT_FAILED) {
 						// the host may open a port on its router (plan 14.3): wait for a new accept
 						m_hostTid = 0;
 						m_joinSentMs = nowMs();
@@ -838,13 +856,39 @@ void Engine::run()
 				}
 			}
 			if (m_nat) { m_nat->update(); mappingProgress(); stunProgress(); }
+			if (m_retryPending) { m_retryPending = false; retryJoinerFirst(); }
 		} else
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		if (ipStun) {
+			ipStun->poll(nowMs());
+			uint8_t d[600];
+			Addr from;
+			for (int n; (n = ipSock->recvFrom(from, d, sizeof(d))) >= 0;) if (StunClient::isStun(d, (size_t)n)) ipStun->handle(from, d, (size_t)n);
+			if (ipStun->done()) {
+				Addr a;
+				m_publicIp = ipStun->mapped(a) ? a.ipStr() : "unknown";
+				ipStun.reset();
+				ipSock.reset();
+				m_snapDirty = true;
+			}
+		}
 		timers();
 		if (m_snapDirty) publishSnapshot();
 	}
-	// stop: take the game card down, close everything
+	// stop: take the game card down, tell the others we went (so they drop us from their lists at
+	// once), close everything
 	if (m_hosting) deleteCard();
+	if (m_relays && m_relays->connectedCount() > 0) {
+		Json c = Json::obj();
+		c.set("n", Json::str(m_name));
+		c.set("s", Json::str("offline"));
+		c.set("v", Json::str(g_version));
+		NostrEvent ev;
+		ev.kind = KIND_PRESENCE;
+		ev.tags = {{"t", APP_TAG}};
+		ev.content = c.dump();
+		if (ev.sign(g_id.secret, POW_PRESENCE, 2000)) m_relays->publish(ev);
+	}
 	if (m_relays) {
 		const uint64_t until = nowMs() + 800;	// (a moment for the deletion to go out)
 		while (nowMs() < until) { m_relays->update(); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
@@ -910,17 +954,18 @@ void Engine::queueJob(std::function<bool(NostrEvent &)> make)
 
 std::string Engine::statusWord() const
 {
+	if (m_userIdle) return "idle";
 	if (m_inMatch) return m_watch ? "watching" : "in a game";
 	if (m_hosting) return m_private ? "in a game" : "hosting";
 	if (m_joined || m_joining) return "in a game";
-	return "idle";
+	return "online";
 }
 
 void Engine::publishPresence()
 {
 	m_lastPresence = nowMs();
 	m_lastPresenceStatus = statusWord();
-	if (!m_appear) return;
+	trace("presence out " + m_lastPresenceStatus + " at " + std::to_string(unixTime()));
 	Json c = Json::obj();
 	c.set("n", Json::str(m_name));
 	c.set("s", Json::str(m_lastPresenceStatus));
@@ -950,6 +995,7 @@ Json Engine::cardContent() const
 	c.set("o", Json::num((int64_t)m_setup.observers.size()));
 	c.set("mo", Json::num(m_setup.maxObservers));
 	c.set("st", Json::str(m_inMatch ? "match" : "setup"));
+	if (m_inMatch) c.set("t", Json::num(m_matchStartedAt));
 	c.set("v", Json::str(g_version));
 	c.set("h", Json::str(g_contentHash));
 	c.set("gk", Json::str(g_id.xHex));
@@ -974,6 +1020,7 @@ void Engine::publishCard()
 		c.set("g", Json::str(m_gameId));
 		ev.kind = KIND_PRIVATE_CARD;
 		ev.tags = {{"d", m_codeHashHex}, {"t", APP_TAG}, {"expiration", exp}};
+		trace("private card out d=" + m_codeHashHex.substr(0, 12));
 		ev.content = c.dump();
 	} else {
 		ev.kind = KIND_CARD;
@@ -1011,7 +1058,8 @@ void Engine::timers()
 	for (auto it = m_requests.begin(); it != m_requests.end();)
 		if (now - it->second.atMs > REQUEST_TIMEOUT_MS) { it = m_requests.erase(it); m_snapDirty = true; } else ++it;
 	// our own request not answered
-	if (m_joining && !m_hostTid && m_joinSentMs && now - m_joinSentMs > REQUEST_TIMEOUT_MS) leaveGame("The host did not answer.");
+	if (m_joining && !m_hostTid && m_joinSentMs && now - m_joinSentMs > REQUEST_TIMEOUT_MS)
+		leaveGame(!m_joinCodeHash.empty() && m_joinHostKey.empty() ? "No game was found with this join code." : "The host did not answer.");
 	// relays: keep the count on screen fresh
 	static uint64_t lastStatus = 0;
 	if (now - lastStatus > 1000) { lastStatus = now; m_snapDirty = true; }
@@ -1046,6 +1094,17 @@ void Engine::onPresence(const NostrEvent &ev)
 	if (!Json::parse(ev.content, c, 256) || c.type != Json::OBJECT) return;
 	const Json *n = c.get("n"), *st = c.get("s"), *v = c.get("v");
 	if (!n || n->type != Json::STRING || !st || st->type != Json::STRING) return;
+	trace("presence in " + ev.pubkey.substr(0, 8) + " '" + n->s + "' " + st->s + " at " + std::to_string(ev.created_at));
+	if (st->s == "offline") {	// (gone: off the list now, if this is newer than what we have)
+		if (m_wentOffline.size() > 1000) m_wentOffline.clear();
+		int64_t &at = m_wentOffline[ev.pubkey];
+		at = std::max(at, ev.created_at);
+		auto gone = m_players.find(ev.pubkey);
+		if (gone != m_players.end() && ev.created_at >= gone->second.createdAt) { m_players.erase(gone); m_snapDirty = true; }
+		return;
+	}
+	{ auto off = m_wentOffline.find(ev.pubkey); if (off != m_wentOffline.end() && ev.created_at <= off->second) return; }	// (an older presence than their going)
+	{ auto old = m_players.find(ev.pubkey); if (old != m_players.end() && ev.created_at < old->second.createdAt) return; }	// (an older presence, sent again by a relay)
 	auto it = m_players.find(ev.pubkey);
 	if (it == m_players.end()) {
 		if (m_players.size() >= MAX_PLAYERS_LISTED) {
@@ -1064,10 +1123,11 @@ void Engine::onPresence(const NostrEvent &ev)
 	p.e.name = sanitize(n->s, NAME_LEN);
 	p.e.fingerprint = fingerprintOf(ev.pubkey);
 	const std::string s = st->s;
-	p.e.status = s == "hosting" || s == "in a game" || s == "watching" ? s : "idle";
+	p.e.status = s == "hosting" || s == "in a game" || s == "watching" || s == "idle" ? s : "online";
 	p.knownKey = g_known.count(ev.pubkey) > 0;
 	p.e.known = p.knownKey;
 	p.e.newKey = isNewKey(ev.pubkey, p.e.name);
+	p.createdAt = ev.created_at;
 	p.seenMs = nowMs();
 	(void)v;
 	m_snapDirty = true;
@@ -1085,6 +1145,14 @@ void Engine::onCard(const NostrEvent &ev, bool privateCard)
 	uint8_t raw[32];
 	if (gk.size() != 64 || !Crypto::fromHex(gk, raw, 32)) return;
 	if (privateCard) {
+		trace("private card d=" + d.substr(0, 12) + (m_joining ? " (joining, want " + m_joinCodeHash.substr(0, 12) + ")" : ""));
+		{	// (kept: the newest per code)
+			auto k = m_privateCards.find(d);
+			if (k == m_privateCards.end() || ev.created_at >= k->second.created_at) {
+				if (m_privateCards.size() > 50) m_privateCards.clear();
+				m_privateCards[d] = ev;
+			}
+		}
 		// only of interest to a player joining with the code
 		if (!m_joining || m_joinCodeHash.empty() || d != m_joinCodeHash || !m_joinHostKey.empty()) return;
 		const std::string g = str("g");
@@ -1126,13 +1194,55 @@ void Engine::onCard(const NostrEvent &ev, bool privateCard)
 	g.e.maxPlayers = (int)std::max<int64_t>(0, std::min<int64_t>(8, num("mp")));
 	g.e.observers = (int)std::max<int64_t>(0, std::min<int64_t>(MAX_OBSERVERS, num("o")));
 	g.e.maxObservers = (int)std::max<int64_t>(0, std::min<int64_t>(MAX_OBSERVERS, num("mo")));
+	const bool wasInMatch = g.e.inMatch;
 	g.e.inMatch = str("st") == "match";
+	{	// when the match started (the host's clock; else when it was first seen started)
+		const int64_t t = num("t"), now = unixTime();
+		if (g.e.inMatch && t > now - 7 * 86400 && t <= now + 300) g.e.startedAt = std::min(t, now);
+		else if (g.e.inMatch && !wasInMatch) g.e.startedAt = now;
+		else if (!g.e.inMatch) g.e.startedAt = 0;
+	}
 	g.e.version = sanitize(str("v"), 16);
 	g.e.compatible = str("v") == g_version && str("h") == g_contentHash;
 	m_snapDirty = true;
 }
 
 std::string privateMac(const uint8_t secret[16], const std::string &nonceHex, const std::string &hostKey);
+
+/// A private game's join code: 10 capital letters (26^10, about 2^47). Its keys are stretched
+/// (2^19 rounds of SHA-256, a moment's work once) so that the card's public tag can't be
+/// searched back to the code: the secret for the requests' proof (plan 13.6) and the tag the
+/// private card is found by.
+static const int JOIN_CODE_LETTERS = 10;
+static std::string newJoinCode()
+{
+	std::string code;
+	while ((int)code.size() < JOIN_CODE_LETTERS) {
+		uint8_t b[16];
+		if (!Crypto::random(b, sizeof(b))) return std::string();
+		for (uint8_t x : b) if (x < 234 && (int)code.size() < JOIN_CODE_LETTERS) code += (char)('A' + x % 26);	// (234 = 9 x 26: no letter more likely)
+	}
+	return code;
+}
+static void joinCodeKeys(const std::string &code, uint8_t secret[16], std::string &tagHex)
+{
+	const std::string salt = "generals-terminal/joincode/1/" + code;
+	uint8_t k[32];
+	Crypto::sha256(salt.data(), salt.size(), k);
+	uint8_t buf[32 + 64];
+	for (int i = 0; i < (1 << 19); ++i) {
+		memcpy(buf, k, 32);
+		const size_t n = std::min(salt.size(), sizeof(buf) - 32);
+		memcpy(buf + 32, salt.data(), n);
+		Crypto::sha256(buf, 32 + n, k);
+	}
+	memcpy(secret, k, 16);
+	uint8_t h[32];
+	Crypto::sha256(k, 32, h);
+	tagHex = Crypto::toHex(h, 32);
+	Crypto::wipe(k, sizeof(k));
+	Crypto::wipe(buf, sizeof(buf));
+}
 
 void Engine::sendRumor(const std::string &toKey, const Json &content)
 {
@@ -1221,9 +1331,10 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 	if (m_hosting && game == m_gameId) {
 		if (type == "join" || type == "watch") {
 			const uint64_t now = nowMs();
-			auto t = m_requestTimes.find(from);
+			const std::string rateKey = from + ":" + type;	// (watching after a refused join needs no wait)
+			auto t = m_requestTimes.find(rateKey);
 			if (t != m_requestTimes.end() && now - t->second < 30000) return;	// (plan 13.5: once per 30 s)
-			m_requestTimes[from] = now;
+			m_requestTimes[rateKey] = now;
 			if (m_requestTimes.size() > 1000) m_requestTimes.clear();
 			if ((int)m_requests.size() >= MAX_PENDING_REQUESTS) return;
 			for (auto &pr : m_requests) if (pr.second.r.key == from) return;
@@ -1232,6 +1343,14 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 			uint8_t raw[32];
 			if (gk.size() != 64 || !Crypto::fromHex(gk, raw, 32)) return;
 			if (str("v") != g_version || str("h") != g_contentHash) return;
+			if (type == "join" && (m_inMatch || m_starting || freeSlot() < 0)) {	// (answered at once: started, or no place left)
+				Json d = Json::obj();
+				d.set("type", Json::str("decline"));
+				d.set("game", Json::str(m_gameId));
+				d.set("why", Json::str(m_inMatch || m_starting ? "started" : "full"));
+				sendRumor(from, d);
+				return;
+			}
 			PendingRequest pr;
 			pr.r.id = m_nextRequest++;
 			pr.r.name = sanitize(str("name"), NAME_LEN);
@@ -1245,7 +1364,10 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 			const int id = pr.r.id;
 			m_requests[id] = pr;
 			m_snapDirty = true;
-			if (m_autoAccept) doAccept(id);
+			if (pr.r.watch) {	// (watchers come in without the host's answer, while there is room)
+				if ((int)m_setup.observers.size() >= MAX_OBSERVERS) doDecline(id);
+				else { doAccept(id); say(pr.r.name + " is watching."); }
+			} else if (m_autoAccept) doAccept(id);
 			else say(pr.r.name + " wants to " + (pr.r.watch ? "watch." : "join."));
 		} else if (type == "addrs") {
 			for (auto &pe : m_peers)
@@ -1264,8 +1386,10 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 	// ---- to a joiner, from the host it asked
 	if (m_joining && from == m_joinHostKey && game == m_joinGameId) {
 		if (type == "decline") {
-			const std::string why = sanitize(str("why"), 60);
-			leaveGame(why.empty() ? "The host declined." : "Can't connect to this player from your network: " + why + ".");
+			const std::string why = sanitizeText(str("why"), 80);
+			if (why == "full") leaveGame("That game is full.");
+			else if (why == "started") leaveGame("That match has already started: you can watch it.");
+			else leaveGame(why.empty() ? "The host declined." : "Can't connect to this player from your network: " + why + ".");
 			return;
 		}
 		if (type == "accept" && !m_hostTid) {
@@ -1274,7 +1398,12 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 			if (psk.size() != 64 || !Crypto::fromHex(psk, m_joinPsk, 32) || !Crypto::fromHex(m_joinHostX, hostX, 32)) return;
 			if (!openTransport()) { leaveGame("Online play could not open a network socket."); return; }
 			const std::vector<Addr> hostAddrs = parseAddrs(c.get("addrs"));
-			m_hostTid = m_transport->connect(hostX, m_joinPsk, hostAddrs);
+			// the first way: the host sends first (its punches start when our addresses reach it):
+			// our handshake waits for its punch, or HOLD_FOR_HOST_MS after our addresses went (now,
+			// or when STUN has them: stunProgress); if that fails, retryJoinerFirst
+			m_joinHostAddrs = hostAddrs;
+			m_triedSecondWay = false;
+			m_hostTid = m_transport->connect(hostX, m_joinPsk, hostAddrs, localCandidates(false).empty() ? 20000 : HOLD_FOR_HOST_MS);
 			trace("host addrs: " + addrsJson(hostAddrs).dump() + " tid " + std::to_string(m_hostTid));
 			// our own addresses, for the host's punch packets (plan 14.2)
 			Json a = Json::obj();
@@ -1294,6 +1423,18 @@ void Engine::onRumor(const std::string &from, const std::string &content)
 
 void Engine::sendJoinRequest()
 {
+	{	// (the host would not hear a second request this soon: say so, rather than wait for nothing)
+		const std::string askKey = m_joinHostKey + (m_watch ? ":watch" : ":join");
+		auto a = m_askedAt.find(askKey);
+		const uint64_t now = nowMs();
+		if (a != m_askedAt.end() && now - a->second < 30000) {
+			m_joinSentMs = 0;	// (nothing was sent: no cancel to send either)
+			leaveGame("You asked this host a moment ago: try again in " + std::to_string((30000 - (now - a->second) + 999) / 1000) + " seconds.");
+			return;
+		}
+		if (m_askedAt.size() > 200) m_askedAt.clear();
+		m_askedAt[askKey] = now;
+	}
 	openTransport();	// (the socket and STUN now: our public address is known by the time the host accepts)
 	Json c = Json::obj();
 	c.set("type", Json::str(m_watch ? "watch" : "join"));
@@ -1304,10 +1445,32 @@ void Engine::sendJoinRequest()
 	c.set("h", Json::str(g_contentHash));
 	sendRumor(m_joinHostKey, c);
 	m_joinSentMs = nowMs();
-	say("Waiting for the host to accept...");
+	say(m_watch ? "Connecting to the game to watch it..." : "Waiting for the host to accept...");
 }
 
 // ================================================================ 5. connecting
+/// Joining: the first way to meet the host failed (the host sent first). Some routers (Linux's, in
+/// many homes and servers) that get a player's packets before their own computer has sent anything
+/// to that player keep a record of them, and from then on send their computer's packets to that
+/// player from another port, which the other router refuses: the two never meet. So the side
+/// behind such a router must send first. The first way suits such a host; if it failed, ours may be
+/// such a router: the second way is a new socket (a new port: no record for it) and we send first
+/// (the host punches when our new addresses reach it). If that fails too, the host may open a
+/// router port (plan 14.3). (Measured: a Linux server and a home router, each way round.)
+void Engine::retryJoinerFirst()
+{
+	if (!m_joining || m_joined || m_joinHostKey.empty()) return;
+	trace("second way: a new socket, we send first");
+	m_transport.reset();
+	m_nat.reset();
+	m_sock4.reset(); m_sock6.reset();
+	m_stunReported = false;
+	uint8_t hostX[32];
+	if (!openTransport() || !Crypto::fromHex(m_joinHostX, hostX, 32)) { leaveGame("Online play could not open a network socket."); return; }
+	m_hostTid = m_transport->connect(hostX, m_joinPsk, m_joinHostAddrs);	// (our new addresses go when STUN has them: stunProgress)
+	say("Connecting to the host another way...");
+}
+
 bool Engine::openTransport()
 {
 	if (m_transport) return true;
@@ -1334,6 +1497,10 @@ std::vector<Addr> Engine::localCandidates(bool v6only)
 		for (const Addr &a : m_nat->publicV4())
 			if (out.size() < 4 && acceptableRemote(a)) out.push_back(a);
 	}
+	if (!v6only && m_sock4 && getenv("PORT_TEST_LOOPBACK")) {	// (tests only: see acceptableRemote)
+		const Addr me = Addr::v4(127, 0, 0, 1, m_sock4->localAddr().port);
+		if (acceptableRemote(me)) out.insert(out.begin(), me);
+	}
 	return out;
 }
 
@@ -1353,10 +1520,10 @@ void Engine::doHost(const Setup &setup, bool priv)
 	Crypto::random(id, 8);
 	m_gameId = Crypto::toHex(id, 8);
 	if (priv) {
-		Crypto::random(m_codeSecret, 16);
-		uint8_t h[32];
-		Crypto::sha256(m_codeSecret, 16, h);
-		m_codeHashHex = Crypto::toHex(h, 32);
+		m_codeText = newJoinCode();
+		if (const char *t = getenv("PORT_TEST_JOINCODE")) m_codeText = t;	// (tests only: a known code)
+		if (m_codeText.empty()) { m_hosting = false; m_private = false; say("A join code could not be made."); return; }
+		joinCodeKeys(m_codeText, m_codeSecret, m_codeHashHex);
 	}
 	m_state = HOSTING;
 	m_chat.clear();
@@ -1377,8 +1544,16 @@ void Engine::doAccept(int reqId)
 	PendingRequest pr = it->second;
 	m_requests.erase(it);
 	m_snapDirty = true;
-	if (!pr.r.watch && freeSlot() < 0) { say("No open slot left."); return; }
-	if (pr.r.watch && (int)m_setup.observers.size() >= m_setup.maxObservers) { say("No observer place left."); return; }
+	if (!pr.r.watch && freeSlot() < 0) {	// (they are told: no waiting for nothing)
+		Json c = Json::obj();
+		c.set("type", Json::str("decline"));
+		c.set("game", Json::str(m_gameId));
+		c.set("why", Json::str(m_inMatch || m_starting ? "started" : "full"));
+		sendRumor(pr.r.key, c);
+		say("No open place left for " + pr.r.name + ".");
+		return;
+	}
+	if (pr.r.watch && (int)m_setup.observers.size() >= MAX_OBSERVERS) { say("No observer place left."); return; }
 	Peer p;
 	p.key = pr.r.key;
 	p.name = pr.r.name;
@@ -1386,7 +1561,7 @@ void Engine::doAccept(int reqId)
 	Crypto::fromHex(pr.xKeyHex, p.xKey, 32);
 	if (!Crypto::random(p.psk, 32)) return;
 	p.createdMs = nowMs();
-	p.tid = m_transport->expect(p.xKey, p.psk, {}, 20000);
+	p.tid = m_transport->expect(p.xKey, p.psk, {}, ACCEPT_WINDOW_MS);
 	if (p.tid <= 0) { say("Too many players connecting at once."); return; }
 	Json c = Json::obj();
 	c.set("type", Json::str("accept"));
@@ -1439,9 +1614,24 @@ void Engine::dropPeer(int tid, const std::string &reason)
 	if (!reason.empty() && p.open) { W w; w.u8(M_BYE); w.str(reason); sendTo(tid, w); }
 	if (m_transport) m_transport->close(tid);
 	m_peers.erase(it);
+	m_requestTimes.erase(p.key + ":join"); m_requestTimes.erase(p.key + ":watch");	// (accepted before: they may ask again at once)
+	if ((m_inMatch || m_starting) && p.observer) {	// a watcher who left: off the list (so they can come back), the count to everyone
+		m_obsSent.erase(tid);
+		for (auto o = m_setup.observers.begin(); o != m_setup.observers.end(); ++o)
+			if (o->second == p.key) { m_setup.observers.erase(o); break; }
+		if (m_hosting) broadcastSetup();
+		return;
+	}
 	if (m_inMatch || m_starting) {
-		if (!p.observer) say(p.name + " left the game.");
-		return;	// (the engine notices the player is gone; their slot stays in the match)
+		if (!p.observer && p.slot > 0) {
+			// they lose: the main thread has the engine destroy their side (Online::takeDeparture),
+			// and the others are told who left (for their end message)
+			say(p.name + " left the game.");
+			{ std::lock_guard<std::mutex> g(m_lock); m_departed.push_back({p.slot, p.name}); }
+			W w; w.u8(M_LEFT); w.u8((uint32_t)p.slot);
+			for (auto &pe : m_peers) if (pe.second.helloed) sendTo(pe.first, w);
+		}
+		return;
 	}
 	if (p.slot > 0 && m_setup.slots[p.slot].key == p.key) {
 		m_setup.slots[p.slot] = SetupSlot();
@@ -1467,7 +1657,9 @@ void Engine::onPeerMessage(Peer &p, const std::vector<uint8_t> &data)
 			if (!p.observer) { dropPeer(p.tid, "The match has started."); return; }
 		}
 		if (p.observer) {
-			if ((int)m_setup.observers.size() >= m_setup.maxObservers) { dropPeer(p.tid, "No observer place left."); return; }
+			for (auto o = m_setup.observers.begin(); o != m_setup.observers.end(); ++o)	// (watching again: the old place goes)
+				if (o->second == p.key) { m_setup.observers.erase(o); break; }
+			if ((int)m_setup.observers.size() >= MAX_OBSERVERS) { dropPeer(p.tid, "No observer place left."); return; }
 			m_setup.observers.push_back({p.name, p.key});
 			p.slot = -1;
 		} else {
@@ -1486,7 +1678,16 @@ void Engine::onPeerMessage(Peer &p, const std::vector<uint8_t> &data)
 		sendTo(p.tid, w);
 		say(p.name + (p.observer ? " is watching." : " joined."));
 		broadcastSetup();
-		if (m_inMatch && p.observer) m_obsSent[p.tid] = ObsCursor();	// (a late observer: catches up, plan 9)
+		if (m_inMatch && p.observer) {
+			// a late observer (plan 9): the match's start as the players got it (the start, every
+			// player's signature of it, go), then the commands from the beginning, delayed
+			W st; st.u8(M_START); st.bytes(m_matchId, 32); st.u32(m_seed); writeSetup(st, m_matchSetup);
+			sendTo(p.tid, st);
+			for (const auto &sg : m_startSigs) { W sw; sw.u8(M_SIG); sw.u8((uint32_t)sg.first); sw.bytes(sg.second.data(), 64); sendTo(p.tid, sw); }
+			W go; go.u8(M_GO);
+			sendTo(p.tid, go);
+			m_obsSent[p.tid] = ObsCursor();
+		}
 		return;
 	}
 	switch (type) {
@@ -1522,7 +1723,7 @@ void Engine::onPeerMessage(Peer &p, const std::vector<uint8_t> &data)
 			auto seen = m_chatSeen.find(p.key);
 			if (seen != m_chatSeen.end() && counter <= seen->second) return;
 			m_chatSeen[p.key] = counter;
-			const std::string line = p.name + ": " + sanitize(text, MAX_TEXT);
+			const std::string line = p.name + ": " + sanitizeText(text, MAX_TEXT);
 			m_chat.push_back(line);
 			if (m_chat.size() > 50) m_chat.erase(m_chat.begin());
 			// observers' chat goes only to observers during the match (plan 9)
@@ -1601,7 +1802,7 @@ void Engine::acceptAgain(const Unreachable &u)
 	p.key = u.key; p.name = u.name; p.observer = u.watch;
 	if (!Crypto::fromHex(u.xKeyHex, p.xKey, 32) || !Crypto::random(p.psk, 32)) return;
 	p.createdMs = nowMs();
-	p.tid = m_transport->expect(p.xKey, p.psk, {}, 20000);
+	p.tid = m_transport->expect(p.xKey, p.psk, {}, ACCEPT_WINDOW_MS);
 	if (p.tid <= 0) return;
 	Json c = Json::obj();
 	c.set("type", Json::str("accept"));
@@ -1640,7 +1841,7 @@ void Engine::stunProgress()
 	if (m_stunReported || !m_nat->stunDone()) return;
 	m_stunReported = true;
 	const std::vector<Addr> mine = localCandidates(false);
-	trace("stun done: symmetric=" + std::to_string(m_nat->symmetric()) + " candidates=" + addrsJson(mine).dump());
+	trace("stun done: symmetric=" + std::to_string(m_nat->symmetric()) + " local port " + std::to_string(m_sock4 ? m_sock4->localAddr().port : 0) + " candidates=" + addrsJson(mine).dump());
 	if (mine.empty()) return;
 	Json c = Json::obj();
 	c.set("type", Json::str("addrs"));
@@ -1651,6 +1852,7 @@ void Engine::stunProgress()
 	} else if (m_joining && m_hostTid) {
 		c.set("game", Json::str(m_joinGameId));
 		sendRumor(m_joinHostKey, c);
+		m_transport->holdInits(m_hostTid, HOLD_FOR_HOST_MS);	// (the first way, STUN late: our handshake after the host's punches)
 	}
 }
 
@@ -1732,7 +1934,7 @@ void Engine::doJoin(const std::string &gameId, bool watch)
 	auto it = m_games.find(gameId);
 	if (it == m_games.end()) { say("That game is gone."); return; }
 	if (!it->second.e.compatible) { say("That game runs a different version of the game: update first."); return; }
-	if (watch && it->second.e.observers >= it->second.e.maxObservers) { say("That game takes no more observers."); return; }
+	if (watch && it->second.e.observers >= MAX_OBSERVERS) { say("That game takes no more observers."); return; }
 	m_joining = true;
 	m_watch = watch;
 	m_joinHostKey = it->second.e.hostKey;
@@ -1747,27 +1949,16 @@ void Engine::doJoin(const std::string &gameId, bool watch)
 void Engine::doJoinCode(const std::string &code, bool watch)
 {
 	if (m_hosting || m_joining || m_joined) return;
-	// base32 (letters and 2-7), dashes and spaces ignored: 26 characters + 2 checksum
-	static const std::string B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+	// 10 letters (small letters taken as capitals; spaces ignored)
 	std::string c;
 	for (char ch : code) {
-		if (ch == '-' || ch == ' ') continue;
+		if (ch == ' ') continue;
 		const char u = (char)toupper((unsigned char)ch);
-		if (B32.find(u) == std::string::npos) { say("That is not a join code."); return; }
+		if (u < 'A' || u > 'Z') { say("A join code has only letters."); return; }
 		c += u;
 	}
-	if (c.size() != 28) { say("A join code has 28 letters and digits."); return; }
-	uint32_t acc = 0; int bits = 0; size_t n = 0;
-	uint8_t secret[16];
-	for (size_t i = 0; i < 26; ++i) {
-		acc = (acc << 5) | (uint32_t)B32.find(c[i]); bits += 5;
-		if (bits >= 8 && n < 16) { secret[n++] = (uint8_t)(acc >> (bits - 8)); bits -= 8; }
-	}
-	uint8_t h[32];
-	Crypto::sha256(secret, 16, h);
-	if (n != 16 || c[26] != B32[h[0] & 31] || c[27] != B32[h[1] & 31]) { say("That join code is mistyped."); return; }
-	memcpy(m_joinSecret, secret, 16);
-	m_joinCodeHash = Crypto::toHex(h, 32);
+	if ((int)c.size() != JOIN_CODE_LETTERS) { say("A join code has " + std::to_string(JOIN_CODE_LETTERS) + " letters."); return; }
+	joinCodeKeys(c, m_joinSecret, m_joinCodeHash);
 	m_joining = true;
 	m_watch = watch;
 	m_state = JOINING;
@@ -1778,8 +1969,11 @@ void Engine::doJoinCode(const std::string &code, bool watch)
 	f.tags["d"] = {m_joinCodeHash};
 	f.since = unixTime() - 600;
 	if (m_relays) m_relays->subscribe("code", f);
+	trace("looking for d=" + m_joinCodeHash.substr(0, 12));
 	m_joinSentMs = nowMs();
 	say("Looking for the game...");
+	auto known = m_privateCards.find(m_joinCodeHash);	// (seen before, and still fresh: at once)
+	if (known != m_privateCards.end() && unixTime() - known->second.created_at < 2 * CARD_EVERY_MS / 1000 + 10)	/* (a host still hosting sends it every minute) */ { const NostrEvent ev = known->second; onCard(ev, true); }
 }
 
 void Engine::onHostMessage(const std::vector<uint8_t> &data)
@@ -1795,6 +1989,7 @@ void Engine::onHostMessage(const std::vector<uint8_t> &data)
 			m_joining = false;	// (the state shows JOINED once the setup has come: M_SETUP)
 			if (m_relays) m_relays->unsubscribe("code");
 			rememberKnown(m_joinHostKey, "");
+			m_askedAt.erase(m_joinHostKey + ":join"); m_askedAt.erase(m_joinHostKey + ":watch");	// (in: leaving and asking again needs no wait)
 			say(m_watch ? "Watching." : "Joined.");
 			break;
 		}
@@ -1828,13 +2023,13 @@ void Engine::onHostMessage(const std::vector<uint8_t> &data)
 			auto seen = m_chatSeen.find(key);
 			if (seen != m_chatSeen.end() && counter <= seen->second) return;
 			m_chatSeen[key] = counter;
-			m_chat.push_back(name + ": " + sanitize(text, MAX_TEXT));
+			m_chat.push_back(name + ": " + sanitizeText(text, MAX_TEXT));
 			if (m_chat.size() > 50) m_chat.erase(m_chat.begin());
 			m_snapDirty = true;
 			break;
 		}
 		case M_BYE: {
-			const std::string why = sanitize(r.str(255), 64);
+			const std::string why = sanitizeText(r.str(255), 80);
 			if (m_inMatch) endMatch("host left");
 			else leaveGame(why.empty() || why == "left" ? "The host left." : why);
 			break;
@@ -1892,7 +2087,7 @@ void Engine::onHostMessage(const std::vector<uint8_t> &data)
 				m_start.localSlot = m_watch ? -1 : m_mySlot;
 				m_start.observer = m_watch;
 				m_haveStart = true;
-				m_problem.clear();
+				m_problem.clear(); m_departed.clear();
 				m_in.clear(); m_out.clear();
 			}
 			m_snapDirty = true;
@@ -1907,7 +2102,14 @@ void Engine::onHostMessage(const std::vector<uint8_t> &data)
 			if (!m_inMatch || !m_watch) { leaveGame("The host sent invalid data."); return; }
 			onCmds(m_hostTid, r, true);	// (the observer's stream: same checks; see onCmds)
 			break;
-		case M_END: endMatch(sanitize(r.str(255), 64)); break;
+		case M_END: endMatch(sanitizeText(r.str(255), 64)); break;
+		case M_LEFT: {
+			const uint32_t slot = r.u8();
+			if (!m_inMatch || !r.end() || slot < 1 || slot > 7) { leaveGame("The host sent invalid data."); return; }
+			std::lock_guard<std::mutex> g(m_lock);
+			m_departed.push_back({(int)slot, m_matchSetup.slots[slot].name});
+			break;
+		}
 		default: leaveGame("The host sent invalid data."); return;
 	}
 }
@@ -1976,6 +2178,7 @@ void Engine::maybeGo()
 	for (auto &pe : m_peers) if (pe.second.helloed) sendTo(pe.first, w);
 	m_starting = false;
 	m_inMatch = true;
+	m_matchStartedAt = unixTime();
 	m_state = IN_MATCH;
 	for (SeqWindow &w : m_seen) w = SeqWindow();
 	m_perFrame.clear();
@@ -1990,7 +2193,7 @@ void Engine::maybeGo()
 		m_start.localSlot = 0;
 		m_start.observer = false;
 		m_haveStart = true;
-		m_problem.clear();
+		m_problem.clear(); m_departed.clear();
 		m_in.clear(); m_out.clear();
 	}
 	publishCard();	// (status: in a match; observers can still come)
@@ -1999,8 +2202,11 @@ void Engine::maybeGo()
 
 /// Checks a command from another player (plan 5.3, 5.4, 8.2): who made it (signature against
 /// the slot table), whether that player may send this type, its sequence number, and the
-/// per-frame limit. `viaHost`: it came through the host (on joiners and observers).
-static bool checkCommand(Engine &e, WireCmd &c, int sessionSlot, bool viaHost, std::string &why)
+/// per-frame limit. `viaHost`: it came through the host (on joiners and observers). `passOn`: the
+/// host only passes it on to another player, who checks its number and the per-frame limit (a
+/// command for two players is sent twice with one number: the host would take the second for a
+/// replay)
+static bool checkCommand(Engine &e, WireCmd &c, int sessionSlot, bool viaHost, std::string &why, bool passOn = false)
 {
 	uint8_t key[32];
 	if (!e.slotKey(c.slot, key)) { why = "no such player"; return false; }
@@ -2009,6 +2215,7 @@ static bool checkCommand(Engine &e, WireCmd &c, int sessionSlot, bool viaHost, s
 	if (!c.signedBy || !verify(e.m_matchId, key, c)) { why = "bad signature"; return false; }
 	if (!allowedType(c.type, c.slot == 0)) { why = "not allowed from this player"; return false; }
 	if ((c.type == W_RUNAHEADMETRICS || c.type == W_FRAMERESENDREQUEST) && viaHost) { why = "relayed host-only data"; return false; }
+	if (passOn) return true;
 	// a command arrives once: a window of the last 4096 sequence numbers per player (commands can
 	// arrive slightly out of order, when the host passes some on directly and the engine relays
 	// others)
@@ -2040,13 +2247,14 @@ void Engine::onCmds(int fromTid, R &r, bool fromHost)
 	const uint32_t n = r.u16();
 	if (!r.ok || n > 512 || (type == M_CMDS && dest > 7)) { if (fromHost) leaveGame("The host sent invalid data."); else dropPeer(fromTid, "protocol"); return; }
 	const int sessionSlot = fromHost ? -1 : m_peers[fromTid].slot;
+	const bool passOn = m_hosting && dest != 0 && dest >= 0;	// (for another player: checked there too)
 	std::vector<WireCmd> ok;
 	ok.reserve(n);
 	size_t pos = r.pos;
 	for (uint32_t i = 0; i < n; ++i) {
 		WireCmd c;
 		std::string why;
-		if (!decode(r.p, r.n, pos, c, why) || !checkCommand(*this, c, sessionSlot, fromHost, why)) {
+		if (!decode(r.p, r.n, pos, c, why) || !checkCommand(*this, c, sessionSlot, fromHost, why, passOn)) {
 			// a shape or signature failure: the sender sent what a correct game never sends (plan 8.2)
 			if (!fromHost) { say(m_peers[fromTid].name + " sent invalid data (" + why + "): disconnected."); dropPeer(fromTid, "invalid data"); }
 			else if (c.signedBy && c.slot != 0) endMatch(m_matchSetup.slots[c.slot].name + " sent invalid data");
@@ -2165,7 +2373,7 @@ static Engine *engine()
 
 std::string g_failMessage;	// why the last GO ONLINE failed (under g_engineMutex)
 
-bool goOnline(const std::string &name, bool appearOnline)
+bool goOnline(const std::string &name)
 {
 	std::lock_guard<std::mutex> g(g_engineMutex);
 	if (g_engine) return true;
@@ -2175,7 +2383,7 @@ bool goOnline(const std::string &name, bool appearOnline)
 		return false;
 	}
 	g_failMessage.clear();
-	g_engine = new Engine(sanitize(name, NAME_LEN), appearOnline);
+	g_engine = new Engine(sanitize(name, NAME_LEN));
 	g_engine->m_thread = std::thread([] { g_engine->run(); });
 	return true;
 }
@@ -2197,6 +2405,8 @@ void goOffline()
 }
 
 bool isOnline() { std::lock_guard<std::mutex> g(g_engineMutex); return g_engine != nullptr; }
+int watcherCount() { std::lock_guard<std::mutex> g(g_engineMutex); if (!g_engine) return -1; std::lock_guard<std::mutex> h(g_engine->m_lock); return g_engine->m_snap.state == IN_MATCH ? g_engine->m_snap.watchers : -1; }
+std::string publicIp() { std::lock_guard<std::mutex> g(g_engineMutex); if (!g_engine) return std::string(); std::lock_guard<std::mutex> h(g_engine->m_lock); return g_engine->m_snap.publicIp; }
 
 Snapshot snapshot()
 {
@@ -2210,8 +2420,8 @@ Snapshot snapshot()
 	return g_engine->m_snap;
 }
 
+void setIdle(bool idle) { std::lock_guard<std::mutex> g(g_engineMutex); if (Engine *e = g_engine) e->post([e, idle] { e->m_userIdle = idle; }); }
 void setName(const std::string &name) { const std::string n = sanitize(name, NAME_LEN); std::lock_guard<std::mutex> g(g_engineMutex); if (Engine *e = g_engine) e->post([e, n] { e->m_name = n; e->publishPresence(); }); }
-void setAppearOnline(bool on) { std::lock_guard<std::mutex> g(g_engineMutex); if (Engine *e = g_engine) e->post([e, on] { e->m_appear = on; e->publishPresence(); }); }
 void host(const Setup &setup, bool privateGame) { std::lock_guard<std::mutex> g(g_engineMutex); if (Engine *e = g_engine) e->post([e, setup, privateGame] { e->doHost(setup, privateGame); }); }
 void updateSetup(const Setup &setup)
 {
@@ -2253,7 +2463,7 @@ void setMyChoices(uint8_t army, int8_t color, uint8_t team, uint8_t start)
 }
 void chat(const std::string &text)
 {
-	const std::string t = sanitize(text, MAX_TEXT);
+	const std::string t = sanitizeText(text, MAX_TEXT);
 	if (t.empty()) return;
 	std::lock_guard<std::mutex> g(g_engineMutex);
 	if (Engine *e = g_engine) e->post([e, t] {
@@ -2330,6 +2540,18 @@ void matchFrame(uint32_t frame)
 	if (!g_engine) return;
 	std::lock_guard<std::mutex> h(g_engine->m_lock);
 	g_engine->m_hostFrame = frame;
+}
+
+bool takeDeparture(int &slot, std::string &name)
+{
+	std::lock_guard<std::mutex> g(g_engineMutex);
+	if (!g_engine) return false;
+	std::lock_guard<std::mutex> h(g_engine->m_lock);
+	if (g_engine->m_departed.empty()) return false;
+	slot = g_engine->m_departed.front().first;
+	name = g_engine->m_departed.front().second;
+	g_engine->m_departed.pop_front();
+	return true;
 }
 
 std::string matchProblem()
