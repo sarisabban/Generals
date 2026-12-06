@@ -81,6 +81,7 @@ static struct State {
 	// online
 	std::string endWhy;				// why it ended (who left), under VICTORY / DEFEAT
 	bool neutral = false;			// ended with no winner (the games went out of step): MATCH ENDED
+	bool surrendered = false;		// Surrender was chosen (Service Record: a surrender, not a loss)
 	std::vector<std::string> left;	// the players who left the match (they lost)
 	std::string request;			// hosting: a request to watch, shown at the top until answered
 	int requestAnswer = 0;			// A: 1 (accept), D: -1 (decline); taken by termonline.h
@@ -963,6 +964,12 @@ static void endNeutral(const std::string &why)
 	endGame(false);
 }
 
+/// Online (Service Record): how the match stands for us.
+static void endInfo(bool &started, bool &ended, bool &victory, bool &neutral, bool &surrendered)
+{
+	started = g.started; ended = g.ended; victory = g.victory; neutral = g.neutral; surrendered = g.surrendered;
+}
+
 /// Online, hosting: a request to watch, shown at the top of the map until answered (empty: none).
 static void setRequest(const std::string &text) { g.request = text; }
 /// The answer to it (A: 1, D: -1, else 0), once.
@@ -986,6 +993,7 @@ static void leave()
 static void surrender()
 {
 	g.menu = false;
+	g.surrendered = true;
 	GameMessage *m = TheMessageStream->appendMessage(GameMessage::MSG_SELF_DESTRUCT);
 	m->appendBooleanArgument(FALSE);
 }

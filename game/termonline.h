@@ -33,7 +33,11 @@ static int s_matchSlot = -1;		// our place in it (-1: watching)
 static bool s_hostGone = false;		// the host left it: ended here
 static bool s_outOfStep = false;	// the games went out of step: ended here
 static int s_shownRequest = -1;		// hosting: the request to watch shown in the game
+static bool s_reported = false;		// Service Record: our statement about this match is made
+static std::vector<int> s_leftAlive;	// the players who left this match while still in it (their slots)
 static std::string s_ending;		// why the match ended, shown when back on the Play page
+// a player's Service Record card (Enter on a player in the list): over the lobby until BACK
+static struct Card { bool open = false; std::string key, name, fingerprint; bool me = false; int top = 0; } s_card;
 
 static bool online() { return s_snap.state != Online::OFFLINE; }
 static bool inSetup() { return s_snap.state == Online::HOSTING || s_snap.state == Online::JOINED || s_snap.state == Online::STARTING; }
@@ -276,17 +280,18 @@ static std::vector<Online::GameEntry> listedGames()
 }
 
 /// The players (you too): active ones first, then idle ones; each by name.
-struct ListedPlayer { std::string name, key, fingerprint, status; bool idle = false, me = false, newKey = false; };
+struct ListedPlayer { std::string name, key, fingerprint, status; bool idle = false, me = false, newKey = false; int elo = 1000; };
 static std::vector<ListedPlayer> listedPlayers()
 {
 	std::vector<ListedPlayer> v;
 	ListedPlayer me;
 	me.name = s_play.name; me.key = s_snap.myKey; me.fingerprint = s_snap.myFingerprint; me.idle = s_userIdle; me.me = true;
 	me.status = s_userIdle ? "idle" : "online";
+	me.elo = s_snap.myElo;
 	v.push_back(me);
 	for (const Online::PlayerEntry &pe : s_snap.players) {
 		ListedPlayer l;
-		l.name = pe.name; l.key = pe.key; l.fingerprint = pe.fingerprint; l.status = pe.status; l.idle = pe.status == "idle"; l.newKey = pe.newKey;
+		l.name = pe.name; l.key = pe.key; l.fingerprint = pe.fingerprint; l.status = pe.status; l.idle = pe.status == "idle"; l.newKey = pe.newKey; l.elo = pe.elo;
 		v.push_back(l);
 	}
 	std::stable_sort(v.begin(), v.end(), [](const ListedPlayer &a, const ListedPlayer &b) {
@@ -337,6 +342,16 @@ static void button(const std::string &name)
 static bool key(int key)
 {
 	Play &p = s_play;
+	// a Service Record card: the history scrolls; Enter (BACK) or Esc closes it
+	if (s_card.open) {
+		const int n = (int)Online::serviceRecord(s_card.key).history.size();
+		if (key == KEY_UP) s_card.top = std::max(0, s_card.top - 1);
+		else if (key == KEY_DOWN) s_card.top = std::min(std::max(0, n - 1), s_card.top + 1);
+		else if (key == KEY_PAGEUP) s_card.top = std::max(0, s_card.top - 10);
+		else if (key == KEY_PAGEDOWN) s_card.top = std::min(std::max(0, n - 1), s_card.top + 10);
+		else if (key == KEY_ENTER || key == KEY_ESC || key == ' ') { click(); s_card.open = false; }
+		return true;
+	}
 	// typing a chat line or a join code
 	if (s_typing != TYPE_NONE) {
 		if (key == KEY_ESC) { s_typing = TYPE_NONE; return true; }
@@ -385,6 +400,13 @@ static bool key(int key)
 		if (key == KEY_DOWN) { if (sel >= n - 1) { p.row = lobbyButtonsRow(); p.button = 0; } else ++sel; return true; }
 		if (key == KEY_PAGEUP || key == KEY_PAGEDOWN) { sel = std::max(0, std::min(n - 1, sel + (key == KEY_PAGEUP ? -8 : 8))); return true; }
 		if (key == KEY_ENTER && s_listFocus == 0 && ngames) { p.row = lobbyButtonsRow(); p.button = 1; return true; }	// (Enter on a game: the JOIN GAME button)
+		if (key == KEY_ENTER && s_listFocus == 1 && sel < nplayers) {	// (Enter on a player: their Service Record)
+			const ListedPlayer &pe = players[(size_t)sel];
+			s_card = Card();
+			s_card.open = true; s_card.key = pe.key; s_card.name = pe.name; s_card.fingerprint = pe.fingerprint; s_card.me = pe.me;
+			click();
+			return true;
+		}
 		if ((key == 'b' || key == 'B') && (s_listFocus == 0 ? sel < ngames : sel < nplayers && !players[(size_t)sel].me)) {	// (block: a game's host, or a player)
 			std::string k, who, fp;
 			if (s_listFocus == 0) { const Online::GameEntry &g = games[(size_t)sel]; k = g.hostKey; who = g.hostName; fp = g.hostFingerprint; }
@@ -446,7 +468,14 @@ static std::string ipText()
 /// chosen one (sel), scrolled to keep it in sight; ▲ ▼ on the right edge when there is more
 /// above or below.
 static const uint8_t GOLD = 220, RED = 196;
-struct ListLine { std::string left; uint8_t leftColor; std::string right; uint8_t rightColor; };
+struct ListLine { std::string left; uint8_t leftColor; std::string right; uint8_t rightColor; std::string mid = std::string(); uint8_t midColor = 0; };
+/// The right-hand text's width in a list line: the fingerprint's first half when the box is narrow.
+static int listRightWidth(int inner, const std::string &right, const std::string &mid)
+{
+	if (right.empty()) return 0;
+	const int midW = mid.empty() ? 0 : utf8Length(mid) + 2;
+	return inner < utf8Length(right) + midW + 10 ? std::min(9, utf8Length(right)) : utf8Length(right);
+}
 static void listBox(int x, int y, int w, int h, const std::vector<ListLine> &lines, int sel, bool focused, const std::string &empty)
 {
 	box(x, y, w, h, focused ? G3 : FRAMEC, BG);
@@ -457,11 +486,12 @@ static void listBox(int x, int y, int w, int h, const std::vector<ListLine> &lin
 		const ListLine &l = lines[(size_t)(top + k)];
 		const bool chosen = top + k == sel;
 		if (chosen && focused) put(x + 1, y + 1 + k, U'▸', G1, BG);
-		std::string right = l.right;
-		if (!right.empty() && inner < utf8Length(right) + 10) right = right.substr(0, 9);	// (narrow: the fingerprint's first half)
-		const int rw = utf8Length(right);
-		const int lw = right.empty() ? inner : std::max(0, inner - rw - 1);
+		const int rw = listRightWidth(inner, l.right, l.mid);
+		const std::string right = l.right.substr(0, (size_t)rw);	// (narrow: the fingerprint's first half)
+		const int mw = utf8Length(l.mid), mx = inner - rw - (rw ? 2 : 0) - mw;	// (the middle column: just left of the right one)
+		const int lw = std::max(0, (l.mid.empty() ? (right.empty() ? inner : inner - rw) : mx) - 1);
 		text(x + 2, y + 1 + k, l.left, chosen && focused ? G1 : l.leftColor, BG, NORMAL, lw);
+		if (!l.mid.empty() && mx > 0) text(x + 2 + mx, y + 1 + k, l.mid, l.midColor, BG, NORMAL, mw);
 		if (!right.empty()) text(x + 2 + inner - rw, y + 1 + k, right, l.rightColor, BG, NORMAL, rw);
 	}
 	if (top > 0) put(x + w - 2, y, U'▲', G2, BG);
@@ -501,6 +531,10 @@ static void drawLobby(int y, int W0, int H0)
 	text(15, y, std::to_string(games.size()), G1, BG);
 	text(pwx, y, "PLAYERS ONLINE", lists && s_listFocus == 1 ? G1 : DIM, BG);
 	text(pwx + 15, y, std::to_string(nplayers), G1, BG);	// (everyone seen online, you included)
+	{	// "ELO" over the score column (as listBox places it)
+		const int inner = pw + 1 - 4, rw = listRightWidth(inner, "0000 0000 0000 0000", "0000"), mx = inner - rw - 2 - 4;
+		if (mx > 18) text(pwx + 1 + mx + 1, y, "ELO", lists && s_listFocus == 1 ? G1 : DIM, BG);
+	}
 	std::vector<ListLine> gl, pl;
 	const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 	for (const Online::GameEntry &g : games) {
@@ -516,8 +550,11 @@ static void drawLobby(int y, int W0, int H0)
 		const uint8_t c = group == 0 ? G2 : group == 1 ? GOLD : RED;
 		gl.push_back({t, c, r, c});
 	}
-	for (const ListedPlayer &pe : players)	// active: the name green, the fingerprint gold; idle: both grey
-		pl.push_back({(pe.idle ? "(idle) " : "") + pe.name + (pe.me ? " (Me)" : "") + (pe.newKey ? "  NEW KEY" : ""), pe.idle ? DIM : G2, pe.fingerprint, pe.idle ? DIM : GOLD});
+	for (const ListedPlayer &pe : players) {	// active: the name green, the score white, the fingerprint gold; idle: all grey
+		char elo[16];
+		snprintf(elo, sizeof(elo), "%4d", pe.elo);
+		pl.push_back({(pe.idle ? "(idle) " : "") + pe.name + (pe.me ? " (Me)" : "") + (pe.newKey ? "  NEW KEY" : ""), pe.idle ? DIM : G2, pe.fingerprint, pe.idle ? DIM : GOLD, elo, pe.idle ? DIM : TEXT});
+	}
 	listBox(6, y + 1, gw + 1, boxH, gl, s_gameSel, lists && s_listFocus == 0, "No games yet. Host one, or wait for someone to.");
 	listBox(pwx - 1, y + 1, pw + 1, boxH, pl, s_playerSel, lists && s_listFocus == 1, "");
 	// the chosen one in full, under the boxes
@@ -528,6 +565,69 @@ static void drawLobby(int y, int W0, int H0)
 		const ListedPlayer &pe = players[(size_t)s_playerSel];
 		text(8, H0 - 6, pe.name + (pe.me ? " (Me)" : "") + " · " + pe.fingerprint + " · " + pe.status, DIM, BG, NORMAL, W0 - 14);
 	}
+}
+
+/// The Service Record card of the player chosen in the list (true: drawn, with its keys).
+static bool drawCard(int W0, int H0)
+{
+	if (!s_card.open) return false;
+	if (!online()) { s_card.open = false; return false; }
+	const ServiceRecord::Record r = Online::serviceRecord(s_card.key);
+	const int w = std::min(W0 - 10, 92), h = std::max(14, std::min(H0 - 6, 34));	// (inside the screen's frame)
+	const int x = (W0 - w) / 2, y = (H0 - h) / 2;
+	fill(x, y, w, h, U' ', TEXT, BAR);
+	put(x, y, U'┌', G1, BAR); put(x + 1, y, U'─', G1, BAR);
+	put(x + w - 1, y, U'┐', G1, BAR); put(x + w - 2, y, U'─', G1, BAR);
+	put(x, y + h - 1, U'└', G1, BAR); put(x + 1, y + h - 1, U'─', G1, BAR);
+	put(x + w - 1, y + h - 1, U'┘', G1, BAR); put(x + w - 2, y + h - 1, U'─', G1, BAR);
+	text(x + 3, y + 1, "SERVICE RECORD", G1, BAR);
+	// who, the score, the counts (closer together on a small screen)
+	const bool tight = h < 22;
+	const int in = w - 6;
+	int ry = y + (tight ? 2 : 3);
+	const int nw = text(x + 3, ry, s_card.name + (s_card.me ? " (Me)" : ""), G2, BAR, NORMAL, in);
+	text(x + 3 + nw + 2, ry, s_card.fingerprint, GOLD, BAR, NORMAL, std::max(0, in - nw - 2));
+	ry += tight ? 1 : 2;
+	text(x + 3, ry, "ELO", DIM, BAR);
+	text(x + 8, ry, std::to_string(ServiceRecord::shown(r.elo)), G1, BAR);
+	++ry;
+	const std::pair<const char *, int> counts[] = {{"WINS", r.wins}, {"LOSSES", r.losses}, {"SURRENDERS", r.surrenders}, {"DISCONNECTS", r.disconnects}};
+	int cx = x + 3;
+	for (auto &c : counts) {
+		const int cw = utf8Length(c.first) + 1 + (int)std::to_string(c.second).size();
+		if (cx > x + 3 && cx + cw > x + 3 + in) { cx = x + 3; ++ry; }	// (narrow: on two lines)
+		cx += text(cx, ry, c.first, DIM, BAR) + 1;
+		cx += text(cx, ry, std::to_string(c.second), TEXT, BAR) + 4;
+	}
+	ry += tight ? 1 : 2;
+	// the history: one line per game, newest first, in a box that scrolls
+	const int n = (int)r.history.size();
+	text(x + 3, ry, "HISTORY", DIM, BAR);
+	text(x + 11, ry, std::to_string(n) + (n == 1 ? " game" : " games"), TEXT, BAR);
+	const int bx = x + 2, by = ry + 1, bw = w - 4, bh = std::max(3, y + h - 3 - by);
+	box(bx, by, bw, bh, FRAMEC, BAR);
+	const int rows = std::max(1, bh - 2);
+	s_card.top = std::max(0, std::min(s_card.top, n - rows));
+	if (!n) text(bx + 2, by + 1, "No rated matches yet: every player starts at 1000.", DIM, BAR, NORMAL, bw - 4);
+	for (int k = 0; k < rows && s_card.top + k < n; ++k) {
+		const ServiceRecord::Game &gm = r.history[(size_t)(s_card.top + k)];
+		const bool narrow = bw - 4 < 82;	// (a small screen: a shorter line)
+		char when[32] = "";
+		const time_t t = (time_t)gm.time;
+		if (const struct tm *lt = localtime(&t)) strftime(when, sizeof(when), narrow ? "%m-%d %H:%M" : "%Y-%m-%d %H:%M", lt);
+		const int before = ServiceRecord::shown(gm.before), after = ServiceRecord::shown(gm.after);
+		const std::string result = std::string(ServiceRecord::outcomeWord(gm.outcome)) + (gm.disputed ? (narrow ? "*" : " (disputed)") : "");
+		char line[160];
+		if (narrow) snprintf(line, sizeof(line), "%s %-11s %dp %d→%d %+d", when, result.c_str(), gm.players, before, after, after - before);
+		else snprintf(line, sizeof(line), "%-16s   %-17s  %d players   ELO %4d → %4d  (%+d)", when, result.c_str(), gm.players, before, after, after - before);
+		const uint8_t c = gm.outcome == ServiceRecord::OUT_WIN ? G2 : gm.outcome == ServiceRecord::OUT_NONE ? DIM : gm.outcome == ServiceRecord::OUT_DISCONNECT ? RED : AMBER;
+		text(bx + 2, by + 1 + k, line, c, BAR, NORMAL, bw - 4);
+	}
+	if (s_card.top > 0) put(bx + bw - 2, by, U'▲', G2, BAR);
+	if (s_card.top + rows < n) put(bx + bw - 2, by + bh - 1, U'▼', G2, BAR);
+	centerIn(x, w, y + h - 2, "[ BACK ]", G1, BAR);
+	keyBar({{"↑↓", "scroll"}, {"PGUP PGDN", "page"}, {"ENTER", "back"}});
+	return true;
 }
 
 /// A request to join or watch, as the host sees it: NAME [FINGERPRINT] wants to ... (NEW KEY: a
@@ -662,6 +762,8 @@ static void startMatch(const Online::MatchStart &ms)
 				const int64_t now = (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 				elapsed = (int)std::max<int64_t>(0, std::min<int64_t>(180, now - g.startedAt));
 			}
+		s_matchSlot = -1;	// (watchers make no statement)
+		s_reported = true;
 		P2PEngine::beginObserve(elapsed);
 		if (!TheRecorder->startLive(GameInfoToAsciiString(gi), (Int)ms.seed)) {
 			P2PEngine::end();
@@ -679,6 +781,8 @@ static void startMatch(const Online::MatchStart &ms)
 	s_hostGone = false;
 	s_outOfStep = false;
 	s_shownRequest = -1;
+	s_reported = false;
+	s_leftAlive.clear();
 	// the engine's lockstep network, on the online module instead of its old packet layer
 	if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }
 	TheNetwork = NetworkInterface::createNetwork();
@@ -696,6 +800,51 @@ static void startMatch(const Online::MatchStart &ms)
 	s_matchRunning = true;
 	s_ending.clear();
 	go(GAME);
+}
+
+// ---------------------------------------------------------------- Service Record (servicerecord.h)
+static Player *slotPlayer(int slot)
+{
+	if (!ThePlayerList || slot < 0 || slot >= MAX_SLOTS) return NULL;
+	AsciiString name;
+	name.format("player%d", slot);
+	return ThePlayerList->findPlayerWithNameKey(TheNameKeyGenerator->nameToKey(name));
+}
+
+/// That player is still in the match (not beaten yet).
+static bool slotAlive(int slot)
+{
+	Player *p = slotPlayer(slot);
+	return p && TheVictoryConditions && !TheVictoryConditions->hasSinglePlayerBeenDefeated(p);
+}
+
+/// How the match ended for us, signed and sent (once). Leaving before the end: a disconnect.
+static void reportResult()
+{
+	if (s_reported || s_matchSlot < 0 || P2PEngine::observing()) return;
+	bool started, ended, victory, neutral, surrendered;
+	Game::endInfo(started, ended, victory, neutral, surrendered);
+	if (!started) return;
+	s_reported = true;
+	using namespace ServiceRecord;
+	Status st;
+	if (!ended) st = ST_DISCONNECT;
+	else if (neutral) st = ST_VOID;
+	else if (surrendered) st = ST_SURRENDER;
+	else if (s_hostGone) {
+		// the host left: their team loses; the others win if nobody else is still against them,
+		// else the match just stopped
+		const int myTeam = s_matchSetup.slots[s_matchSlot].team, hostTeam = s_matchSetup.slots[0].team;
+		st = victory ? ST_WIN : ST_LOSS;
+		if (victory)
+			for (int i = 1; i < MAX_SLOTS; ++i) {
+				const Online::SetupSlot &o = s_matchSetup.slots[i];
+				if (i == s_matchSlot || o.kind == Online::KIND_OPEN || o.kind == Online::KIND_CLOSED) continue;
+				const bool ally = myTeam != 0 && o.team == myTeam, hostSide = hostTeam != 0 && o.team == hostTeam;
+				if (!ally && !hostSide && slotAlive(i)) { st = ST_ENDED; break; }
+			}
+	} else st = victory ? ST_WIN : ST_LOSS;
+	Online::reportResult(st, s_leftAlive);
 }
 
 /// Every frame during an online match: the host's frame for the observers; players who left;
@@ -717,6 +866,7 @@ static void matchFrame()
 	std::string who;
 	while (Online::takeDeparture(slot, who)) {
 		if (watching || s_hostGone) continue;
+		if (slotAlive(slot) && std::find(s_leftAlive.begin(), s_leftAlive.end(), slot) == s_leftAlive.end()) s_leftAlive.push_back(slot);	// (before their side goes)
 		if (host && TheNetwork) TheNetwork->selfDestructPlayer(slot);
 		Game::playerLeft(who);
 	}
@@ -731,6 +881,7 @@ static void matchFrame()
 	// the host left: with no host the match can't go on (it passes everyone's orders). Ended
 	// here: the host's team loses, every other player wins.
 	if (!host && !watching && !s_hostGone && (P2PEngine::routerLeft() || problem == "host left")) {
+		if (slotAlive(0) && std::find(s_leftAlive.begin(), s_leftAlive.end(), 0) == s_leftAlive.end()) s_leftAlive.push_back(0);
 		s_hostGone = true;
 		P2PEngine::end();
 		if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }
@@ -754,6 +905,7 @@ static void matchFrame()
 		if (watching) tell("Online", s_ending + " Press ESC to stop watching.");
 		else Game::note(s_ending, AMBER);
 	}
+	if (!watching) { bool started, ended, victory, neutral, surrendered; Game::endInfo(started, ended, victory, neutral, surrendered); if (ended) reportResult(); }
 	// hosting: requests to watch, at the top of the map (A accepts, D declines); a request to join
 	// a match already being played is declined
 	if (host && !watching && Term::frame() % 10 == 0) {
@@ -780,6 +932,7 @@ static void matchFrame()
 static void matchOver()
 {
 	if (!s_matchRunning) return;
+	reportResult();	// (left before the end: a disconnect; nothing if it never started)
 	s_matchRunning = false;
 	P2PEngine::end();
 	if (TheNetwork) { delete TheNetwork; TheNetwork = NULL; }

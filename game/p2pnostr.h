@@ -119,8 +119,9 @@ public:
 	void publish(const NostrEvent &ev);
 
 	/// Allowed kinds and per-kind proof of work (plan 13.8, step 2 and 7). Events of other
-	/// kinds, without our `t` tag, or with too little work are dropped.
-	void allowKind(int kind, int minPowBits);
+	/// kinds, without our `t` tag, or with too little work are dropped. `archival`: signed records
+	/// kept for good (Service Record): any age, content up to 4 KB, not limited by new keys a minute.
+	void allowKind(int kind, int minPowBits, bool archival = false);
 
 	struct Received { NostrEvent ev; std::string relay; };
 	/// The next event that passed every check of plan 13.8 steps 1-7 (blocking, Sybil limits

@@ -81,6 +81,9 @@ const int KIND_PRIVATE_CARD = 31988;	// addressable, d = H(join code secret)
 const int KIND_DELETE = 5;				// NIP-09
 const int KIND_WRAP = 1059;				// NIP-59 gift wrap
 const int KIND_RUMOR = 21990;			// the inner, encrypted join messages
+const int KIND_RECORD = 7987;			// Service Record: a player's signed statement of how a match ended (kept for good)
+const int POW_RECORD = 12;				// (a record's content is ~2.5 KB: 12 bits is about a tenth of a second)
+const size_t RECORDS_MAX = 20000;		// statements kept in user/online/records.txt
 // proof of work (plan 13.8.7), measured: SHA-256 in software runs at ~120 MB/s, so these cost an
 // honest player about a second each (a game card a minute, presence every minute)
 const int POW_CARD = 18, POW_WRAP = 16, POW_PRESENCE = 14;
@@ -384,6 +387,101 @@ bool readSetup(R &r, Setup &s)
 
 std::vector<uint8_t> setupBytes(const Setup &s) { W w; writeSetup(w, s); return w.v; }
 
+/// What every player signs at the start (plan 6.2): the match ID, the seed and the setup, which
+/// holds the slot -> key table. (Without the watchers: they don't play, and Service Record's
+/// statements carry this setup.)
+void startHashOf(const uint8_t matchId[32], uint32_t seed, const Setup &setup, uint8_t out[32])
+{
+	std::vector<uint8_t> b;
+	static const char TAG[] = "generals-terminal/start/1";
+	b.insert(b.end(), TAG, TAG + sizeof(TAG));
+	b.insert(b.end(), matchId, matchId + 32);
+	for (int i = 0; i < 4; ++i) b.push_back((uint8_t)(seed >> (8 * i)));
+	Setup s = setup;
+	s.observers.clear();
+	const std::vector<uint8_t> sb = setupBytes(s);
+	b.insert(b.end(), sb.begin(), sb.end());
+	Crypto::sha256(b.data(), b.size(), out);
+}
+
+// ================================================================ Service Record (servicerecord.h)
+// A statement (KIND_RECORD) holds: "m" the match ID, "sd" the seed, "s" the setup (hex, no
+// watchers), "g" every player's signature of the start by slot (hex, "" for the others), "r" how it
+// ended for its author, "l" the slots the author saw leave while still in the match.
+
+/// The content of our statement about the match that started with `ms`.
+std::string recordContent(const MatchStart &ms, ServiceRecord::Status status, const std::vector<int> &leftAlive)
+{
+	Setup s = ms.setup;
+	s.observers.clear();
+	const std::vector<uint8_t> sb = setupBytes(s);
+	Json c = Json::obj();
+	c.set("m", Json::str(Crypto::toHex(ms.matchId, 32)));
+	c.set("sd", Json::num((int64_t)ms.seed));
+	c.set("s", Json::str(Crypto::toHex(sb.data(), sb.size())));
+	Json g = Json::arr();
+	for (int i = 0; i < 8; ++i) g.add(Json::str(ms.startSigs[i]));
+	c.set("g", g);
+	c.set("r", Json::str(ServiceRecord::statusWord(status)));
+	Json l = Json::arr();
+	for (int slot : leftAlive) if (slot >= 0 && slot < 8) l.add(Json::num(slot));
+	c.set("l", l);
+	return c.dump();
+}
+
+/// A statement from a relay or the file: everything checked (the start signed by every player in
+/// it, the author one of them); false if anything is wrong.
+bool readRecord(const NostrEvent &ev, ServiceRecord::Statement &out)
+{
+	if (ev.kind != KIND_RECORD) return false;
+	Json c;
+	if (!Json::parse(ev.content, c, 2100) || c.type != Json::OBJECT) return false;
+	const Json *m = c.get("m"), *sd = c.get("sd"), *sh = c.get("s"), *g = c.get("g"), *r = c.get("r"), *l = c.get("l");
+	if (!m || m->type != Json::STRING || !sd || sd->type != Json::INT || !sh || sh->type != Json::STRING ||
+		!g || g->type != Json::ARRAY || g->a.size() != 8 || !r || r->type != Json::STRING || !l || l->type != Json::ARRAY || l->a.size() > 8)
+		return false;
+	uint8_t matchId[32];
+	if (m->s.size() != 64 || !Crypto::fromHex(m->s, matchId, 32) || sd->i < 0 || sd->i > 0xffffffffLL) return false;
+	if (sh->s.empty() || sh->s.size() % 2 || sh->s.size() > 2048) return false;
+	std::vector<uint8_t> bytes(sh->s.size() / 2);
+	if (!Crypto::fromHex(sh->s, bytes.data(), bytes.size())) return false;
+	Setup setup;
+	R rd(bytes);
+	if (!readSetup(rd, setup) || !rd.end() || !setup.observers.empty()) return false;
+	uint8_t h[32];
+	startHashOf(matchId, (uint32_t)sd->i, setup, h);
+	out = ServiceRecord::Statement();
+	bool authorPlays = false;
+	for (int i = 0; i < 8; ++i) {
+		const SetupSlot &sl = setup.slots[i];
+		ServiceRecord::Statement::Slot &o = out.slots[i];
+		o.used = sl.kind != KIND_OPEN && sl.kind != KIND_CLOSED;
+		o.human = sl.kind == KIND_PLAYER;
+		o.team = sl.team;
+		if (!o.human) continue;
+		o.key = sl.key;
+		// every player signed this start
+		const Json &sig = g->a[(size_t)i];
+		uint8_t pk[32], sg[64];
+		if (sig.type != Json::STRING || sig.s.size() != 128 || !Crypto::fromHex(sig.s, sg, 64) || !Crypto::fromHex(sl.key, pk, 32) || !Crypto::schnorrVerify(pk, h, sg)) return false;
+		if (sl.key == ev.pubkey) authorPlays = true;
+	}
+	if (!authorPlays) return false;
+	out.status = ServiceRecord::statusFrom(r->s);
+	if (out.status == ServiceRecord::ST_NONE) return false;
+	for (const Json &x : l->a) {
+		if (x.type != Json::INT || x.i < 0 || x.i > 7 || !out.slots[x.i].human) return false;
+		out.leftAlive.push_back((int)x.i);
+	}
+	out.eventId = ev.id;
+	out.matchId = m->s;
+	out.author = ev.pubkey;
+	out.createdAt = ev.created_at;
+	return true;
+}
+
+std::string recordsFile() { return onlineDir() + "/records.txt"; }
+
 // ================================================================ 3. the online thread
 // lobby messages over the transport (plan 6, 8.1)
 enum Msg : uint8_t {
@@ -621,6 +719,27 @@ public:
 	std::map<int, ObsCursor> m_obsSent;	// observer tid -> how far it has been sent the log
 	uint32_t m_hostFrame = 0;
 
+	// Service Record (servicerecord.h)
+	std::map<std::string, NostrEvent> m_records;			// the statements, checked, by event ID
+	std::vector<ServiceRecord::Statement> m_statements;	// (the same, read)
+	bool m_recordsChanged = false;
+	uint64_t m_lastCount = 0;
+	std::shared_ptr<const std::map<std::string, ServiceRecord::Record>> m_service;	// the latest counting (set under m_lock)
+	std::deque<std::string> m_recordOut;	// (under m_lock) our statements' content, to sign and send
+	bool m_reported = false;				// (under m_lock) this match's statement is made
+	std::deque<std::string> m_republish;	// our own statements (event IDs), sent again once this session
+	uint64_t m_lastRepublish = 0;
+	void loadRecords();
+	bool addRecord(const NostrEvent &ev, bool save);
+	void sendRecords();
+	void countRecords();
+	int eloOf(const std::string &key) const
+	{
+		if (!m_service) return 1000;
+		auto it = m_service->find(key);
+		return it == m_service->end() ? 1000 : ServiceRecord::shown(it->second.elo);
+	}
+
 	// connecting
 	std::unique_ptr<NatHelper> m_nat;
 
@@ -720,7 +839,8 @@ void Engine::publishSnapshot()
 	s.publicIp = m_publicIp;
 	s.myKey = g_id.keyHex;
 	s.myFingerprint = g_id.fingerprint;
-	for (auto &kv : m_players) s.players.push_back(kv.second.e);
+	s.myElo = eloOf(g_id.keyHex);
+	for (auto &kv : m_players) { s.players.push_back(kv.second.e); s.players.back().elo = eloOf(kv.first); }
 	std::sort(s.players.begin(), s.players.end(), [](const PlayerEntry &a, const PlayerEntry &b) { return a.name < b.name; });
 	{
 		// newest first (games being set up before matches already running)
@@ -754,6 +874,7 @@ void Engine::publishSnapshot()
 void Engine::run()
 {
 	loadKnown();
+	loadRecords();
 	m_signer = std::thread([this] {
 		for (;;) {
 			SignJob job;
@@ -796,6 +917,9 @@ void Engine::run()
 			actions.swap(m_actions);
 		}
 		for (Action &a : actions) a.fn();
+		// Service Record: our statements out, the scores counted again when statements came
+		sendRecords();
+		countRecords();
 		// events signed in the background
 		std::deque<NostrEvent> done;
 		{
@@ -808,7 +932,7 @@ void Engine::run()
 			m_relays->update();
 			NostrRelays::Received rec;
 			int n = 0;
-			while (n++ < 200 && m_relays->poll(rec)) onEvent(rec.ev);
+			while (n++ < 2000 && m_relays->poll(rec)) onEvent(rec.ev);	// (Service Record: the relays send their stored statements at once)
 		}
 		// the transport
 		if (m_transport) {
@@ -878,6 +1002,7 @@ void Engine::run()
 	// stop: take the game card down, tell the others we went (so they drop us from their lists at
 	// once), close everything
 	if (m_hosting) deleteCard();
+	sendRecords();	// (a statement made just before: kept, and sent with the rest)
 	if (m_relays && m_relays->connectedCount() > 0) {
 		Json c = Json::obj();
 		c.set("n", Json::str(m_name));
@@ -926,6 +1051,7 @@ void Engine::startRelays()
 	m_relays->allowKind(KIND_PRIVATE_CARD, POW_CARD);
 	m_relays->allowKind(KIND_DELETE, 0);
 	m_relays->allowKind(KIND_WRAP, POW_WRAP);
+	m_relays->allowKind(KIND_RECORD, POW_RECORD, true);
 	m_relays->setRelays(relayList());
 	NostrFilter lobby;
 	lobby.kinds = {KIND_PRESENCE, KIND_CARD, KIND_DELETE};
@@ -937,6 +1063,11 @@ void Engine::startRelays()
 	mine.tags["p"] = {g_id.keyHex};
 	mine.since = unixTime() - 600;
 	m_relays->subscribe("mine", mine);
+	NostrFilter records;	// Service Record: every statement the relays keep (any age)
+	records.kinds = {KIND_RECORD};
+	records.tags["t"] = {APP_TAG};
+	records.limit = 5000;
+	m_relays->subscribe("records", records);
 }
 
 void Engine::queueSign(const NostrEvent &ev, int pow)
@@ -1067,6 +1198,10 @@ void Engine::timers()
 
 void Engine::onEvent(const NostrEvent &ev)
 {
+	if (ev.kind == KIND_RECORD) {	// (facts about matches, ours too: counted whoever sent them)
+		if (addRecord(ev, true)) trace("record in " + ev.id.substr(0, 8) + " from " + ev.pubkey.substr(0, 8));
+		return;
+	}
 	if (g_blocked.count(ev.pubkey) || ev.pubkey == g_id.keyHex) return;
 	if (ev.kind == KIND_PRESENCE) onPresence(ev);
 	else if (ev.kind == KIND_CARD) onCard(ev, false);
@@ -2086,6 +2221,8 @@ void Engine::onHostMessage(const std::vector<uint8_t> &data)
 				m_start.setup = m_matchSetup;
 				m_start.localSlot = m_watch ? -1 : m_mySlot;
 				m_start.observer = m_watch;
+				for (int i = 0; i < 8; ++i) m_start.startSigs[i] = m_startSigs.count(i) ? Crypto::toHex(m_startSigs[i].data(), 64) : std::string();
+				m_reported = false;
 				m_haveStart = true;
 				m_problem.clear(); m_departed.clear();
 				m_in.clear(); m_out.clear();
@@ -2124,17 +2261,8 @@ bool Engine::slotKey(int slot, uint8_t out[32]) const
 
 void Engine::startHash()
 {
-	// what every player signs at the start (plan 6.2): the match ID, the seed and the setup,
-	// which holds the slot -> key table
-	std::vector<uint8_t> b;
-	static const char TAG[] = "generals-terminal/start/1";
-	b.insert(b.end(), TAG, TAG + sizeof(TAG));
-	b.insert(b.end(), m_matchId, m_matchId + 32);
-	for (int i = 0; i < 4; ++i) b.push_back((uint8_t)(m_seed >> (8 * i)));
-	const std::vector<uint8_t> sb = setupBytes(m_matchSetup);
-	b.insert(b.end(), sb.begin(), sb.end());
 	m_startHash.assign(32, 0);
-	Crypto::sha256(b.data(), b.size(), m_startHash.data());
+	startHashOf(m_matchId, m_seed, m_matchSetup, m_startHash.data());
 }
 
 bool Engine::verifyStartSig(int slot, const uint8_t sig[64])
@@ -2192,6 +2320,8 @@ void Engine::maybeGo()
 		m_start.setup = m_matchSetup;
 		m_start.localSlot = 0;
 		m_start.observer = false;
+		for (int i = 0; i < 8; ++i) m_start.startSigs[i] = m_startSigs.count(i) ? Crypto::toHex(m_startSigs[i].data(), 64) : std::string();
+		m_reported = false;
 		m_haveStart = true;
 		m_problem.clear(); m_departed.clear();
 		m_in.clear(); m_out.clear();
@@ -2359,6 +2489,79 @@ void Engine::endMatch(const std::string &reason)
 	if (m_hosting && m_inMatch) {
 		W w; w.u8(M_END); w.str(reason);
 		for (auto &pe : m_peers) if (pe.second.helloed) sendTo(pe.first, w);
+	}
+	m_snapDirty = true;
+}
+
+// ---------------------------------------------------------------- Service Record
+void Engine::loadRecords()
+{
+	std::ifstream f(recordsFile(), std::ios::binary);
+	std::string line;
+	size_t mine = 0;
+	while (std::getline(f, line) && m_records.size() < RECORDS_MAX) {
+		if (line.empty() || line[0] != '{' || line.size() > 16384) continue;
+		Json j;
+		NostrEvent ev;
+		if (!Json::parse(line, j, 8192) || !NostrEvent::fromJson(j, ev, 4096) || !ev.verify()) continue;	// (each one checked again: the file is only a copy)
+		if (!addRecord(ev, false)) continue;
+		// our own, of the last 30 days: sent again this session (a relay may have lost them)
+		if (ev.pubkey == g_id.keyHex && ev.created_at > unixTime() - 30 * 86400) { m_republish.push_back(ev.id); ++mine; }
+	}
+	while (m_republish.size() > 100) m_republish.pop_front();
+	trace("records: " + std::to_string(m_records.size()) + " from the file, " + std::to_string(mine) + " ours");
+}
+
+bool Engine::addRecord(const NostrEvent &ev, bool save)
+{
+	if (m_records.count(ev.id) || m_records.size() >= RECORDS_MAX) return false;
+	ServiceRecord::Statement st;
+	if (!readRecord(ev, st)) return false;
+	m_records[ev.id] = ev;
+	m_statements.push_back(st);
+	m_recordsChanged = true;
+	if (save) {
+		std::ofstream f(recordsFile(), std::ios::binary | std::ios::app);
+		f << ev.toJson().dump() << "\n";
+	}
+	return true;
+}
+
+void Engine::sendRecords()
+{
+	std::deque<std::string> out;
+	{
+		std::lock_guard<std::mutex> g(m_lock);
+		out.swap(m_recordOut);
+	}
+	for (const std::string &content : out) {
+		NostrEvent ev;
+		ev.kind = KIND_RECORD;
+		ev.tags = {{"t", APP_TAG}};
+		ev.content = content;
+		if (!ev.sign(g_id.secret, POW_RECORD, 10000)) { trace("record: signing failed"); continue; }
+		addRecord(ev, true);
+		if (m_relays) m_relays->publish(ev);
+		trace("record out " + ev.id.substr(0, 8));
+	}
+	// our earlier statements, again: one a second once a relay is connected
+	if (!m_republish.empty() && m_relays && m_relays->connectedCount() > 0 && nowMs() - m_lastRepublish >= 1000) {
+		m_lastRepublish = nowMs();
+		auto it = m_records.find(m_republish.front());
+		m_republish.pop_front();
+		if (it != m_records.end()) m_relays->publish(it->second);
+	}
+}
+
+void Engine::countRecords()
+{
+	if (!m_recordsChanged || nowMs() - m_lastCount < 1000) return;
+	m_recordsChanged = false;
+	m_lastCount = nowMs();
+	auto counted = std::make_shared<const std::map<std::string, ServiceRecord::Record>>(ServiceRecord::compute(m_statements));
+	{
+		std::lock_guard<std::mutex> g(m_lock);
+		m_service = counted;
 	}
 	m_snapDirty = true;
 }
@@ -2560,6 +2763,38 @@ std::string matchProblem()
 	if (!g_engine) return "offline";
 	std::lock_guard<std::mutex> h(g_engine->m_lock);
 	return g_engine->m_problem;
+}
+
+void reportResult(ServiceRecord::Status status, const std::vector<int> &leftAlive)
+{
+	std::lock_guard<std::mutex> g(g_engineMutex);
+	Engine *e = g_engine;
+	if (!e || status == ServiceRecord::ST_NONE) return;
+	std::lock_guard<std::mutex> h(e->m_lock);
+	const MatchStart &ms = e->m_start;
+	if (e->m_reported || ms.observer || ms.localSlot < 0 || ms.localSlot > 7) return;
+	e->m_reported = true;
+	// only matches with human opponents count (together against the computer: not)
+	bool opposed = false;
+	for (int i = 0; i < 8; ++i) {
+		const SetupSlot &a = ms.setup.slots[i];
+		if (a.kind != KIND_PLAYER) continue;
+		if (ms.startSigs[i].size() != 128) return;
+		for (int j = i + 1; j < 8; ++j)
+			if (ms.setup.slots[j].kind == KIND_PLAYER && (a.team == 0 || a.team != ms.setup.slots[j].team)) opposed = true;
+	}
+	if (!opposed) return;
+	e->m_recordOut.push_back(recordContent(ms, status, leftAlive));
+}
+
+ServiceRecord::Record serviceRecord(const std::string &key)
+{
+	std::lock_guard<std::mutex> g(g_engineMutex);
+	if (!g_engine) return ServiceRecord::Record();
+	std::lock_guard<std::mutex> h(g_engine->m_lock);
+	if (!g_engine->m_service) return ServiceRecord::Record();
+	auto it = g_engine->m_service->find(key);
+	return it == g_engine->m_service->end() ? ServiceRecord::Record() : it->second;
 }
 
 void matchEnded()

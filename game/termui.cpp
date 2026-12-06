@@ -992,7 +992,8 @@ static void mapPreview(int x0, int y0, int w, int h)
 
 static int templateFor(const struct Army &a);
 namespace Game { static void note(const std::string &text, uint8_t color); static void playerLeft(const std::string &name); static void endNow(bool victory, const std::string &why); static void endNeutral(const std::string &why);
-	static void setRequest(const std::string &text); static int takeRequestAnswer(); }
+	static void setRequest(const std::string &text); static int takeRequestAnswer();
+	static void endInfo(bool &started, bool &ended, bool &victory, bool &neutral, bool &surrendered); }
 #include "termonline.h"
 
 static void playDraw()
@@ -1109,8 +1110,9 @@ static void playDraw()
 		bx += utf8Length(buttons[i]) + 4 + 3;
 	}
 	// the keys for what has the focus
+	if (p.mode == MODE_ONLINE && OnlineUI::drawCard(W0, H0)) return;	// (a player's Service Record, over the lobby)
 	if (p.mode == MODE_ONLINE && OnlineUI::drawInput(W0, H0)) return;	// (typing, or a router question)
-	if (p.mode == MODE_ONLINE && OnlineUI::online() && !showingSetup() && p.row == OnlineUI::LOBBY_LISTS_ROW) keyBar({{"↑↓", "choose"}, {"←→", "games / players"}, {"ENTER", "join"}, {"B", "block"}, {"ESC", "back"}});
+	if (p.mode == MODE_ONLINE && OnlineUI::online() && !showingSetup() && p.row == OnlineUI::LOBBY_LISTS_ROW) keyBar({{"↑↓", "choose"}, {"←→", "games / players"}, {"ENTER", OnlineUI::s_listFocus == 1 ? "service record" : "join"}, {"B", "block"}, {"ESC", "back"}});
 	else if (p.mode == MODE_ONLINE && showingSetup() && OnlineUI::hosting() && OnlineUI::hasRequests()) keyBar({{"A", "accept"}, {"D", "decline"}, {"T", "chat"}, {"↑↓", "row"}, {"ESC", "leave"}});
 	else if (p.mode == MODE_ONLINE && showingSetup()) keyBar({{"↑↓", "row"}, {"TAB", "field"}, {"←→", "change"}, {"T", "chat"}, {"ESC", "leave"}});
 	else if (p.row == 0) keyBar({{"←→", "single player / online"}, {"↓", "settings"}, {"ESC", "back"}});

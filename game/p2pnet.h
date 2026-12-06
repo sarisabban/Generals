@@ -15,6 +15,7 @@
 #define PORT_P2PNET_H
 
 #include "p2pwire.h"
+#include "servicerecord.h"
 
 #include <cstdint>
 #include <string>
@@ -65,6 +66,7 @@ struct PlayerEntry {
 	std::string name, key, fingerprint;	///< fingerprint: 16 hex digits
 	std::string status;					///< online / idle (no key for 3 minutes) / hosting / in a game / watching
 	bool known = false, newKey = false;	///< known player; a known name with another key
+	int elo = 1000;						///< their Service Record score (1000: no rated match yet)
 };
 struct GameEntry {
 	std::string id;					///< host key + game ID
@@ -90,6 +92,7 @@ struct Snapshot {
 	std::vector<std::string> relaysDown;	///< the relays not connected (their host names)
 	int clockSkewMinutes = 0;		///< non-zero: "your clock is wrong by about N minutes"
 	std::string myKey, myFingerprint;
+	int myElo = 1000;				///< your Service Record score
 	std::vector<PlayerEntry> players;
 	std::vector<GameEntry> games;
 	// hosting / joined
@@ -152,6 +155,7 @@ struct MatchStart {
 	Setup setup;			///< random choices already made by the host
 	int localSlot = -1;		///< -1 for an observer
 	bool observer = false;
+	std::string startSigs[8];	///< every player's signature of the start (hex; Service Record's proof of who played)
 };
 /// The host's game frame, for the observers' delay (main thread, every frame).
 void matchFrame(uint32_t frame);
@@ -167,6 +171,14 @@ bool takeDeparture(int &slot, std::string &name);
 std::string matchProblem();
 /// The match is over (back to the lobby).
 void matchEnded();
+
+// ---------------------------------------------------------------- Service Record (servicerecord.h)
+/// How the match ended for you (a player, not a watcher): signed, sent to the relays and kept in
+/// user/online/records.txt. Once per match (the first call counts). `leftAlive`: the players you
+/// saw leave while they were still in the match (their slots).
+void reportResult(ServiceRecord::Status status, const std::vector<int> &leftAlive);
+/// A player's record (score, counts, history) from every statement seen so far.
+ServiceRecord::Record serviceRecord(const std::string &key);
 
 } // namespace Online
 

@@ -69,7 +69,8 @@ const size_t WRAP_MAX_CONTENT = 22000;
 const size_t RELAY_MAX_STRING = 24576;
 const int64_t TIME_WINDOW = 600;			///< plan 13.8 step 6
 const size_t MAX_RELAYS = 5;
-const size_t MAX_SUBS = 3;	///< the lobby, your own messages, and a private game looked for by its join code
+const size_t MAX_SUBS = 4;	///< the lobby, your own messages, Service Record, and a private game looked for by its join code
+const size_t ARCHIVE_MAX_CONTENT = 4096;	///< kinds kept for good (allowKind archival): their content
 const size_t SEEN_IDS = 10000;
 const size_t SEEN_KEYS = 10000;
 const int NEW_KEYS_PER_MINUTE = 30;
@@ -1385,6 +1386,7 @@ struct NostrRelays::Impl {
 	std::vector<std::unique_ptr<Relay>> relays;
 	std::vector<std::pair<std::string, NostrFilter>> subs;
 	std::map<int, int> kinds;
+	std::set<int> archival;	///< kinds of any age (signed records kept for good): no time window, no new-key limit
 	std::deque<Received> received;
 	BoundedSet seenIds{SEEN_IDS}, seenKeys{SEEN_KEYS};
 	std::deque<int64_t> skew;
@@ -1716,7 +1718,8 @@ struct NostrRelays::Impl {
 	void handleEvent(Relay &r, const std::string &subId, const Json &ej)
 	{
 		const Json *kj = ej.get("kind");
-		size_t maxContent = kj && kj->type == Json::INT && kj->i == 1059 ? WRAP_MAX_CONTENT : 2048;
+		size_t maxContent = kj && kj->type == Json::INT && kj->i == 1059 ? WRAP_MAX_CONTENT :
+			kj && kj->type == Json::INT && archival.count((int)kj->i) ? ARCHIVE_MAX_CONTENT : 2048;
 		NostrEvent e;
 		if (!NostrEvent::fromJson(ej, e, maxContent)) {
 			// an event any relay should refuse counts against the relay; one that is valid Nostr
@@ -1742,7 +1745,8 @@ struct NostrRelays::Impl {
 			skew.push_back(now - e.created_at);
 			if (skew.size() > 63) skew.pop_front();
 		}
-		if (e.created_at < now - TIME_WINDOW || e.created_at > now + TIME_WINDOW) return;
+		const bool archived = archival.count(e.kind) > 0;
+		if ((!archived && e.created_at < now - TIME_WINDOW) || e.created_at > now + TIME_WINDOW) return;
 		for (auto &t : e.tags) {
 			if (t.size() >= 1 && t[0] == "expiration") {
 				int64_t exp;
@@ -1760,7 +1764,7 @@ struct NostrRelays::Impl {
 			if (!committed) return;
 		}
 		if (seenIds.has(e.id)) return;
-		if (!seenKeys.has(e.pubkey)) {
+		if (!archived && !seenKeys.has(e.pubkey)) {
 			uint64_t ms = nowMs();
 			if (ms - r.keyWindowStart >= 60000) {
 				r.keyWindowStart = ms;
@@ -1872,9 +1876,10 @@ void NostrRelays::publish(const NostrEvent &ev)
 	}
 }
 
-void NostrRelays::allowKind(int kind, int minPowBits)
+void NostrRelays::allowKind(int kind, int minPowBits, bool archival)
 {
 	m->kinds[kind] = minPowBits;
+	if (archival) m->archival.insert(kind); else m->archival.erase(kind);
 }
 
 bool NostrRelays::poll(Received &out)
