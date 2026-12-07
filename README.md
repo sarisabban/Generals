@@ -1,6 +1,6 @@
 # Generals - Terminal Edition
 
-![Alt Text](game/screenshot.png)
+![Alt Text](game/screenshot.gif)
 
 **NOT FOR THE FAINT HEARTED**. The Generals real time strategy game, but played in a terminal window with text graphics and the keyboard (**NO MOUSE**). If you want to punish yourself, it has a steep learning curve (but very addictive). It runs the same on macOS, Linux, and Windows and needs nothing but a C++ compiler: no libraries, no installers, no legacy programs, and nothing is written into your computer outside this repo's folder. The game includes online multiplayer (all online users must run this same game to see and play with each other).
 
