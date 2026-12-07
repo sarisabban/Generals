@@ -54,7 +54,7 @@ static struct State {
 	std::map<int, bool> powerReady;	// the general's powers: ready last time we looked
 	unsigned spacePress = 0; int spaceCount = 0;	// Space pressed once, twice, three times
 	unsigned symPress = 0; int symCount = 0; int symKey = 0;	// a unit type's symbol, the same
-	std::map<std::string, char> symbols;	// each kind of unit of yours: its key (in the order they appear)
+	std::map<std::string, char32_t> symbols;	// each kind of unit of yours seen so far: its mark (fixedSymbol)
 	std::map<std::string, char32_t> others;	// other players' kinds of unit: their mark on the map
 	std::vector<ObjectID> visited;	// Tab: the units of this kind already gone through
 	Real attackX = 0, attackY = 0;	// where (N goes there)
@@ -1738,7 +1738,19 @@ static void key(int k)
 		case 'y': case 'Y': g.assigning = true; note("Group: press a digit 1-9 to save the selection.", G2); return;
 		default: break;
 	}
-	for (auto &sy : g.symbols) if (k == (unsigned char)sy.second) { symbolKey(sy.first, k); return; }
+	if (k > ' ' && k < 127) {	// a kind's symbol: the kind with a unit closest to the cursor (two kinds share one
+		std::string kind;		// only when you have taken over another army's units)
+		Real best = 1e30f;
+		for (auto &sy : g.symbols) {
+			if (sy.second != (char32_t)k) continue;
+			if (kind.empty()) kind = sy.first;
+			if (Object *o = closestOfKind(sy.first, g.curX, g.curY, false)) {
+				const Real dx = o->getPosition()->x - g.curX, dy = o->getPosition()->y - g.curY, d = dx * dx + dy * dy;
+				if (d < best) { best = d; kind = sy.first; }
+			}
+		}
+		if (!kind.empty()) { symbolKey(kind, k); return; }
+	}
 	if (k >= '1' && k <= '9') {
 		const int n = k - '0';
 		if (g.assigning) {
@@ -1825,17 +1837,60 @@ static std::vector<std::string> wrapWords(const std::string &text, int w, int ma
 	return lines;
 }
 
-// a unit's mark on the map: for your kinds of unit their key (! @ # ...), for the others a letter-like glyph;
-// no two kinds share one, and a kind keeps its mark for the whole game
+// each kind of unit's mark on the map, the same in every game and for every player (the manual lists
+// them): the equivalent units of the three armies share one, the most common units have the easiest.
+// The typeable ones are also the key that picks your units of that kind; the last four have no key.
+static char32_t fixedSymbol(const ThingTemplate *t)
+{
+	static const std::map<std::string, char32_t> SYM = [] {
+		struct Row { char32_t s; const char *west, *east, *resistance; };
+		static const Row ROWS[] = {
+			{U'!', "WestDozer", "EastDozer", "ResistanceWorker"},
+			{U'@', "WestTrooper", "EastConscript", "ResistanceRebel"},
+			{U'#', "WestTank", "EastTank", "ResistanceLightTank"},
+			{U'%', "WestMissileTrooper", "EastTankHunter", "ResistanceRPG"},
+			{U'^', "WestSkyguard", "EastFlakTruck", "ResistanceQuadAA"},
+			{U'&', "WestArtillery", "EastRocketArtillery", "ResistanceRocketTruck"},
+			{U'(', "WestHeavyTank", "EastHeavyTank", "ResistanceMortar"},
+			{U')', "WestTroopCarrier", "EastTroopTruck", "ResistanceBattleBus"},
+			{U'_', "WestScout", "EastBurner", "ResistanceTechnical"},
+			{U'?', "WestEngineer", "EastEngineer", "ResistanceSaboteur"},
+			{U'>', "WestGunship", "EastHelix", "ResistanceBuggy"},
+			{U'<', "WestPainter", "EastHacker", "ResistanceLauncher"},
+			{U';', "WestMicrowaveTank", "EastFlameTank", "ResistanceToxinTruck"},
+			{U':', "WestAegis", "EastGatlingTank", "ResistanceBike"},
+			{U'\'', "WestInterceptor", "EastFighter", "ResistanceFanatic"},
+			{U'"', "WestMarksman", "EastInfiltrator", "ResistanceSharpshooter"},
+			{U'|', "WestBomber", "EastBomber", "ResistanceBombTruck"},
+			{U'\\', "WestDisruptor", "EastJammer", "ResistanceHijacker"},
+			{U'/', "WestCommando", "EastCommissar", "ResistancePhantom"},
+			{U'{', "WestSentry", "EastListeningPost", "ResistanceRadarVan"},
+			{U'}', "WestTransportHeli", "EastCrawler", "ResistanceBomber"},
+			{U'~', "WestTalon", "EastFireWall", "ResistanceMob"},
+			{U',', "WestStratos", "EastHowitzer", NULL},
+			{U'`', "WestShadow", "EastInferno", NULL},
+			{U'¢', "WestSupplyTruck", "EastSupplyTruck", "ResistanceSiteCrew"},
+			{U'£', "WestSupplyHeli", NULL, NULL},
+			{U'±', "WestAmbulance", "EastHazmat", NULL},
+			{U'°', "WestPilot", "EastPilot", NULL},
+		};
+		std::map<std::string, char32_t> m;
+		for (const Row &r : ROWS) for (const char *n : {r.west, r.east, r.resistance}) if (n) m[n] = r.s;
+		return m;
+	}();
+	if (!t) return 0;
+	auto it = SYM.find(t->getName().str());
+	return it == SYM.end() ? 0 : it->second;
+}
+
+// a unit's mark on the map: its kind's fixed symbol; any other kind (a civilian's, say) a Greek letter,
+// no two kinds the same, kept for the whole game
 static char32_t unitSymbol(const Object *o)
 {
 	const std::string kind = objName(o->getTemplate());
-	auto it = g.symbols.find(kind);
-	if (it != g.symbols.end()) return (char32_t)(unsigned char)it->second;
-	if (isMine(o)) {
-		static const char KEYS[] = "!@#%^&()_{}|:\"<>?~`;',/\\";	// (not $: that is the supplies)
-		const size_t i = g.symbols.size();
-		if (i < sizeof(KEYS) - 1) { g.symbols[kind] = KEYS[i]; g.others.erase(kind); return (char32_t)(unsigned char)KEYS[i]; }
+	if (const char32_t s = fixedSymbol(o->getTemplate())) {
+		if (isMine(o)) g.symbols[kind] = s;	// (the list on the right, and its key)
+		return s;
 	}
 	auto ot = g.others.find(kind);
 	if (ot != g.others.end()) return ot->second;
@@ -1913,8 +1968,7 @@ static void drawSideLists()
 		for (auto &u : units) longest = std::max(longest, std::min(u.first.size(), (size_t)LIST_W - 7));
 		const int x0 = W - 1 - 6 - (int)longest;
 		for (auto it = units.begin(); it != units.end() && y <= rows; ++it, ++y) {
-			const char sym = g.symbols.count(it->first) ? g.symbols[it->first] : ' ';
-			over(x0, y, std::string(1, sym), G1, BOLD);
+			if (g.symbols.count(it->first)) { const Cell *u = cellAt(x0, y); put(x0, y, g.symbols[it->first], G1, u ? u->bg : BG, BOLD); }
 			const std::string c = std::to_string(it->second);
 			over(x0 + 5 - (int)c.size(), y, c, G1, BOLD);
 			over(x0 + 6, y, it->first.substr(0, LIST_W - 7), G1, NORMAL);
@@ -2455,7 +2509,7 @@ static void drawMap()
 			if (StealthUpdate *st = o->getStealth())
 				if (st->isDisguised() && st->getDisguisedTemplate() && !o->testStatus(OBJECT_STATUS_DETECTED)) {
 					if (Player *as = ThePlayerList->getNthPlayer(st->getDisguisedPlayerIndex())) { const Color c = as->getPlayerColor(); color = nearest((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF); }
-					for (auto &k : g.symbols) if (k.first == objName(st->getDisguisedTemplate())) ch = (char32_t)(unsigned char)k.second;
+					if (const char32_t s = fixedSymbol(st->getDisguisedTemplate())) ch = s;
 				}
 		uint8_t treeColor = 28;	// (trees: green; white in the snow; olive palms)
 		if (o->isKindOf(KINDOF_SHRUBBERY)) treeColor = o->getTemplate()->getName() == "TreeSnow" ? 253 : o->getTemplate()->getName() == "TreePalm" ? 142 : 28;
