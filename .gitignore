@@ -1,3 +1,5 @@
 /user/
 .DS_Store
 /release.sh
+PRV.key
+PUB.key
