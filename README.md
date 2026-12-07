@@ -6,7 +6,9 @@
 
 Based on the Command & Conquer Generals Zero Hour source code released by [Electronic Arts](https://github.com/electronicarts/CnC_Generals_Zero_Hour).
 
-## 1. Install a C++ compiler (once):
+## 1. Install:
+
+**A. Install a C++ compiler (once):**
 
 | System  | How                                                                                                                      |
 |---------|--------------------------------------------------------------------------------------------------------------------------|
@@ -14,7 +16,7 @@ Based on the Command & Conquer Generals Zero Hour source code released by [Elect
 | macOS   | In Terminal: `xcode-select --install`                                                                                    |
 | Linux   | Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc`                  |
 
-## 2. Download and Play:
+**B. Download and Play:**
 
 Download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
 
@@ -23,7 +25,11 @@ Download this repo (the green **Code** button, then **Download ZIP**, and unzip 
 | Windows       | Double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `) |
 | macOS / Linux | In a terminal, in the folder: `./play.sh`                                       |
 
-> Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts. Make the terminal window full screen.
+> Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts faster every time. Make the terminal window full screen.
+
+## 2. Reference Manual:
+
+Here you can find a [Reference](game/reference.pdf) document to all the buildings, units, upgrades, and powers.
 
 ## 3. The Map:
 
