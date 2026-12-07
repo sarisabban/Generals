@@ -247,7 +247,7 @@ POWERKIND:SuperPower_ResistanceP3: scan
 SCIENCE:ResistanceP4: Cash Bounty
 SCIENCE:ResistanceP4Desc: Destroying enemy units and buildings pays a tenth of their cost.
 POWERKIND:SuperPower_ResistanceP4: bounty
-SCIENCE:ResistanceP5: Booby Traps
+SCIENCE:ResistanceP5: Hidden Mines
 SCIENCE:ResistanceP5Desc: Hidden mines are laid at the place you choose.
 POWERKIND:SuperPower_ResistanceP5: mines
 SCIENCE:ResistanceP6: Siege Mortar

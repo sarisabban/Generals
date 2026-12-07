@@ -4713,8 +4713,8 @@ void AIUpdateInterface::evaluateMoraleBonus( void )
 			if( !hui->isAllowedNationalism() )
 			{
 				// Sorry CBD and MAL, but the cancer has spread to the lymph nodes.  After Alpha, just pump full of painkillers.
+				// (port: this blocks only the East's Unity; Fanaticism is the Resistance's own horde bonus)
 				nationalism = FALSE;
-				fanaticism = FALSE;
 			}
 		}
 
@@ -4747,16 +4747,16 @@ void AIUpdateInterface::evaluateMoraleBonus( void )
 
 		// nationalism
 		if( nationalism )
-    {
 			us->setWeaponBonusCondition( WEAPONBONUSCONDITION_NATIONALISM );
-      // fanaticism
-      if ( fanaticism )
-        us->setWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
-      else 
-        us->clearWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
-    }
 		else
 			us->clearWeaponBonusCondition( WEAPONBONUSCONDITION_NATIONALISM );
+
+		// fanaticism (port: on its own, for units in a horde; it used to need Nationalism, which
+		// the army that buys Fanaticism cannot have, so it never worked)
+		if( fanaticism && horde )
+			us->setWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
+		else
+			us->clearWeaponBonusCondition( WEAPONBONUSCONDITION_FANATICISM );
 
 
 

@@ -209,8 +209,9 @@ void HordeUpdate::joinOrLeaveHorde(SimpleObjectIterator *iter, Bool join)
 		case HORDEACTION_HORDE:
 			{
 
-				// give/remove bonus effects
-				if( prevInHorde != m_inHorde )
+				// give/remove bonus effects (port: also while in a horde, so an upgrade bought
+				// meanwhile, such as Fanaticism, takes effect without the horde breaking up first)
+				if( prevInHorde != m_inHorde || m_inHorde )
 				{
 					AIUpdateInterface *ai = getObject()->getAIUpdateInterface();
 
