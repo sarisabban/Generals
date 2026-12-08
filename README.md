@@ -37,7 +37,7 @@ Black radar screen. White line: the map's edge. Green lines: hills. Brown hatchi
 
 ## 4. Keys:
 
-**Menus:** arrows move · Enter chooses · ← → change a setting · Esc goes back
+**Menus:** arrows move · Enter chooses · ← → change a setting · Esc goes back.
 
 **Replays:** arrows scroll · + − zoom · Space pause · F fast · Esc leave · D deletes one.
 
