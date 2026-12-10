@@ -8,22 +8,14 @@ Based on the Command & Conquer Generals Zero Hour source code released by [Elect
 
 ## 1. Install:
 
-**A. Install a C++ compiler (once):**
+Install a C++ compiler (once), download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
 
-| System  | How                                                                                                                      |
-|---------|--------------------------------------------------------------------------------------------------------------------------|
-| Windows | Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit` |
-| macOS   | In Terminal: `xcode-select --install`                                                                                    |
-| Linux   | Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc`                  |
+| System  | Commands |
+|-------- |----------|
+| Windows | Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit` \n Double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)|
+| macOS   | In Terminal: `xcode-select --install` \n then in the folder: `./play.sh` |
+| Linux   | Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc` \n in the folder: `./play.sh` |
 
-**B. Download and Play:**
-
-Download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
-
-| System        | Start the game                                                                  |
-|---------------|---------------------------------------------------------------------------------|
-| Windows       | Double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `) |
-| macOS / Linux | In a terminal, in the folder: `./play.sh`                                       |
 
 > Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts faster every time. Make the terminal window full screen.
 
