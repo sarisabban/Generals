@@ -10,12 +10,19 @@ Based on the Command & Conquer Generals Zero Hour source code released by [Elect
 
 Install a C++ compiler (once), download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
 
-| System  | Commands |
-|-------- |----------|
-| Windows | Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit` \n Double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)|
-| macOS   | In Terminal: `xcode-select --install` \n then in the folder: `./play.sh` |
-| Linux   | Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc` \n in the folder: `./play.sh` |
 
+
+**Windows:**
+1. Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit`
+2. Then double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)
+
+*8macOS:**
+1. In Terminal: `xcode-select --install`
+2. Then in the folder run `./play.sh`
+
+**Linux:**
+1. Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc`
+2. Then in the folder run `./play.sh`
 
 > Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts faster every time. Make the terminal window full screen.
 
