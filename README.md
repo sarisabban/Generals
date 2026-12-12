@@ -16,7 +16,7 @@ Install a C++ compiler (once), download this repo (the green **Code** button, th
 1. Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit`
 2. Then double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)
 
-*8macOS:**
+**macOS:**
 1. In Terminal: `xcode-select --install`
 2. Then in the folder run `./play.sh`
 
