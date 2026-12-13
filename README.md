@@ -8,21 +8,23 @@ Based on the Command & Conquer Generals Zero Hour source code released by [Elect
 
 ## 1. Install:
 
-Install a C++ compiler (once), download this repo (the green **Code** button, then **Download ZIP**, and unzip it), then:
-
-
-
 **Windows:**
-1. Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit`
-2. Then double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)
+1. Download [w64devkit](https://github.com/skeeto/w64devkit/releases) (the `.zip` or `.exe`) and unzip it to `C:\w64devkit` to install a C++ compiler
+2. (Download the game)[https://github.com/sarisabban/Generals/archive/refs/heads/main.zip]
+3. Unzip the game
+4. Then in the folder double-click `play.bat` (or run it in Windows Terminal by typing `.\play.bat `)
 
 **macOS:**
-1. In Terminal: `xcode-select --install`
-2. Then in the folder run `./play.sh`
+1. In Terminal: `xcode-select --install` to install a C++ compiler
+2. (Download the game)[https://github.com/sarisabban/Generals/archive/refs/heads/main.zip]
+3. Double click to unzip the game
+4. Then in the folder double click `play.sh` or run from the terminal by going into the folder and typing `./play.sh`
 
 **Linux:**
-1. Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc`
-2. Then in the folder run `./play.sh`
+1. Debian/Ubuntu: `sudo apt install g++` · Fedora: `sudo dnf install gcc-c++` · Arch: `sudo pacman -S gcc` to install a C++ compiler
+2. (Download the game)[https://github.com/sarisabban/Generals/archive/refs/heads/main.zip]
+3. Unzip the game
+4. Then in the folder run from the terminal `./play.sh`
 
 > Note: The first start compiles and builds the game (takes a few minutes, but only once), then the game starts faster every time. Make the terminal window full screen.
 
