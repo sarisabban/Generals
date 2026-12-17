@@ -23,6 +23,7 @@
 
 #include "pfs.h"
 #include "update.h"
+#include "embedded.h"
 #include "port_build_id.h"
 
 #include <algorithm>
@@ -299,7 +300,7 @@ bool computeContentHash(std::string &error)
 	g_version = Update::installedVersion();
 	if (g_version.empty()) g_version = "DEV";
 	std::string data = std::string(PORT_BUILD_ID) + "\n" + g_version + "\n";
-	const std::string path = Platform::ExecutableDir() + "/content.big";
+	const std::string path = Embedded::active() ? Embedded::contentPath() : Platform::ExecutableDir() + "/content.big";
 	std::ifstream f(path, std::ios::binary);
 	if (!f) { error = "The game's content (content.big) is missing."; return false; }
 	std::ostringstream ss;
