@@ -21,6 +21,7 @@
 #include "term.h"
 #include "termui.h"
 #include "update.h"
+#include "embedded.h"
 
 // things the engine expects from the program
 HINSTANCE ApplicationHInstance = NULL;
@@ -49,6 +50,13 @@ int main(int argc, char *argv[])
 {
 	if (argc > 1 && !strcmp(argv[1], "--install-update"))	// (play.sh / play.bat, before building)
 		return Update::install();
+
+	// the standalone program (binaries.sh): its built-in files go into Generals-data, next to it
+	std::string embedError;
+	if (!Embedded::prepare(embedError)) {
+		fprintf(stderr, "%s\n", embedError.c_str());
+		return 1;
+	}
 
 	Platform::InstallCrashHandler();
 	Platform::MessageBoxOverride = terminalMessageBox;
