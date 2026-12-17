@@ -94,6 +94,16 @@ static std::string trim(std::string s)
 // the game's folder: the one holding game/ and user/
 static fs::path gameFolder() { return toPath(Platform::DataRoot()).parent_path(); }
 
+// game/version.txt's text as a version: "0.1" or a release tag "v0.1" (GitHub's downloads fill
+// the file in from the newest tag, .gitattributes export-subst); a git checkout keeps the
+// $Format$ placeholder, which is no version (DEV)
+static std::string versionText(std::string v)
+{
+	v = trim(v);
+	if (!v.empty() && (v[0] == 'v' || v[0] == 'V')) v.erase(0, 1);
+	return v;
+}
+
 std::string installedVersion()
 {
 	static std::string version;	// (read once: it changes only between runs)
@@ -101,7 +111,7 @@ std::string installedVersion()
 	if (!read) {
 		read = true;
 		std::string v;
-		if (readFile(gameFolder() / "game" / "version.txt", v, 64) && compareVersions(trim(v), "") > 0) version = trim(v);
+		if (readFile(gameFolder() / "game" / "version.txt", v, 64) && compareVersions(versionText(v), "") > 0) version = versionText(v);
 	}
 	return version;
 }
@@ -705,7 +715,7 @@ void checkOnExit()
 		const auto tmp8 = tmp.u8string();
 		const std::string why = unpack(package, std::string(tmp8.begin(), tmp8.end()));
 		std::string inside;
-		if (why.empty() && (!readFile(tmp / "game" / "version.txt", inside, 64) || trim(inside) != version || !fs::is_regular_file(tmp / "game" / "content.big", ec))) {
+		if (why.empty() && (!readFile(tmp / "game" / "version.txt", inside, 64) || versionText(inside) != version || !fs::is_regular_file(tmp / "game" / "content.big", ec))) {
 			printf("the package is not a complete game: it was ignored.\n");
 			fs::remove_all(d, ec);
 			return;
